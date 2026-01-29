@@ -24,6 +24,7 @@ def hash_password(password: str) -> str:
     return hashed.decode("utf-8")
 
 
+
 def verify_password(password: str, hashed: str) -> bool:
     """Verify a plaintext password against a bcrypt hash."""
     prepared = _prepare_password(password)
