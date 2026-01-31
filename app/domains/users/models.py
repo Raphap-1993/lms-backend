@@ -22,6 +22,12 @@ class User(Base):
         nullable=False,
     )
     hashed_password: Mapped[str] = mapped_column(String(1024), nullable=False)
+    role: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default="student",
+        server_default=text("'student'"),
+    )
     is_active: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,

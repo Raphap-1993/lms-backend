@@ -1,0 +1,42 @@
+# Internal Read Models (v1.1)
+
+These read models are **internal-only** and are **not part of the public v1 contracts**.
+They are protected by JWT role claims and are intentionally hidden from the public OpenAPI schema.
+
+## Auth
+
+- Middleware: `AuthMiddleware` (JWT, HS256)
+- Roles: `student`, `instructor`, `admin`
+- Internal endpoints require role checks (`admin` / `instructor`)
+
+Env:
+- `AUTH_MODE=optional|required|disabled` (default: optional)
+- `JWT_SECRET` required only when `AUTH_MODE=required`
+
+## Internal Admin Dashboard
+
+Endpoint:
+- `GET /internal/admin/dashboard`
+
+Role:
+- `admin`
+
+Contract:
+- `AdminDashboardRead` (`contract_version = "internal-v1"`)
+
+## Internal Instructor Dashboard
+
+Endpoint:
+- `GET /internal/instructor/dashboard/{instructor_id}`
+
+Role:
+- `instructor` or `admin`
+
+Contract:
+- `InstructorDashboardRead` (`contract_version = "internal-v1"`)
+
+## Notes
+
+- No public contracts are modified.
+- No new business rules are introduced.
+- All data is derived from existing models.

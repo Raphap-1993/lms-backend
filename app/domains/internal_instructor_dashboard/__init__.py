@@ -1,0 +1,2 @@
+"""Internal instructor dashboard domain."""
+

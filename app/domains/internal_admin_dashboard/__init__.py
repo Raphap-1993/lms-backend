@@ -1,0 +1,2 @@
+"""Internal admin dashboard domain."""
+

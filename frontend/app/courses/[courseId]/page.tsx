@@ -1,0 +1,100 @@
+import { Card } from "@/components/Card";
+import { PrimaryCTA } from "@/components/PrimaryCTA";
+import { StatusBadge } from "@/components/StatusBadge";
+import { getCourseCurriculum } from "@/lib/api";
+
+const lessonIcons: Record<string, string> = {
+  video: "V",
+  text: "T",
+  quiz: "Q"
+};
+
+export default async function CourseCurriculumPage({
+  params,
+  searchParams
+}: {
+  params: { courseId: string };
+  searchParams: { enrollment_id?: string };
+}) {
+  const enrollmentId = searchParams.enrollment_id;
+
+  if (!enrollmentId) {
+    return (
+      <Card>
+        <h1 className="text-2xl font-semibold text-ink-900">Course curriculum</h1>
+        <p className="mt-2 text-sm text-ink-500">Provide an enrollment_id query parameter.</p>
+      </Card>
+    );
+  }
+
+  const curriculum = await getCourseCurriculum(params.courseId, enrollmentId);
+  const nextLesson = curriculum.next_lesson;
+  const nextHref =
+    nextLesson && !nextLesson.is_locked
+      ? `/lessons/${nextLesson.lesson_id}?enrollment_id=${enrollmentId}`
+      : null;
+  const isCompleted = curriculum.course.state === "completed";
+  const ctaLabel = isCompleted ? "Course completed" : "Continue learning";
+  const ctaNote =
+    !nextLesson
+      ? "No unlocked lesson available."
+      : nextLesson.is_locked
+        ? "Next lesson is locked."
+        : null;
+
+  return (
+    <div className="space-y-10">
+      <header>
+        <h1 className="text-3xl font-semibold text-ink-900">{curriculum.course.title}</h1>
+        <p className="mt-2 text-sm text-ink-500">{curriculum.course.progress_percent}% completed</p>
+        <div className="mt-4 flex flex-col gap-2">
+          <PrimaryCTA label={ctaLabel} href={nextHref} disabled={!nextHref} />
+          {ctaNote && <p className="text-xs text-ink-500">{ctaNote}</p>}
+        </div>
+      </header>
+
+      <div className="space-y-6">
+        {curriculum.sections.length === 0 && (
+          <Card>
+            <p className="text-sm text-ink-500">No lessons available yet.</p>
+          </Card>
+        )}
+        {curriculum.sections.map((section) => (
+          <Card key={section.id}>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-ink-500">Section {section.order_index}</p>
+                <h2 className="text-lg font-semibold text-ink-900">{section.title}</h2>
+              </div>
+            </div>
+            <div className="mt-6 space-y-3">
+              {section.lessons.map((lesson) => {
+                const isLocked = lesson.lesson_state === "locked" || lesson.is_locked;
+
+                return (
+                  <div
+                    key={lesson.id}
+                    className="flex items-center justify-between rounded-xl border border-surface-200 px-4 py-3"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs font-semibold text-ink-500">{lessonIcons[lesson.lesson_type]}</span>
+                      <div>
+                        <p className="text-sm font-medium text-ink-900">{lesson.title}</p>
+                        <p className="text-xs text-ink-500">{lesson.lesson_type}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <StatusBadge status={lesson.lesson_state} />
+                      {isLocked && <span className="text-xs text-ink-500">Locked</span>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        ))}
+      </div>
+
+    </div>
+  );
+}

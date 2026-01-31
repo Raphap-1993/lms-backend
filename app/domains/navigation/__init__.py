@@ -1,0 +1,1 @@
+"""Student journey navigation domain."""

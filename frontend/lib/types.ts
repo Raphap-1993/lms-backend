@@ -1,0 +1,148 @@
+export type DashboardSummaryRead = {
+  total_courses: number;
+  completed_courses: number;
+  in_progress_courses: number;
+};
+
+export type DashboardPrimaryActionRead = {
+  type: "continue" | "start" | "review";
+  lesson_id: string | null;
+  label: string;
+};
+
+export type DashboardNextLessonRead = {
+  lesson_id: string;
+  title: string;
+  is_locked: boolean;
+};
+
+export type DashboardCourseCardRead = {
+  enrollment_id: string;
+  course_id: string;
+  title: string;
+  cover_image_url: string | null;
+  progress_percent: number;
+  state: "not_started" | "in_progress" | "completed";
+  primary_action: DashboardPrimaryActionRead;
+  next_lesson: DashboardNextLessonRead | null;
+  last_activity_at: string | null;
+};
+
+export type DashboardRead = {
+  contract_version: "v1";
+  user_id: string;
+  summary: DashboardSummaryRead;
+  courses: DashboardCourseCardRead[];
+};
+
+export type CurriculumCourseRead = {
+  id: string;
+  title: string;
+  progress_percent: number;
+  state: "not_started" | "in_progress" | "completed";
+};
+
+export type CurriculumLessonRead = {
+  id: string;
+  title: string;
+  lesson_type: "video" | "text" | "quiz";
+  lesson_state: "locked" | "unlocked" | "completed";
+  completion_state: "not_started" | "in_progress" | "completed";
+  is_locked: boolean;
+  primary_action: "none" | "start" | "resume";
+  duration_seconds: number | null;
+};
+
+export type CurriculumSectionRead = {
+  id: string;
+  title: string;
+  order_index: number;
+  lessons: CurriculumLessonRead[];
+};
+
+export type CurriculumNextLessonRead = {
+  lesson_id: string;
+  title: string;
+  is_locked: boolean;
+};
+
+export type CourseCurriculumRead = {
+  contract_version: "v1";
+  course: CurriculumCourseRead;
+  sections: CurriculumSectionRead[];
+  next_lesson: CurriculumNextLessonRead | null;
+};
+
+export type NavigationDecisionRead = {
+  contract_version: "v1";
+  destination: "lesson_player" | "course_curriculum" | "dashboard";
+  course_id: string;
+  lesson_id: string | null;
+  reason: "lesson_completed" | "resume" | "manual_exit" | "course_completed" | "locked";
+};
+
+export type StudentEntryRead = {
+  contract_version: "v1";
+  course_id: string;
+  dashboard_summary: DashboardSummaryRead;
+  progress_percent: number;
+  destination: NavigationDecisionRead["destination"];
+  reason: NavigationDecisionRead["reason"];
+  lesson: { lesson_id: string; title: string } | null;
+};
+
+export type LessonPlayerRead = {
+  contract_version: "v1";
+  lesson_id: string;
+  course_id: string;
+  section_id: string;
+  title: string;
+  lesson_type: "video" | "text" | "quiz";
+  duration_seconds: number | null;
+  lesson_state: "locked" | "unlocked" | "completed";
+  player_state: "ready" | "blocked" | "completed" | "error" | "loading";
+  completion_state: "not_started" | "in_progress" | "completed";
+  progress_percent: number;
+  gating: {
+    is_locked: boolean;
+    reason: "previous_incomplete" | "enrollment_inactive" | "not_enrolled" | "lesson_not_ready" | "unknown" | null;
+    message: string | null;
+  };
+  allowed_actions: {
+    can_play: boolean;
+    can_resume: boolean;
+    can_mark_complete: boolean;
+    can_submit_quiz: boolean;
+    can_seek: boolean;
+    can_retry: boolean;
+  };
+  next_hint: { lesson_id: string; title: string; is_locked: boolean } | null;
+  timestamps: { updated_at: string | null };
+  video: {
+    provider: "cloudflare_stream";
+    stream_id: string;
+    playback: { hls_url: string; dash_url: string | null };
+    poster_url: string;
+    autoplay_allowed: boolean;
+    resume: { enabled: boolean; start_position_seconds: number };
+    completion_trigger: { type: "percent" | "end"; threshold_percent: number | null };
+    drm: Record<string, unknown> | null;
+    analytics: Record<string, unknown> | null;
+  } | null;
+  text: { body: string } | null;
+  quiz: {
+    passing_score: number;
+    questions: { id: string; type: "multiple_choice"; question: string; options: string[] }[];
+  } | null;
+  error: { code: string; message: string; retryable: boolean } | null;
+  ui_state: {
+    screen: "video_player" | "text_reader" | "quiz_player" | "locked" | "completed" | "error";
+    headline: string;
+    description: string | null;
+    primary_cta: { label: string; action: string } | null;
+    secondary_cta: { label: string; action: string } | null;
+    show_progress_bar: boolean;
+    show_completion_badge: boolean;
+    show_retry: boolean;
+  };
+};

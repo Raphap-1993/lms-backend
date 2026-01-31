@@ -1,0 +1,28 @@
+"""Internal error taxonomy for observability and audit logs."""
+
+from typing import Literal
+
+ErrorCode = Literal[
+    "CONTENT_NOT_FOUND",
+    "LESSON_LOCKED",
+    "ENROLLMENT_INACTIVE",
+    "VIDEO_UNAVAILABLE",
+    "QUIZ_INVALID",
+    "INTERNAL_ERROR",
+]
+
+CONTENT_NOT_FOUND: ErrorCode = "CONTENT_NOT_FOUND"
+LESSON_LOCKED: ErrorCode = "LESSON_LOCKED"
+ENROLLMENT_INACTIVE: ErrorCode = "ENROLLMENT_INACTIVE"
+VIDEO_UNAVAILABLE: ErrorCode = "VIDEO_UNAVAILABLE"
+QUIZ_INVALID: ErrorCode = "QUIZ_INVALID"
+INTERNAL_ERROR: ErrorCode = "INTERNAL_ERROR"
+
+ALL_ERROR_CODES: set[ErrorCode] = {
+    CONTENT_NOT_FOUND,
+    LESSON_LOCKED,
+    ENROLLMENT_INACTIVE,
+    VIDEO_UNAVAILABLE,
+    QUIZ_INVALID,
+    INTERNAL_ERROR,
+}
