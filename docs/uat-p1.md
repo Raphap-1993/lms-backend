@@ -67,3 +67,14 @@ Validate P1 readiness for:
 - Redirects honor role matrix.
 - Empty/error states render intentionally for all role surfaces.
 - Login/logout flow remains end-to-end functional with httpOnly cookies.
+
+## Execution Record
+
+Date: 2026-02-03
+
+- Result: PASS
+- Smoke command: `python -m app.scripts.smoke_check --backend-url http://127.0.0.1:8000 --frontend-url http://127.0.0.1:3000` (passed with student/instructor/admin checks).
+- Invalid login check: `POST /api/auth` returns `401` (controlled).
+- Role redirects: student/instructor/admin redirect and guard behavior validated.
+- Logout check: protected routes redirect back to `/login?next=...` after sign-out.
+- Error-state check: with backend stopped, role dashboards render explicit "unavailable" state cards.

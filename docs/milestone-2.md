@@ -108,3 +108,4 @@ export P0_ADMIN_PASSWORD='Secret123!'
 - Milestone 1 complete.
 - Milestone 2 P0 complete with automated smoke checks and env hardening.
 - Milestone 2 P1 complete (UX state polish, telemetry baseline, UAT script).
+- Milestone 2 P1 UAT executed and signed off on 2026-02-03.
