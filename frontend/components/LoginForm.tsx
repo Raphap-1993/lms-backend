@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 
+import { logTelemetry } from "@/lib/telemetry";
+
 type LoginFormProps = {
   nextPath?: string | null;
 };
@@ -40,13 +42,16 @@ export function LoginForm({ nextPath }: LoginFormProps) {
       const body = (await response.json()) as { detail?: string } & LoginResponse;
 
       if (!response.ok) {
+        logTelemetry("auth.login.client_failure", { status: response.status });
         setError(body.detail ?? "Invalid credentials");
         return;
       }
 
+      logTelemetry("auth.login.client_success", { redirectTo: body.redirectTo ?? "/" });
       router.replace(body.redirectTo ?? "/");
       router.refresh();
     } catch {
+      logTelemetry("auth.login.client_network_error");
       setError("Unable to sign in right now.");
     } finally {
       setIsPending(false);

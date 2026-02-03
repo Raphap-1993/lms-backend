@@ -1,11 +1,13 @@
 import Link from "next/link";
 
 import { Card } from "@/components/Card";
+import { PageState } from "@/components/PageState";
 import { PrimaryCTA } from "@/components/PrimaryCTA";
 import { Progress } from "@/components/Progress";
 import { getDashboard, getStudentEntry } from "@/lib/api";
 import { AUTH_ROLES } from "@/lib/auth";
 import { requireServerSession } from "@/lib/auth-server";
+import { resolvePageErrorCopy } from "@/lib/error-copy";
 
 function buildHref(
   destination: string,
@@ -40,14 +42,32 @@ export default async function StudentCoursesPage({
   searchParams?: { course_id?: string };
 }) {
   const session = requireServerSession({ allowedRoles: [AUTH_ROLES.STUDENT] });
-  const dashboard = await getDashboard(session.userId);
+  let dashboard: Awaited<ReturnType<typeof getDashboard>>;
+  try {
+    dashboard = await getDashboard(session.userId);
+  } catch (error) {
+    const copy = resolvePageErrorCopy(error, {
+      title: "Courses unavailable",
+      fallbackDescription: "We could not load your courses right now."
+    });
+
+    return (
+      <PageState
+        title={copy.title}
+        description={copy.description}
+        tone="error"
+        action={{ href: "/dashboard", label: "Back to dashboard" }}
+      />
+    );
+  }
 
   if (dashboard.courses.length === 0) {
     return (
-      <Card>
-        <h2 className="text-2xl font-semibold text-ink-900">Courses</h2>
-        <p className="mt-2 text-sm text-ink-500">You are not enrolled in any courses yet.</p>
-      </Card>
+      <PageState
+        title="Courses"
+        description="You are not enrolled in any courses yet."
+        action={{ href: "/dashboard", label: "Back to dashboard" }}
+      />
     );
   }
 
@@ -55,7 +75,24 @@ export default async function StudentCoursesPage({
     dashboard.courses.find((course) => course.course_id === searchParams?.course_id) ??
     dashboard.courses[0];
 
-  const entry = await getStudentEntry(selected.course_id);
+  let entry: Awaited<ReturnType<typeof getStudentEntry>>;
+  try {
+    entry = await getStudentEntry(selected.course_id);
+  } catch (error) {
+    const copy = resolvePageErrorCopy(error, {
+      title: "Course details unavailable",
+      fallbackDescription: "We could not load this course right now."
+    });
+
+    return (
+      <PageState
+        title={copy.title}
+        description={copy.description}
+        tone="error"
+        action={{ href: "/courses", label: "View courses" }}
+      />
+    );
+  }
   const href = buildHref(entry.destination, selected.course_id, entry.lesson?.lesson_id ?? null, selected.enrollment_id);
   const isCompleted = entry.reason === "course_completed" || entry.progress_percent >= 100;
   const statusCopy = isCompleted

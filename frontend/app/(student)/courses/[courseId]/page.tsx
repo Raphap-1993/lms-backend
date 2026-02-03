@@ -1,7 +1,9 @@
 import { Card } from "@/components/Card";
+import { PageState } from "@/components/PageState";
 import { PrimaryCTA } from "@/components/PrimaryCTA";
 import { StatusBadge } from "@/components/StatusBadge";
 import { getCourseCurriculum } from "@/lib/api";
+import { resolvePageErrorCopy } from "@/lib/error-copy";
 
 const lessonIcons: Record<string, string> = {
   video: "V",
@@ -20,14 +22,32 @@ export default async function CourseCurriculumPage({
 
   if (!enrollmentId) {
     return (
-      <Card>
-        <h1 className="text-2xl font-semibold text-ink-900">Course curriculum</h1>
-        <p className="mt-2 text-sm text-ink-500">Provide an enrollment_id query parameter.</p>
-      </Card>
+      <PageState
+        title="Course curriculum"
+        description="Open this page from your courses list to include an enrollment reference."
+        action={{ href: "/courses", label: "Back to courses" }}
+      />
     );
   }
 
-  const curriculum = await getCourseCurriculum(params.courseId, enrollmentId);
+  let curriculum: Awaited<ReturnType<typeof getCourseCurriculum>>;
+  try {
+    curriculum = await getCourseCurriculum(params.courseId, enrollmentId);
+  } catch (error) {
+    const copy = resolvePageErrorCopy(error, {
+      title: "Curriculum unavailable",
+      fallbackDescription: "We could not load this curriculum right now."
+    });
+
+    return (
+      <PageState
+        title={copy.title}
+        description={copy.description}
+        tone="error"
+        action={{ href: "/courses", label: "Back to courses" }}
+      />
+    );
+  }
   const nextLesson = curriculum.next_lesson;
   const nextHref =
     nextLesson && !nextLesson.is_locked

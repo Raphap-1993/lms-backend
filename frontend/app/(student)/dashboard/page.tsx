@@ -1,9 +1,11 @@
 import { Card } from "@/components/Card";
 import { CourseCard } from "@/components/CourseCard";
+import { PageState } from "@/components/PageState";
 import { PrimaryCTA } from "@/components/PrimaryCTA";
 import { decideNavigation, getDashboard } from "@/lib/api";
 import { AUTH_ROLES } from "@/lib/auth";
 import { requireServerSession } from "@/lib/auth-server";
+import { resolvePageErrorCopy } from "@/lib/error-copy";
 
 const destinationLabels: Record<string, string> = {
   lesson_player: "Continue learning",
@@ -13,7 +15,25 @@ const destinationLabels: Record<string, string> = {
 
 export default async function DashboardPage() {
   const session = requireServerSession({ allowedRoles: [AUTH_ROLES.STUDENT] });
-  const dashboard = await getDashboard(session.userId);
+  let dashboard: Awaited<ReturnType<typeof getDashboard>>;
+  try {
+    dashboard = await getDashboard(session.userId);
+  } catch (error) {
+    const copy = resolvePageErrorCopy(error, {
+      title: "Dashboard unavailable",
+      fallbackDescription: "We could not load your dashboard right now."
+    });
+
+    return (
+      <PageState
+        title={copy.title}
+        description={copy.description}
+        tone="error"
+        action={{ href: "/courses", label: "Open courses" }}
+      />
+    );
+  }
+
   const hasCourses = dashboard.courses.length > 0;
 
   let ctaHref: string | null = null;
@@ -22,24 +42,30 @@ export default async function DashboardPage() {
 
   if (hasCourses) {
     const course = dashboard.courses[0];
-    const decision = await decideNavigation({
-      event: "course_opened",
-      course_id: course.course_id,
-      lesson_id: null
-    });
+    try {
+      const decision = await decideNavigation({
+        event: "course_opened",
+        course_id: course.course_id,
+        lesson_id: null
+      });
 
-    ctaLabel = destinationLabels[decision.destination] ?? "Continue learning";
+      ctaLabel = destinationLabels[decision.destination] ?? "Continue learning";
 
-    if (decision.destination === "lesson_player" && decision.lesson_id) {
-      ctaHref = `/lessons/${decision.lesson_id}?enrollment_id=${course.enrollment_id}`;
-    } else if (decision.destination === "course_curriculum") {
+      if (decision.destination === "lesson_player" && decision.lesson_id) {
+        ctaHref = `/lessons/${decision.lesson_id}?enrollment_id=${course.enrollment_id}`;
+      } else if (decision.destination === "course_curriculum") {
+        ctaHref = `/courses/${course.course_id}?enrollment_id=${course.enrollment_id}`;
+      } else if (decision.destination === "dashboard") {
+        ctaHref = null;
+        ctaNote = "You are already on the dashboard.";
+      } else {
+        ctaHref = null;
+        ctaNote = "No available action.";
+      }
+    } catch {
       ctaHref = `/courses/${course.course_id}?enrollment_id=${course.enrollment_id}`;
-    } else if (decision.destination === "dashboard") {
-      ctaHref = null;
-      ctaNote = "You are already on the dashboard.";
-    } else {
-      ctaHref = null;
-      ctaNote = "No available action.";
+      ctaLabel = "Open curriculum";
+      ctaNote = "Navigation recommendations are unavailable right now.";
     }
   }
 

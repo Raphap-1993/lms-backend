@@ -32,6 +32,7 @@ Each role group has its own `layout.tsx` and session guard.
 - Next route handler proxies to backend auth endpoints and sets httpOnly cookies.
 - Middleware (`frontend/middleware.ts`) enforces route access by role.
 - Session claims are decoded server-side from cookie token for role/user routing.
+- Auth telemetry events are emitted for redirects and auth bridge failures.
 
 ## Key Files
 
@@ -40,6 +41,8 @@ Each role group has its own `layout.tsx` and session guard.
 - `frontend/lib/auth.ts`
 - `frontend/lib/auth-server.ts`
 - `frontend/lib/api.ts`
+- `frontend/lib/telemetry.ts`
+- `frontend/components/PageState.tsx`
 
 ## Non-Negotiables
 

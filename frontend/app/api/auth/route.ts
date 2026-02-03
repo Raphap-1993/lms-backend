@@ -13,6 +13,7 @@ import {
   logoutWithToken,
   refreshWithToken
 } from "@/lib/api";
+import { logTelemetry } from "@/lib/telemetry";
 import type { AuthTokenPairRead } from "@/lib/types";
 
 const REFRESH_COOKIE_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
@@ -27,18 +28,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
     const payload = await parseLoginPayload(request);
     if (!payload) {
+      logTelemetry("auth.login.invalid_payload");
       return NextResponse.json({ detail: "Invalid login payload" }, { status: 422 });
     }
 
     const tokenPair = await loginWithPassword({ email: payload.email, password: payload.password });
     ensureTokenPairShape(tokenPair);
     const session = buildSessionResponse(tokenPair, payload.next);
+    logTelemetry("auth.login.success", { role: session.role, redirectTo: session.redirectTo });
 
     const response = NextResponse.json(session, { status: 200 });
     writeAuthCookies(response, tokenPair);
     return response;
   } catch (error) {
-    return handleAuthError(error);
+    return handleAuthError("login", error);
   }
 }
 
@@ -46,18 +49,20 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
   try {
     const refreshToken = request.cookies.get(AUTH_COOKIE_NAMES.REFRESH_TOKEN)?.value;
     if (!refreshToken) {
+      logTelemetry("auth.refresh.missing_cookie");
       return NextResponse.json({ detail: "Missing refresh token" }, { status: 401 });
     }
 
     const tokenPair = await refreshWithToken(refreshToken);
     ensureTokenPairShape(tokenPair);
     const session = buildSessionResponse(tokenPair);
+    logTelemetry("auth.refresh.success", { role: session.role });
 
     const response = NextResponse.json(session, { status: 200 });
     writeAuthCookies(response, tokenPair);
     return response;
   } catch (error) {
-    const response = handleAuthError(error);
+    const response = handleAuthError("refresh", error);
     clearAuthCookies(response);
     return response;
   }
@@ -71,9 +76,11 @@ export async function DELETE(request: NextRequest): Promise<NextResponse> {
       await logoutWithToken(refreshToken);
     }
   } catch {
+    logTelemetry("auth.logout.backend_error");
     // Logout is idempotent; clear local cookies even when backend revocation fails.
   }
 
+  logTelemetry("auth.logout.success");
   const response = NextResponse.json({ revoked: true }, { status: 200 });
   clearAuthCookies(response);
   return response;
@@ -130,15 +137,18 @@ function clearAuthCookies(response: NextResponse): void {
   });
 }
 
-function handleAuthError(error: unknown): NextResponse {
+function handleAuthError(action: "login" | "refresh", error: unknown): NextResponse {
   if (error instanceof SyntaxError) {
+    logTelemetry(`auth.${action}.invalid_json`);
     return NextResponse.json({ detail: "Invalid JSON payload" }, { status: 400 });
   }
 
   if (error instanceof BackendApiError) {
+    logTelemetry(`auth.${action}.backend_error`, { status: error.status });
     return NextResponse.json({ detail: error.message }, { status: error.status });
   }
 
+  logTelemetry(`auth.${action}.unexpected_error`);
   return NextResponse.json({ detail: "Authentication failed" }, { status: 500 });
 }
 
