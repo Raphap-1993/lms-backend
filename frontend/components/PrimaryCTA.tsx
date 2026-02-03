@@ -24,7 +24,7 @@ export function PrimaryCTA({ label, href, onClick, disabled }: PrimaryCTAProps) 
   }
 
   return (
-    <button className={className} onClick={onClick} disabled={disabled}>
+    <button className={className} onClick={onClick} disabled={disabled} type="button">
       {label}
     </button>
   );
