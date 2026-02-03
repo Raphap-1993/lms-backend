@@ -89,6 +89,11 @@ def run_smoke(backend_url: str, frontend_url: str) -> None:
     anon_client = httpx.Client(base_url=frontend_url, timeout=20.0, follow_redirects=False)
     backend_client = httpx.Client(base_url=backend_url, timeout=20.0, follow_redirects=False)
 
+    health = backend_client.get("/health")
+    _expect_status(health, {200}, "GET /health")
+    health_payload = _json(health)
+    _assert(health_payload.get("status") == "ok", f"Unexpected health payload: {health_payload}")
+
     login_page = anon_client.get("/login")
     _expect_status(login_page, {200}, "GET /login")
 

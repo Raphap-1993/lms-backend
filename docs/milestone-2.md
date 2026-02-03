@@ -63,17 +63,27 @@ export P0_ADMIN_EMAIL=admin@example.com
 export P0_ADMIN_PASSWORD='***'
 ```
 
+Quick local seed for these accounts:
+
+```bash
+python -m app.scripts.seed_dev_users
+export P0_INSTRUCTOR_EMAIL=instructor@example.com
+export P0_INSTRUCTOR_PASSWORD='Secret123!'
+export P0_ADMIN_EMAIL=admin@example.com
+export P0_ADMIN_PASSWORD='Secret123!'
+```
+
 ## QA Acceptance Checklist (P0)
 
 - [x] `/login` returns 200.
 - [x] Invalid credentials -> controlled `401`.
 - [x] Valid login -> `200` + 2 httpOnly cookies.
 - [x] Student redirect -> `/dashboard`.
-- [ ] Instructor redirect -> `/instructor/dashboard`.
-- [ ] Admin redirect -> `/admin/dashboard`.
+- [x] Instructor redirect -> `/instructor/dashboard`.
+- [x] Admin redirect -> `/admin/dashboard`.
 - [x] Unauthenticated access to protected route redirects to `/login`.
 - [x] Student access to unauthorized role routes is redirected.
-- [ ] Authenticated access to unauthorized role route is blocked/redirected (instructor/admin pending with optional creds).
+- [x] Authenticated access to unauthorized role route is blocked/redirected (all roles).
 
 ## Release Checklist (RC)
 
@@ -81,7 +91,7 @@ export P0_ADMIN_PASSWORD='***'
 - [x] Frontend: `npm run build` green.
 - [x] `AUTH_MODE`, `JWT_SECRET`, `JWT_ALGORITHM` verified.
 - [x] Frontend API URL envs verified.
-- [ ] Health endpoint responds (`/health`).
+- [x] Health endpoint responds (`/health`).
 - [x] Rollback command/path documented.
 
 ## Rollback Basics
