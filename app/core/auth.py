@@ -11,7 +11,7 @@ import time
 from contextvars import ContextVar
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any
+from typing import Any, Callable
 
 from fastapi import HTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -151,11 +151,14 @@ def require_auth() -> AuthContext:
     return context
 
 
-def require_roles(*roles: Role) -> AuthContext:
-    context = require_auth()
-    if context.role not in roles:
-        raise HTTPException(status_code=403, detail="Forbidden")
-    return context
+def require_roles(*roles: Role) -> Callable[[], AuthContext]:
+    def dependency() -> AuthContext:
+        context = require_auth()
+        if context.role not in roles:
+            raise HTTPException(status_code=403, detail="Forbidden")
+        return context
+
+    return dependency
 
 
 class AuthMiddleware(BaseHTTPMiddleware):

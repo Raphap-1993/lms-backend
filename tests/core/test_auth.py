@@ -79,7 +79,8 @@ def test_role_resolution_and_context():
 def test_require_roles_allows_matching_role():
     token = set_auth_context(AuthContext(subject="user-1", role=Role.ADMIN, claims={}))
     try:
-        context = require_roles(Role.ADMIN)
+        dependency = require_roles(Role.ADMIN)
+        context = dependency()
         assert context.role == Role.ADMIN
     finally:
         reset_auth_context(token)
@@ -89,6 +90,7 @@ def test_require_roles_denies_mismatch():
     token = set_auth_context(AuthContext(subject="user-1", role=Role.STUDENT, claims={}))
     try:
         with pytest.raises(Exception):
-            require_roles(Role.ADMIN)
+            dependency = require_roles(Role.ADMIN)
+            dependency()
     finally:
         reset_auth_context(token)
