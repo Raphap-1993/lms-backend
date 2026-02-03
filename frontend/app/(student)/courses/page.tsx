@@ -1,0 +1,126 @@
+import Link from "next/link";
+
+import { Card } from "@/components/Card";
+import { PrimaryCTA } from "@/components/PrimaryCTA";
+import { Progress } from "@/components/Progress";
+import { getDashboard, getStudentEntry } from "@/lib/api";
+import { AUTH_ROLES } from "@/lib/auth";
+import { requireServerSession } from "@/lib/auth-server";
+
+function buildHref(
+  destination: string,
+  courseId: string,
+  lessonId: string | null,
+  enrollmentId: string
+): string | null {
+  if (destination === "lesson_player" && lessonId) {
+    return `/lessons/${lessonId}?enrollment_id=${enrollmentId}`;
+  }
+
+  if (destination === "course_curriculum") {
+    return `/courses/${courseId}?enrollment_id=${enrollmentId}`;
+  }
+
+  if (destination === "dashboard") {
+    return "/dashboard";
+  }
+
+  return null;
+}
+
+const destinationLabels: Record<string, string> = {
+  lesson_player: "Continue lesson",
+  course_curriculum: "Open curriculum",
+  dashboard: "Back to dashboard"
+};
+
+export default async function StudentCoursesPage({
+  searchParams
+}: {
+  searchParams?: { course_id?: string };
+}) {
+  const session = requireServerSession({ allowedRoles: [AUTH_ROLES.STUDENT] });
+  const dashboard = await getDashboard(session.userId);
+
+  if (dashboard.courses.length === 0) {
+    return (
+      <Card>
+        <h2 className="text-2xl font-semibold text-ink-900">Courses</h2>
+        <p className="mt-2 text-sm text-ink-500">You are not enrolled in any courses yet.</p>
+      </Card>
+    );
+  }
+
+  const selected =
+    dashboard.courses.find((course) => course.course_id === searchParams?.course_id) ??
+    dashboard.courses[0];
+
+  const entry = await getStudentEntry(selected.course_id);
+  const href = buildHref(entry.destination, selected.course_id, entry.lesson?.lesson_id ?? null, selected.enrollment_id);
+  const isCompleted = entry.reason === "course_completed" || entry.progress_percent >= 100;
+  const statusCopy = isCompleted
+    ? "Course completed."
+    : entry.reason === "locked"
+      ? "Content is locked."
+      : null;
+  const ctaLabel = destinationLabels[entry.destination] ?? "Continue learning";
+  const ctaNote = !href ? "No available action." : null;
+
+  return (
+    <div className="space-y-8">
+      <header>
+        <h2 className="text-3xl font-semibold text-ink-900">Current course</h2>
+        <p className="mt-2 text-sm text-ink-500">{selected.title}</p>
+      </header>
+
+      <Card>
+        <div className="flex flex-col gap-6">
+          <div>
+            <p className="text-sm font-medium text-ink-700">Overall progress</p>
+            <div className="mt-3">
+              <Progress value={entry.progress_percent} />
+              <p className="mt-2 text-xs text-ink-500">{entry.progress_percent}% completed</p>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <p className="text-sm text-ink-500">Next step</p>
+            <p className="text-base font-medium text-ink-900">{entry.destination}</p>
+            <p className="text-xs text-ink-500">{entry.reason}</p>
+            {statusCopy && <p className="text-xs text-ink-500">{statusCopy}</p>}
+          </div>
+
+          <div className="flex items-center justify-between rounded-xl bg-surface-100 px-4 py-3">
+            <div>
+              <p className="text-xs text-ink-500">Next lesson</p>
+              <p className="text-sm font-medium text-ink-900">
+                {entry.lesson ? entry.lesson.title : "No unlocked lesson"}
+              </p>
+            </div>
+            <PrimaryCTA label={ctaLabel} href={href} disabled={!href} />
+          </div>
+          {ctaNote && <p className="text-xs text-ink-500">{ctaNote}</p>}
+        </div>
+      </Card>
+
+      <div className="grid gap-4">
+        {dashboard.courses.map((course) => (
+          <Card key={course.enrollment_id}>
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <p className="text-sm font-medium text-ink-900">{course.title}</p>
+                <p className="text-xs text-ink-500">{course.progress_percent}% completed</p>
+              </div>
+              <Link
+                href={`/courses?course_id=${course.course_id}`}
+                className="text-sm font-medium text-ink-900 underline-offset-2 hover:underline"
+              >
+                View
+              </Link>
+            </div>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
