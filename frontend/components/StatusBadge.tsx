@@ -12,16 +12,16 @@ type Status =
   | "draft";
 
 const styles: Record<Status, string> = {
-  not_started: "bg-surface-100 text-ink-700",
-  in_progress: "bg-amber-100 text-amber-900",
-  completed: "bg-emerald-100 text-emerald-900",
-  locked: "bg-surface-100 text-ink-500",
-  unlocked: "bg-emerald-50 text-emerald-900",
-  published: "bg-emerald-100 text-emerald-900",
-  draft: "bg-surface-100 text-ink-700",
-  ready: "bg-emerald-100 text-emerald-900",
-  incomplete: "bg-amber-100 text-amber-900",
-  blocked: "bg-amber-100 text-amber-900"
+  not_started: "bg-surface-100 text-ink-700 border border-surface-200",
+  in_progress: "bg-earth-100 text-earth-500 border border-earth-300",
+  completed: "bg-brand-100 text-brand-700 border border-brand-300",
+  locked: "bg-surface-100 text-ink-500 border border-surface-200",
+  unlocked: "bg-brand-50 text-brand-700 border border-brand-300",
+  published: "bg-brand-100 text-brand-700 border border-brand-300",
+  draft: "bg-surface-100 text-ink-700 border border-surface-200",
+  ready: "bg-brand-100 text-brand-700 border border-brand-300",
+  incomplete: "bg-earth-100 text-earth-500 border border-earth-300",
+  blocked: "bg-earth-100 text-earth-500 border border-earth-300"
 };
 
 const labels: Record<Status, string> = {

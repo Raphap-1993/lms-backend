@@ -4,9 +4,30 @@
 
 :root {
   color-scheme: light;
+  --page-bg-1: #d8eee2;
+  --page-bg-2: #edf8f2;
+  --page-bg-3: #cfe7db;
 }
 
 body {
   @apply bg-surface-50 text-ink-900 antialiased;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-body), "Trebuchet MS", "Segoe UI", sans-serif;
+  background-image:
+    radial-gradient(circle at 10% 12%, var(--page-bg-1) 0%, transparent 35%),
+    radial-gradient(circle at 88% 8%, var(--page-bg-3) 0%, transparent 38%),
+    linear-gradient(170deg, var(--page-bg-2) 0%, #f4faf6 45%, #e7f2eb 100%);
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display), "Trebuchet MS", "Segoe UI", sans-serif;
+  letter-spacing: -0.01em;
+}
+
+::selection {
+  background: #b7ead1;
+  color: #143538;
 }

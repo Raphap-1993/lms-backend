@@ -26,7 +26,7 @@ export function PageState({ title, description, tone = "info", action }: PageSta
         {action && (
           <Link
             href={action.href}
-            className="inline-flex items-center rounded-md border border-surface-200 px-3 py-2 text-sm font-medium text-ink-700 hover:bg-surface-100"
+            className="inline-flex items-center rounded-xl border border-surface-200 bg-white/80 px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100"
           >
             {action.label}
           </Link>

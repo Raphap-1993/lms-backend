@@ -72,7 +72,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
           onChange={(event) => setEmail(event.target.value)}
           required
           autoComplete="email"
-          className="w-full rounded-md border border-surface-200 px-3 py-2 text-sm text-ink-900 outline-none ring-0 placeholder:text-ink-500 focus:border-ink-700"
+          className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none ring-0 placeholder:text-ink-500 transition focus:border-brand-500"
         />
       </div>
 
@@ -88,7 +88,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
           onChange={(event) => setPassword(event.target.value)}
           required
           autoComplete="current-password"
-          className="w-full rounded-md border border-surface-200 px-3 py-2 text-sm text-ink-900 outline-none ring-0 placeholder:text-ink-500 focus:border-ink-700"
+          className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none ring-0 placeholder:text-ink-500 transition focus:border-brand-500"
         />
       </div>
 
@@ -97,7 +97,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
       <button
         type="submit"
         disabled={isPending}
-        className="inline-flex w-full items-center justify-center rounded-md bg-ink-900 px-4 py-2 text-sm font-semibold text-white hover:bg-ink-700 disabled:cursor-not-allowed disabled:bg-surface-200 disabled:text-ink-500"
+        className="inline-flex w-full items-center justify-center rounded-xl bg-aya-gradient px-4 py-2 text-sm font-semibold text-white shadow-float transition hover:brightness-105 disabled:cursor-not-allowed disabled:bg-surface-200 disabled:text-ink-500 disabled:shadow-none"
       >
         {isPending ? "Signing in..." : "Sign in"}
       </button>

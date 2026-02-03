@@ -49,3 +49,13 @@ Each role group has its own `layout.tsx` and session guard.
 - No `localStorage` tokens.
 - Role access is centralized (middleware + layouts), not duplicated in pages.
 - Use Server Components by default; Client Components only when needed.
+
+## P2 Design Baseline
+
+- Visual theme aligned to Aya Healing Retreats (Icaros programs).
+- App shell distribution:
+  - left icon rail
+  - workspace navigation panel
+  - central content board
+  - right guidance panel
+- Theme is implemented through Tailwind tokens + global gradients and role shells.

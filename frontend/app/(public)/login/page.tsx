@@ -11,8 +11,9 @@ export default function LoginPage({
   return (
     <Card>
       <div className="mb-6">
-        <h1 className="text-2xl font-semibold text-ink-900">Welcome back</h1>
-        <p className="mt-2 text-sm text-ink-500">Sign in to continue to your LMS dashboard.</p>
+        <p className="text-xs uppercase tracking-[0.14em] text-ink-500">Aya Healing Retreats</p>
+        <h1 className="mt-2 text-2xl font-semibold text-ink-900">Welcome back</h1>
+        <p className="mt-2 text-sm text-ink-500">Sign in to continue your Icaros learning journey.</p>
       </div>
 
       <LoginForm nextPath={searchParams?.next} />

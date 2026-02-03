@@ -7,7 +7,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
 
   return (
     <RoleShell
-      title="Student workspace"
+      title="Student sanctuary"
       subtitle="Student"
       links={[
         { href: "/dashboard", label: "Dashboard" },

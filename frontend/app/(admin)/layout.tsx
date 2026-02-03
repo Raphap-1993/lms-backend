@@ -7,7 +7,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <RoleShell
-      title="Admin workspace"
+      title="Admin command"
       subtitle="Admin"
       links={[
         { href: "/admin/dashboard", label: "Dashboard" },

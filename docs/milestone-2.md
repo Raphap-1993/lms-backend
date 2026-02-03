@@ -36,6 +36,15 @@ Target: next hours (execution-focused sprint).
 2. **Basic telemetry events for auth failures and redirects** (implemented).
 3. **UAT script for PM/QA with expected outcomes** (implemented, see `docs/uat-p1.md`).
 
+### P2 (design system + product UX)
+
+1. **Aya visual theme baseline** (in progress).
+   - Brand tokens, typography, and gradient environment for the LMS shell.
+2. **Dashboard IA refresh for LMS** (in progress).
+   - Student dashboard reorganized into quick-access, folders, and activity sections.
+3. **Role-surface visual harmonization** (pending).
+   - Align instructor/admin surfaces with final production component system.
+
 ## Execution Order (Fast Track)
 
 1. Run backend tests (`pytest`) and frontend build (`npm run build`).
@@ -109,3 +118,4 @@ export P0_ADMIN_PASSWORD='Secret123!'
 - Milestone 2 P0 complete with automated smoke checks and env hardening.
 - Milestone 2 P1 complete (UX state polish, telemetry baseline, UAT script).
 - Milestone 2 P1 UAT executed and signed off on 2026-02-03.
+- Milestone 2 P2 started on 2026-02-03 (Aya design system rollout in progress).
