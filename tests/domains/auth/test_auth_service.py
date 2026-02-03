@@ -60,6 +60,8 @@ def _user(email: str, password: str, role: str = "student") -> User:
 
 def test_login_success(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("JWT_SECRET", "test-secret")
+    monkeypatch.setenv("JWT_ALGORITHM", "HS256")
+    monkeypatch.setattr(service.settings, "jwt_algorithm", os.getenv("JWT_ALGORITHM"))
     user = _user("user@example.com", "password")
     db = FakeSession(scalar_queue=[[user]])
 
@@ -82,6 +84,8 @@ def test_login_invalid_password(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_refresh_success(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("JWT_SECRET", "test-secret")
+    monkeypatch.setenv("JWT_ALGORITHM", "HS256")
+    monkeypatch.setattr(service.settings, "jwt_algorithm", os.getenv("JWT_ALGORITHM"))
     user = _user("user@example.com", "password")
     refresh_token = "refresh-token"
     token_hash = service._hash_refresh_token(refresh_token, os.getenv("JWT_SECRET"))
@@ -118,7 +122,9 @@ def test_refresh_revoked(monkeypatch: pytest.MonkeyPatch) -> None:
         service.refresh(db, refresh_token)
 
 
-def test_access_token_expired() -> None:
+def test_access_token_expired(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("JWT_SECRET", "test-secret")
+    monkeypatch.setenv("JWT_ALGORITHM", "HS256")
     secret = "test-secret"
     now = int(time.time())
     token = encode_jwt({"sub": "user", "role": "student", "iat": now, "exp": now - 1}, secret)
