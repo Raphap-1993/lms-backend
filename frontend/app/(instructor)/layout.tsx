@@ -7,7 +7,7 @@ export default function InstructorLayout({ children }: { children: React.ReactNo
 
   return (
     <RoleShell
-      title="Instructor workspace"
+      title="Instructor studio"
       subtitle="Instructor"
       links={[
         { href: "/instructor/dashboard", label: "Dashboard" },

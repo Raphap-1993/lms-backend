@@ -7,7 +7,7 @@ export default function ForgotPasswordPage() {
     <Card>
       <h1 className="text-2xl font-semibold text-ink-900">Reset password</h1>
       <p className="mt-2 text-sm text-ink-500">
-        Password reset is managed by administrators. Contact support to recover your account.
+        Password reset is managed by the Aya support team. Contact an administrator to recover your account.
       </p>
       <Link
         href="/login"
