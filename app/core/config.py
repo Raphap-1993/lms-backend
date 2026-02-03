@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     database_url: str
 
     # Security
+    auth_mode: str = "optional"
+    jwt_secret: str | None = None
     jwt_algorithm: str
     jwt_access_expire_minutes: int
     jwt_refresh_expire_days: int

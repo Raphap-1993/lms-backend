@@ -18,6 +18,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
+from app.core.config import settings
 from app.core.observability import log_structured
 
 
@@ -127,11 +128,11 @@ def build_auth_context(claims: dict[str, Any]) -> AuthContext:
 
 
 def _get_auth_mode() -> str:
-    return os.getenv("AUTH_MODE", "optional").lower()
+    return (os.getenv("AUTH_MODE", "").strip() or settings.auth_mode or "optional").lower()
 
 
 def _get_jwt_secret() -> str | None:
-    value = os.getenv("JWT_SECRET", "").strip()
+    value = os.getenv("JWT_SECRET", "").strip() or (settings.jwt_secret or "").strip()
     return value or None
 
 
