@@ -15,6 +15,7 @@ Frontend (`frontend/.env.local`) backend URL variables accepted by the Next auth
 - `API_BASE_URL`
 - `NEXT_PUBLIC_API_URL`
 - `NEXT_PUBLIC_API_BASE_URL`
+- Template file: `frontend/.env.local.example`
 
 ## Token Flow
 

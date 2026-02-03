@@ -19,15 +19,15 @@ Target: next hours (execution-focused sprint).
 
 ### P0 (must close now)
 
-1. **Auth E2E smoke automation**
+1. **Auth E2E smoke automation** (implemented)
    - Validate login success/failure, cookie set, role redirect.
    - Validate protected route redirect when unauthenticated.
-2. **Role access matrix validation**
+2. **Role access matrix validation** (implemented, optional instructor/admin credentials)
    - Confirm each role can only access its allowed route prefixes.
-3. **Operational env hardening**
+3. **Operational env hardening** (implemented)
    - Confirm required env vars in backend/frontend templates.
    - Confirm `JWT_ALGORITHM=HS256` and `JWT_SECRET` policy.
-4. **Release checklist v1**
+4. **Release checklist v1** (implemented)
    - Pre-release commands, health checks, rollback basics.
 
 ### P1 (next after P0)
@@ -39,32 +39,61 @@ Target: next hours (execution-focused sprint).
 ## Execution Order (Fast Track)
 
 1. Run backend tests (`pytest`) and frontend build (`npm run build`).
-2. Run auth + role smoke checks against running services.
+2. Run auth + role smoke checks against running services (`python -m app.scripts.smoke_check`).
 3. Freeze config and document env matrix.
 4. UAT pass with 3 role accounts.
 5. Tag release candidate.
 
-## QA Acceptance Checklist
+## P0 Automation Command
 
-- [ ] `/login` returns 200.
-- [ ] Invalid credentials -> controlled `401`.
-- [ ] Valid login -> `200` + 2 httpOnly cookies.
-- [ ] Student redirect -> `/dashboard`.
+Run this with backend and frontend running:
+
+```bash
+python -m app.scripts.smoke_check \
+  --backend-url http://127.0.0.1:8000 \
+  --frontend-url http://127.0.0.1:3000
+```
+
+Optional role credentials for full matrix:
+
+```bash
+export P0_INSTRUCTOR_EMAIL=instructor@example.com
+export P0_INSTRUCTOR_PASSWORD='***'
+export P0_ADMIN_EMAIL=admin@example.com
+export P0_ADMIN_PASSWORD='***'
+```
+
+## QA Acceptance Checklist (P0)
+
+- [x] `/login` returns 200.
+- [x] Invalid credentials -> controlled `401`.
+- [x] Valid login -> `200` + 2 httpOnly cookies.
+- [x] Student redirect -> `/dashboard`.
 - [ ] Instructor redirect -> `/instructor/dashboard`.
 - [ ] Admin redirect -> `/admin/dashboard`.
-- [ ] Unauthenticated access to protected route redirects to `/login`.
-- [ ] Authenticated access to unauthorized role route is blocked/redirected.
+- [x] Unauthenticated access to protected route redirects to `/login`.
+- [x] Student access to unauthorized role routes is redirected.
+- [ ] Authenticated access to unauthorized role route is blocked/redirected (instructor/admin pending with optional creds).
 
 ## Release Checklist (RC)
 
-- [ ] Backend: `pytest` green.
-- [ ] Frontend: `npm run build` green.
-- [ ] `AUTH_MODE`, `JWT_SECRET`, `JWT_ALGORITHM` verified.
-- [ ] Frontend API URL envs verified.
+- [x] Backend: `pytest` green.
+- [x] Frontend: `npm run build` green.
+- [x] `AUTH_MODE`, `JWT_SECRET`, `JWT_ALGORITHM` verified.
+- [x] Frontend API URL envs verified.
 - [ ] Health endpoint responds (`/health`).
-- [ ] Rollback command/path documented.
+- [x] Rollback command/path documented.
+
+## Rollback Basics
+
+- Backend rollback:
+  - `git revert <release_commit_sha>`
+  - redeploy backend service
+- Frontend rollback:
+  - redeploy previous successful frontend artifact/image
+  - verify `/login` and `/api/auth` smoke checks
 
 ## Current Status
 
 - Milestone 1 complete.
-- Milestone 2 started with auth/routing stabilization and updated docs.
+- Milestone 2 P0 in execution with automated smoke checks and env hardening.
