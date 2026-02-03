@@ -18,11 +18,7 @@ import type {
   InstructorDashboardRead
 } from "@/lib/types";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL;
-
-if (!API_BASE) {
-  throw new Error("NEXT_PUBLIC_API_BASE_URL is required. Set it to your backend base URL.");
-}
+const API_BASE = resolveApiBaseUrl();
 
 export class BackendApiError extends Error {
   readonly status: number;
@@ -78,15 +74,45 @@ async function backendFetch<T>(path: string, options: BackendFetchOptions = {}):
 
 async function buildErrorMessage(response: Response): Promise<string> {
   try {
-    const payload = await response.json();
-    if (payload && typeof payload.detail === "string") {
+    const payload = (await response.json()) as {
+      detail?: unknown;
+      safe_message?: unknown;
+      message?: unknown;
+    };
+
+    if (typeof payload.detail === "string") {
       return payload.detail;
+    }
+    if (typeof payload.safe_message === "string") {
+      return payload.safe_message;
+    }
+    if (typeof payload.message === "string") {
+      return payload.message;
     }
   } catch {
     // Fall back to a generic message when the payload is not JSON.
   }
 
   return `API error ${response.status}`;
+}
+
+function resolveApiBaseUrl(): string {
+  const envCandidates = [
+    process.env.API_BASE_URL,
+    process.env.NEXT_PUBLIC_API_URL,
+    process.env.NEXT_PUBLIC_API_BASE_URL
+  ];
+
+  for (const candidate of envCandidates) {
+    const value = candidate?.trim();
+    if (value) {
+      return value.replace(/\/+$/, "");
+    }
+  }
+
+  throw new Error(
+    "Missing backend base URL. Set one of: API_BASE_URL, NEXT_PUBLIC_API_URL, NEXT_PUBLIC_API_BASE_URL."
+  );
 }
 
 export function loginWithPassword(payload: LoginRequest): Promise<AuthTokenPairRead> {

@@ -25,18 +25,14 @@ type SessionResponse = {
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
-    const payload = (await request.json()) as {
-      email?: unknown;
-      password?: unknown;
-      next?: unknown;
-    };
-
-    if (typeof payload.email !== "string" || typeof payload.password !== "string") {
-      return NextResponse.json({ detail: "Invalid login payload" }, { status: 400 });
+    const payload = await parseLoginPayload(request);
+    if (!payload) {
+      return NextResponse.json({ detail: "Invalid login payload" }, { status: 422 });
     }
 
     const tokenPair = await loginWithPassword({ email: payload.email, password: payload.password });
-    const session = buildSessionResponse(tokenPair, typeof payload.next === "string" ? payload.next : null);
+    ensureTokenPairShape(tokenPair);
+    const session = buildSessionResponse(tokenPair, payload.next);
 
     const response = NextResponse.json(session, { status: 200 });
     writeAuthCookies(response, tokenPair);
@@ -54,6 +50,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
     }
 
     const tokenPair = await refreshWithToken(refreshToken);
+    ensureTokenPairShape(tokenPair);
     const session = buildSessionResponse(tokenPair);
 
     const response = NextResponse.json(session, { status: 200 });
@@ -134,9 +131,46 @@ function clearAuthCookies(response: NextResponse): void {
 }
 
 function handleAuthError(error: unknown): NextResponse {
+  if (error instanceof SyntaxError) {
+    return NextResponse.json({ detail: "Invalid JSON payload" }, { status: 400 });
+  }
+
   if (error instanceof BackendApiError) {
     return NextResponse.json({ detail: error.message }, { status: error.status });
   }
 
   return NextResponse.json({ detail: "Authentication failed" }, { status: 500 });
+}
+
+async function parseLoginPayload(request: NextRequest): Promise<{
+  email: string;
+  password: string;
+  next: string | null;
+} | null> {
+  const payload = (await request.json()) as {
+    email?: unknown;
+    password?: unknown;
+    next?: unknown;
+  };
+
+  if (typeof payload.email !== "string" || typeof payload.password !== "string") {
+    return null;
+  }
+
+  return {
+    email: payload.email,
+    password: payload.password,
+    next: typeof payload.next === "string" ? payload.next : null
+  };
+}
+
+function ensureTokenPairShape(tokenPair: AuthTokenPairRead): void {
+  if (
+    typeof tokenPair.access_token !== "string" ||
+    typeof tokenPair.refresh_token !== "string" ||
+    typeof tokenPair.token_type !== "string" ||
+    typeof tokenPair.expires_in !== "number"
+  ) {
+    throw new BackendApiError(502, "Invalid token response from backend");
+  }
 }
