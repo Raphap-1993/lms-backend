@@ -1,6 +1,8 @@
-# LMS Backend – Project Context
+# LMS Platform – Project Context
 
-This is a backend for a Learning Management System (LMS).
+This repo is a monorepo for a production LMS with:
+- Backend API (`FastAPI`)
+- Frontend web app (`Next.js 14 App Router`)
 
 ## Tech Stack
 - Python 3.11
@@ -10,20 +12,27 @@ This is a backend for a Learning Management System (LMS).
 - PostgreSQL via Supabase
 - psycopg v3
 - Alembic for migrations
+- Next.js 14 + TypeScript + Tailwind (frontend)
 
 ## Architecture Principles
 - Clean architecture
 - Explicit imports (no magic)
-- SQLAlchemy 2.x style (Mapped, mapped_column)
+- SQLAlchemy 2.x style (`Mapped`, `mapped_column`)
 - No direct table creation, only migrations
-- Centralized configuration via Settings
+- Centralized configuration via `Settings`
 - Production-ready code only
+- Public v1 contracts must remain stable
 
-## Current Status
-- Database connection working
-- Engine tested with SELECT 1
-- Project opened in VS Code
-- Ready to create first real domain models
+## Current Product State
+- Auth v1 available with JWT access/refresh.
+- Internal read models available for instructor/admin dashboards (`internal-v1`).
+- Frontend organized by role route groups:
+  - `(public)` login and forgot-password
+  - `(student)` dashboard/courses/lessons
+  - `(instructor)` dashboard/courses
+  - `(admin)` dashboard/users/courses
+- Frontend auth bridge uses `app/api/auth/route.ts` + httpOnly cookies.
 
-## First Domain to Build
-Users (auth-ready, LMS oriented)
+## Current Milestone
+- Milestone 1 (stability + architecture alignment): completed.
+- Milestone 2 (productization): in progress (see `docs/milestone-2.md`).

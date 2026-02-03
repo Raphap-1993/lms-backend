@@ -40,7 +40,7 @@ def _refresh_expires_in() -> int:
 
 
 def _get_secret() -> str:
-    secret = os.getenv("JWT_SECRET", "").strip()
+    secret = os.getenv("JWT_SECRET", "").strip() or (settings.jwt_secret or "").strip()
     if not secret:
         raise RuntimeError("JWT_SECRET must be set to issue tokens")
     return secret

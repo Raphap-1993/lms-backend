@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.core.auth import AuthError
 from app.db.session import get_db
 from app.domains.auth import service
 from app.domains.auth.schemas import (
@@ -27,6 +28,8 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenPairRead
         result = service.login(db, payload.email, payload.password)
     except service.InvalidCredentialsError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
+    except (RuntimeError, AuthError):
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Auth service misconfigured")
     return TokenPairRead.model_validate(result)
 
 
@@ -41,6 +44,8 @@ def refresh(payload: RefreshRequest, db: Session = Depends(get_db)) -> TokenPair
         result = service.refresh(db, payload.refresh_token)
     except service.RefreshTokenError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token")
+    except (RuntimeError, AuthError):
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Auth service misconfigured")
     return TokenPairRead.model_validate(result)
 
 
@@ -51,5 +56,8 @@ def refresh(payload: RefreshRequest, db: Session = Depends(get_db)) -> TokenPair
     summary="Logout and revoke refresh token",
 )
 def logout(payload: LogoutRequest, db: Session = Depends(get_db)) -> LogoutRead:
-    result = service.logout(db, payload.refresh_token)
+    try:
+        result = service.logout(db, payload.refresh_token)
+    except (RuntimeError, AuthError):
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Auth service misconfigured")
     return LogoutRead.model_validate(result)

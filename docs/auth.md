@@ -1,15 +1,20 @@
 # Auth v1 (JWT)
 
 This LMS uses **JWT (HS256)** with access + refresh tokens.
-Auth is optional in dev and can be enforced in production without breaking the student UX.
+Auth is optional in dev and can be enforced in production.
 
 ## Environment
 
 - `AUTH_MODE=optional|required|disabled` (default: `optional`)
-- `JWT_SECRET=<strong secret>`
+- `JWT_SECRET=<strong secret>` (**required to issue/refresh/revoke tokens**)
+- `JWT_ALGORITHM=HS256` (current supported algorithm)
 - `JWT_ACCESS_EXPIRE_MINUTES` (settings)
 - `JWT_REFRESH_EXPIRE_DAYS` (settings)
-- `JWT_ALGORITHM` (settings, default `HS256`)
+
+Frontend (`frontend/.env.local`) backend URL variables accepted by the Next auth bridge:
+- `API_BASE_URL`
+- `NEXT_PUBLIC_API_URL`
+- `NEXT_PUBLIC_API_BASE_URL`
 
 ## Token Flow
 
@@ -25,9 +30,21 @@ Auth is optional in dev and can be enforced in production without breaking the s
 
 ## Production Activation
 
-- Set `AUTH_MODE=required` and `JWT_SECRET`.
+- Set `AUTH_MODE=required`, `JWT_SECRET`, and `JWT_ALGORITHM=HS256`.
 - Auth endpoints remain accessible without a token.
 - Existing student read models stay unchanged.
+
+## Frontend Auth Bridge
+
+- Route handler: `frontend/app/api/auth/route.ts`
+- Login call: Frontend form -> `POST /api/auth` -> backend `POST /auth/login`
+- Cookies set by Next route handler:
+  - `lms_access_token` (httpOnly)
+  - `lms_refresh_token` (httpOnly)
+- Post-login redirect is resolved by role claim:
+  - `student` -> `/dashboard`
+  - `instructor` -> `/instructor/dashboard`
+  - `admin` -> `/admin/dashboard`
 
 ## Notes
 
