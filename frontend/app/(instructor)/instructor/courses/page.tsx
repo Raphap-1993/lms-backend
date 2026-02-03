@@ -1,12 +1,31 @@
 import { Card } from "@/components/Card";
+import { PageState } from "@/components/PageState";
 import { StatusBadge } from "@/components/StatusBadge";
 import { getInstructorDashboard } from "@/lib/api";
 import { AUTH_ROLES } from "@/lib/auth";
 import { requireServerSession } from "@/lib/auth-server";
+import { resolvePageErrorCopy } from "@/lib/error-copy";
 
 export default async function InstructorCoursesPage() {
   const session = requireServerSession({ allowedRoles: [AUTH_ROLES.INSTRUCTOR] });
-  const dashboard = await getInstructorDashboard(session.userId);
+  let dashboard: Awaited<ReturnType<typeof getInstructorDashboard>>;
+  try {
+    dashboard = await getInstructorDashboard(session.userId);
+  } catch (error) {
+    const copy = resolvePageErrorCopy(error, {
+      title: "Instructor courses unavailable",
+      fallbackDescription: "We could not load assigned courses right now."
+    });
+
+    return (
+      <PageState
+        title={copy.title}
+        description={copy.description}
+        tone="error"
+        action={{ href: "/instructor/dashboard", label: "Back to dashboard" }}
+      />
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -17,9 +36,11 @@ export default async function InstructorCoursesPage() {
 
       <div className="space-y-4">
         {dashboard.courses.length === 0 && (
-          <Card>
-            <p className="text-sm text-ink-500">No courses assigned.</p>
-          </Card>
+          <PageState
+            title="No courses assigned"
+            description="Your instructor account has no assigned courses yet."
+            action={{ href: "/instructor/dashboard", label: "Back to dashboard" }}
+          />
         )}
 
         {dashboard.courses.map((course) => (

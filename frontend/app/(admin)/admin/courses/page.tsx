@@ -1,9 +1,28 @@
 import { Card } from "@/components/Card";
+import { PageState } from "@/components/PageState";
 import { StatusBadge } from "@/components/StatusBadge";
 import { listCourses } from "@/lib/api";
+import { resolvePageErrorCopy } from "@/lib/error-copy";
 
 export default async function AdminCoursesPage() {
-  const courses = await listCourses();
+  let courses: Awaited<ReturnType<typeof listCourses>>;
+  try {
+    courses = await listCourses();
+  } catch (error) {
+    const copy = resolvePageErrorCopy(error, {
+      title: "Courses unavailable",
+      fallbackDescription: "We could not load the course catalog right now."
+    });
+
+    return (
+      <PageState
+        title={copy.title}
+        description={copy.description}
+        tone="error"
+        action={{ href: "/admin/dashboard", label: "Back to dashboard" }}
+      />
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -14,9 +33,11 @@ export default async function AdminCoursesPage() {
 
       <div className="space-y-4">
         {courses.length === 0 && (
-          <Card>
-            <p className="text-sm text-ink-500">No courses available.</p>
-          </Card>
+          <PageState
+            title="No courses available"
+            description="There are no courses available to display yet."
+            action={{ href: "/admin/dashboard", label: "Back to dashboard" }}
+          />
         )}
 
         {courses.map((course) => (

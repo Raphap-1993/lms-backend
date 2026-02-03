@@ -1,9 +1,28 @@
 import { Card } from "@/components/Card";
+import { PageState } from "@/components/PageState";
 import { StatusBadge } from "@/components/StatusBadge";
 import { getAdminDashboard } from "@/lib/api";
+import { resolvePageErrorCopy } from "@/lib/error-copy";
 
 export default async function AdminDashboardPage() {
-  const dashboard = await getAdminDashboard();
+  let dashboard: Awaited<ReturnType<typeof getAdminDashboard>>;
+  try {
+    dashboard = await getAdminDashboard();
+  } catch (error) {
+    const copy = resolvePageErrorCopy(error, {
+      title: "Admin dashboard unavailable",
+      fallbackDescription: "We could not load the admin dashboard right now."
+    });
+
+    return (
+      <PageState
+        title={copy.title}
+        description={copy.description}
+        tone="error"
+        action={{ href: "/admin/courses", label: "Open courses" }}
+      />
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -25,9 +44,11 @@ export default async function AdminDashboardPage() {
 
       <div className="space-y-4">
         {dashboard.courses.length === 0 && (
-          <Card>
-            <p className="text-sm text-ink-500">No courses available.</p>
-          </Card>
+          <PageState
+            title="No courses available"
+            description="No courses are available for reporting yet."
+            action={{ href: "/admin/courses", label: "Open courses" }}
+          />
         )}
         {dashboard.courses.map((course) => (
           <Card key={course.course_id}>

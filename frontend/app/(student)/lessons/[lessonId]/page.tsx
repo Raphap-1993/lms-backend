@@ -1,6 +1,8 @@
 import { Card } from "@/components/Card";
+import { PageState } from "@/components/PageState";
 import { PrimaryCTA } from "@/components/PrimaryCTA";
 import { getLessonPlayer } from "@/lib/api";
+import { resolvePageErrorCopy } from "@/lib/error-copy";
 
 const ctaRoutes: Record<string, (lessonId: string, courseId: string, enrollmentId: string, nextLessonId: string | null) => string | null> = {
   go_to_next: (_lessonId, _courseId, enrollmentId, nextLessonId) =>
@@ -22,14 +24,32 @@ export default async function LessonPlayerPage({
 
   if (!enrollmentId) {
     return (
-      <Card>
-        <h2 className="text-2xl font-semibold text-ink-900">Lesson player</h2>
-        <p className="mt-2 text-sm text-ink-500">Provide an enrollment_id query parameter.</p>
-      </Card>
+      <PageState
+        title="Lesson player"
+        description="Open this lesson from a course to include an enrollment reference."
+        action={{ href: "/courses", label: "Back to courses" }}
+      />
     );
   }
 
-  const data = await getLessonPlayer(params.lessonId, enrollmentId);
+  let data: Awaited<ReturnType<typeof getLessonPlayer>>;
+  try {
+    data = await getLessonPlayer(params.lessonId, enrollmentId);
+  } catch (error) {
+    const copy = resolvePageErrorCopy(error, {
+      title: "Lesson unavailable",
+      fallbackDescription: "We could not load this lesson right now."
+    });
+
+    return (
+      <PageState
+        title={copy.title}
+        description={copy.description}
+        tone="error"
+        action={{ href: "/courses", label: "Back to courses" }}
+      />
+    );
+  }
   const screen = data.ui_state.screen;
   const primary = data.ui_state.primary_cta;
   const primaryHref =

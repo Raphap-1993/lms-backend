@@ -32,9 +32,9 @@ Target: next hours (execution-focused sprint).
 
 ### P1 (next after P0)
 
-1. Empty/error states UX polish by role page.
-2. Basic telemetry events for auth failures and redirects.
-3. UAT script for PM/QA with expected outcomes.
+1. **Empty/error states UX polish by role page** (implemented).
+2. **Basic telemetry events for auth failures and redirects** (implemented).
+3. **UAT script for PM/QA with expected outcomes** (implemented, see `docs/uat-p1.md`).
 
 ## Execution Order (Fast Track)
 
@@ -106,4 +106,5 @@ export P0_ADMIN_PASSWORD='Secret123!'
 ## Current Status
 
 - Milestone 1 complete.
-- Milestone 2 P0 in execution with automated smoke checks and env hardening.
+- Milestone 2 P0 complete with automated smoke checks and env hardening.
+- Milestone 2 P1 complete (UX state polish, telemetry baseline, UAT script).
