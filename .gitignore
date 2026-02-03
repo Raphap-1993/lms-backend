@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Node / Frontend
+node_modules/
+.next/
+.env.local
+
+# OS
+.DS_Store
+
+# Test / build cache
+.pytest_cache/
+
+# Logs
+*.log
