@@ -59,4 +59,8 @@ Frontend (`frontend/.env.local`) backend URL variables accepted by the Next auth
 ## Notes
 
 - Roles are internal (`student`, `instructor`, `admin`) and used only by backend guards.
+- Instructor/admin content operations are role-protected:
+  - `/instructor/*` authoring endpoints -> `instructor` or `admin`
+  - `/admin/lessons/{lesson_id}/video` -> `admin`
+  - Instructor dashboard scope is validated against token subject for instructor role.
 - Public v1 contracts are untouched.

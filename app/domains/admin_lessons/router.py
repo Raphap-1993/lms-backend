@@ -5,6 +5,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.core.auth import Role, require_roles
 from app.db.session import get_db
 from app.domains.admin_lessons import service
 from app.domains.admin_lessons.schemas import LessonVideoAttachRequest, LessonVideoRead
@@ -22,6 +23,7 @@ def attach_video(
     lesson_id: uuid.UUID,
     payload: LessonVideoAttachRequest,
     db: Session = Depends(get_db),
+    _auth=Depends(require_roles(Role.ADMIN)),
 ) -> LessonVideoRead:
     """Attach a Cloudflare Stream video to a lesson."""
     try:

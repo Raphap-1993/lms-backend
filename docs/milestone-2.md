@@ -61,6 +61,16 @@ Target: next hours (execution-focused sprint).
    - Acceptance delivered: role guards, controlled error states, and end-to-end validation through frontend API routes.
    - Execution plan: `docs/p3-3-plan.md`.
 
+### P4 (security hardening - role scope)
+
+1. **Instructor/Admin content route guards** (completed).
+   - Added role guards for instructor video endpoints and admin lesson-video attachment.
+   - Added instructor scope checks for dashboard routes (`/instructor/dashboard/*` and `/internal/instructor/dashboard/*`).
+2. **Instructor content ownership checks** (completed).
+   - Instructor lesson listing/mark-ready now enforce ownership scope by `courses.owner_id`.
+3. **Regression coverage** (completed).
+   - Added guard-focused tests for role mismatch, missing subject, and allowed-role behavior.
+
 ## Execution Order (Fast Track)
 
 1. Run backend tests (`pytest`) and frontend build (`npm run build`).
@@ -139,3 +149,4 @@ export P0_ADMIN_PASSWORD='Secret123!'
 - P3.1 admin users CRUD completed on 2026-02-04.
 - P3.2 admin courses CRUD completed on 2026-02-04.
 - P3.3 academic content CRUD completed on 2026-02-04.
+- P4 role security hardening (content and instructor scope) completed on 2026-02-04.
