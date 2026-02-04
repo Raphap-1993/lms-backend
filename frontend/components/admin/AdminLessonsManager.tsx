@@ -2,6 +2,13 @@
 
 import { FormEvent, useMemo, useState } from "react";
 
+import {
+  AdminCrudHeaderCard,
+  AdminCrudListTopBar,
+  AdminCrudMeta,
+  AdminCrudPager,
+  AdminRowsPerPage
+} from "@/components/admin/AdminCrudLayout";
 import type {
   InternalAdminLessonCreateRequest,
   InternalAdminLessonRead,
@@ -233,25 +240,17 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="text-lg font-semibold text-ink-900">Lessons inbox</h3>
-            <p className="text-sm text-ink-500">Paginated lesson operations with section/course filters and JSON content control.</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setIsCreateOpen((prev) => !prev);
-              setCreateError(null);
-              setCreateSuccess(null);
-            }}
-            className="inline-flex items-center rounded-xl bg-aya-gradient px-4 py-2 text-sm font-semibold text-white shadow-float"
-          >
-            {isCreateOpen ? "Close create panel" : "Create new lesson"}
-          </button>
-        </div>
-      </section>
+      <AdminCrudHeaderCard
+        title="Lessons inbox"
+        description="Paginated lesson operations with section/course filters and JSON content control."
+        isCreateOpen={isCreateOpen}
+        createLabel="Create new lesson"
+        onToggleCreate={() => {
+          setIsCreateOpen((prev) => !prev);
+          setCreateError(null);
+          setCreateSuccess(null);
+        }}
+      />
 
       {isCreateOpen && (
         <section className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur">
@@ -348,83 +347,69 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
       )}
 
       <section className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur">
-        <form className="grid gap-2 xl:grid-cols-[minmax(0,1fr)_280px_280px_160px_auto]" onSubmit={handleSearchSubmit}>
-          <input
-            type="search"
-            value={queryInput}
-            onChange={(event) => setQueryInput(event.target.value)}
-            placeholder="Search by lesson title"
-            className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-          />
-          <input
-            type="text"
-            value={courseIdInput}
-            onChange={(event) => setCourseIdInput(event.target.value)}
-            placeholder="Filter by course ID"
-            className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-          />
-          <input
-            type="text"
-            value={sectionIdInput}
-            onChange={(event) => setSectionIdInput(event.target.value)}
-            placeholder="Filter by section ID"
-            className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-          />
-          <select
-            value={lessonTypeInput}
-            onChange={(event) => setLessonTypeInput(event.target.value as InternalAdminLessonType | "")}
-            className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-          >
-            <option value="">All types</option>
-            {LESSON_TYPE_OPTIONS.map((lessonType) => (
-              <option key={lessonType} value={lessonType}>
-                {lessonType}
-              </option>
-            ))}
-          </select>
-          <div className="flex items-center gap-2">
-            <button
-              type="submit"
-              disabled={isListPending}
-              className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-70"
-            >
-              Search
-            </button>
-            <button
-              type="button"
-              onClick={handleClearSearch}
-              disabled={isListPending}
-              className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-70"
-            >
-              Clear
-            </button>
-          </div>
-        </form>
-
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-500">
-          <p>
-            {totalItems} lessons total{filtersSummary ? ` - ${filtersSummary}` : ""}
-          </p>
-          <div className="flex items-center gap-3">
-            <span>
-              Page {page} of {totalPages}
-            </span>
-            <span className="flex items-center gap-2">
-              Rows
+        <AdminCrudListTopBar
+          filters={
+            <form className="grid w-full gap-2 xl:max-w-5xl xl:grid-cols-[minmax(0,1fr)_280px_280px_160px_auto]" onSubmit={handleSearchSubmit}>
+              <input
+                type="search"
+                value={queryInput}
+                onChange={(event) => setQueryInput(event.target.value)}
+                placeholder="Search by lesson title"
+                className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+              />
+              <input
+                type="text"
+                value={courseIdInput}
+                onChange={(event) => setCourseIdInput(event.target.value)}
+                placeholder="Filter by course ID"
+                className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+              />
+              <input
+                type="text"
+                value={sectionIdInput}
+                onChange={(event) => setSectionIdInput(event.target.value)}
+                placeholder="Filter by section ID"
+                className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+              />
               <select
-                value={pageSize}
-                onChange={(event) => void handlePageSizeChange(Number(event.target.value))}
-                className="rounded-xl border border-surface-200 bg-white px-2 py-1.5 text-sm text-ink-900 outline-none"
+                value={lessonTypeInput}
+                onChange={(event) => setLessonTypeInput(event.target.value as InternalAdminLessonType | "")}
+                className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
               >
-                {PAGE_SIZE_OPTIONS.map((size) => (
-                  <option key={size} value={size}>
-                    {size}
+                <option value="">All types</option>
+                {LESSON_TYPE_OPTIONS.map((lessonType) => (
+                  <option key={lessonType} value={lessonType}>
+                    {lessonType}
                   </option>
                 ))}
               </select>
-            </span>
-          </div>
-        </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="submit"
+                  disabled={isListPending}
+                  className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  Search
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClearSearch}
+                  disabled={isListPending}
+                  className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  Clear
+                </button>
+              </div>
+            </form>
+          }
+          rowsPerPage={<AdminRowsPerPage value={pageSize} options={PAGE_SIZE_OPTIONS} onChange={(value) => void handlePageSizeChange(value)} />}
+        />
+
+        <AdminCrudMeta
+          summary={`${totalItems} lessons total${filtersSummary ? ` - ${filtersSummary}` : ""}`}
+          page={page}
+          totalPages={totalPages}
+        />
 
         {listError && <p className="mt-2 text-sm text-rose-700">{listError}</p>}
 
@@ -440,24 +425,13 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
           ))}
         </div>
 
-        <div className="mt-4 flex items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => void goToPage(page - 1)}
-            disabled={isListPending || page <= 1}
-            className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-70"
-          >
-            Previous
-          </button>
-          <button
-            type="button"
-            onClick={() => void goToPage(page + 1)}
-            disabled={isListPending || page >= totalPages}
-            className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-70"
-          >
-            Next
-          </button>
-        </div>
+        <AdminCrudPager
+          page={page}
+          totalPages={totalPages}
+          isPending={isListPending}
+          onPrevious={() => void goToPage(page - 1)}
+          onNext={() => void goToPage(page + 1)}
+        />
       </section>
     </div>
   );

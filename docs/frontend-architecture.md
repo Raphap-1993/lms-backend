@@ -81,6 +81,7 @@ Each role group has its own `layout.tsx` and session guard.
 - Reusable role KPI component: `frontend/components/MetricGrid.tsx`.
 - Reusable role page heading component: `frontend/components/WorkspaceHeader.tsx`.
 - Reusable role loading skeletons: `frontend/components/WorkspaceLoading.tsx`.
+- Reusable admin CRUD layout primitives: `frontend/components/admin/AdminCrudLayout.tsx`.
 
 ## P3 Admin Operations Baseline
 
