@@ -39,7 +39,7 @@ const destinationLabels: Record<string, string> = {
 export default async function StudentCoursesPage({
   searchParams
 }: {
-  searchParams?: { course_id?: string };
+  searchParams?: { course_id?: string; q?: string };
 }) {
   const session = requireServerSession({ allowedRoles: [AUTH_ROLES.STUDENT] });
   let dashboard: Awaited<ReturnType<typeof getDashboard>>;
@@ -71,9 +71,25 @@ export default async function StudentCoursesPage({
     );
   }
 
+  const query = searchParams?.q?.trim() ?? "";
+  const normalizedQuery = query.toLowerCase();
+  const visibleCourses = normalizedQuery
+    ? dashboard.courses.filter((course) => course.title.toLowerCase().includes(normalizedQuery))
+    : dashboard.courses;
+
+  if (visibleCourses.length === 0) {
+    return (
+      <PageState
+        title="No matching courses"
+        description={`No courses match "${query}".`}
+        action={{ href: "/courses", label: "Clear search" }}
+      />
+    );
+  }
+
   const selected =
-    dashboard.courses.find((course) => course.course_id === searchParams?.course_id) ??
-    dashboard.courses[0];
+    visibleCourses.find((course) => course.course_id === searchParams?.course_id) ??
+    visibleCourses[0];
 
   let entry: Awaited<ReturnType<typeof getStudentEntry>>;
   try {
@@ -107,7 +123,12 @@ export default async function StudentCoursesPage({
     <div className="space-y-8">
       <header>
         <h2 className="text-3xl font-semibold text-ink-900">Current course</h2>
-        <p className="mt-2 text-sm text-ink-500">{selected.title}</p>
+        <p className="mt-2 text-sm text-ink-500">
+          {selected.title}
+          {normalizedQuery && (
+            <span className="ml-2 text-xs uppercase tracking-[0.12em] text-ink-500">filtered by "{query}"</span>
+          )}
+        </p>
       </header>
 
       <Card>
@@ -141,7 +162,7 @@ export default async function StudentCoursesPage({
       </Card>
 
       <div className="grid gap-4">
-        {dashboard.courses.map((course) => (
+        {visibleCourses.map((course) => (
           <Card key={course.enrollment_id}>
             <div className="flex items-center justify-between gap-4">
               <div>
@@ -149,7 +170,11 @@ export default async function StudentCoursesPage({
                 <p className="text-xs text-ink-500">{course.progress_percent}% completed</p>
               </div>
               <Link
-                href={`/courses?course_id=${course.course_id}`}
+                href={
+                  normalizedQuery
+                    ? `/courses?course_id=${course.course_id}&q=${encodeURIComponent(query)}`
+                    : `/courses?course_id=${course.course_id}`
+                }
                 className="text-sm font-medium text-ink-900 underline-offset-2 hover:underline"
               >
                 View

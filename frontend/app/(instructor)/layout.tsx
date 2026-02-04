@@ -23,11 +23,6 @@ export default function InstructorLayout({ children }: { children: React.ReactNo
           href: "/instructor/courses",
           label: "Assigned courses",
           description: "Read-only course health"
-        },
-        {
-          href: "/instructor/profile",
-          label: "My profile",
-          description: "Email and password settings"
         }
       ]}
       quickLinks={[
