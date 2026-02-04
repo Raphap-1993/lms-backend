@@ -48,15 +48,17 @@ Target: next hours (execution-focused sprint).
    - Admin CRUD managers now share a common toolbar/meta/pagination pattern for users, courses, sections, lessons, and quizzes.
    - Role shell now exposes a single contextual topbar CTA per role and removes duplicated sidebar quick actions/logout controls.
    - CRUD row forms and filters now respond better on mobile/tablet breakpoints to reduce vertical friction.
-3. **Aya visual theme baseline** (in progress).
+3. **Aya visual theme baseline** (completed).
    - Brand tokens, typography, and gradient environment for the LMS shell.
-4. **Dashboard IA refresh for LMS** (in progress).
+4. **Dashboard IA refresh for LMS** (completed).
    - Student dashboard reorganized into quick-access, folders, and activity sections.
-5. **Role-surface visual harmonization** (in progress).
+5. **Role-surface visual harmonization** (completed).
    - Align instructor/admin surfaces with final production component system.
 6. **Role topbar + profile self-service** (completed).
    - Topbar shows current role + user email.
    - Profile pages wired for student/instructor/admin with secure update flow.
+7. **P2 visual UAT by role** (completed, see `docs/uat-p2.md`).
+   - Student/instructor/admin authenticated surfaces verified for layout consistency, route health, and guard redirects.
 
 ### P3 (internal admin CRUD hardening)
 
@@ -163,8 +165,10 @@ export P0_ADMIN_PASSWORD='Secret123!'
 - P2.2 role-surface header harmonization started on 2026-02-04.
 - P2.2 role-surface responsive harmonization completed on 2026-02-04.
 - P2 role topbar + profile self-service completed on 2026-02-04.
+- P2 visual UAT by role executed and signed off on 2026-02-04.
 - P3.1 admin users CRUD completed on 2026-02-04.
 - P3.2 admin courses CRUD completed on 2026-02-04.
 - P3.3 academic content CRUD completed on 2026-02-04.
 - P3.4 quizzes CRUD split completed on 2026-02-04.
 - P4 role security hardening (content and instructor scope) completed on 2026-02-04.
+- Milestone 2 completed on 2026-02-04.

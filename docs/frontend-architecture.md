@@ -84,6 +84,7 @@ Each role group has its own `layout.tsx` and session guard.
 - Reusable admin CRUD layout primitives: `frontend/components/admin/AdminCrudLayout.tsx`.
 - Role shell topbar now uses a single contextual CTA per role to avoid duplicated navigation actions.
 - Admin CRUD forms now use shared responsive breakpoints for mobile/tablet/desktop density.
+- Visual UAT pass recorded in `docs/uat-p2.md`.
 
 ## P3 Admin Operations Baseline
 
