@@ -45,11 +45,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           href: "/admin/quizzes",
           label: "Quizzes",
           description: "Assessment authoring and scoring"
-        },
-        {
-          href: "/admin/ui-kit",
-          label: "UI kit",
-          description: "Component gallery"
         }
       ]}
     >
