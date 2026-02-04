@@ -37,12 +37,18 @@ Each role group has its own `layout.tsx` and session guard.
 ## Key Files
 
 - `frontend/app/api/auth/route.ts`
+- `frontend/app/api/admin/users/route.ts`
+- `frontend/app/api/admin/users/[userId]/route.ts`
+- `frontend/app/api/admin/courses/route.ts`
+- `frontend/app/api/admin/courses/[courseId]/route.ts`
 - `frontend/middleware.ts`
 - `frontend/lib/auth.ts`
 - `frontend/lib/auth-server.ts`
 - `frontend/lib/api.ts`
 - `frontend/lib/telemetry.ts`
 - `frontend/components/PageState.tsx`
+- `frontend/components/admin/AdminUsersManager.tsx`
+- `frontend/components/admin/AdminCoursesManager.tsx`
 
 ## Non-Negotiables
 
@@ -59,3 +65,11 @@ Each role group has its own `layout.tsx` and session guard.
   - central content board
   - right guidance panel
 - Theme is implemented through Tailwind tokens + global gradients and role shells.
+
+## P3 Admin Operations Baseline
+
+- Admin users and courses now use the same UX pattern:
+  - inbox table with server-backed pagination/filtering
+  - separate create panel toggled from the header action
+  - row-level updates with controlled error/success feedback
+- All admin operations stay behind role guards (`admin`) and Next route handlers.
