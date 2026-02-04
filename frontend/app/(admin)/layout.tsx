@@ -28,6 +28,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           href: "/admin/courses",
           label: "Courses",
           description: "Catalog visibility and updates"
+        },
+        {
+          href: "/admin/sections",
+          label: "Sections",
+          description: "Module structure and ordering"
+        },
+        {
+          href: "/admin/lessons",
+          label: "Lessons",
+          description: "Content payload and sequence"
         }
       ]}
       quickLinks={[
@@ -40,6 +50,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           href: "/admin/courses",
           label: "Audit catalog",
           description: "Check publish/draft balance"
+        },
+        {
+          href: "/admin/sections",
+          label: "Manage modules",
+          description: "Organize section order by course"
+        },
+        {
+          href: "/admin/lessons",
+          label: "Review lessons",
+          description: "Validate lesson payload quality"
         }
       ]}
     >

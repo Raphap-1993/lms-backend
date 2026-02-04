@@ -303,6 +303,80 @@ export type InternalAdminCourseUpdateRequest = {
   is_published?: boolean;
 };
 
+export type InternalAdminSectionRead = {
+  id: string;
+  course_id: string;
+  title: string;
+  order_index: number;
+  created_at: string;
+  updated_at: string | null;
+};
+
+export type InternalAdminSectionsRead = {
+  contract_version: "internal-v1";
+  page: number;
+  page_size: number;
+  total_items: number;
+  total_pages: number;
+  query?: string | null;
+  course_id?: string | null;
+  sections: InternalAdminSectionRead[];
+};
+
+export type InternalAdminSectionCreateRequest = {
+  course_id: string;
+  title: string;
+  order_index: number;
+};
+
+export type InternalAdminSectionUpdateRequest = {
+  title?: string;
+  order_index?: number;
+};
+
+export type InternalAdminLessonType = "video" | "text" | "quiz";
+
+export type InternalAdminLessonRead = {
+  id: string;
+  section_id: string;
+  title: string;
+  lesson_type: InternalAdminLessonType;
+  content: Record<string, unknown>;
+  order_index: number;
+  is_required: boolean;
+  created_at: string;
+  updated_at: string | null;
+};
+
+export type InternalAdminLessonsRead = {
+  contract_version: "internal-v1";
+  page: number;
+  page_size: number;
+  total_items: number;
+  total_pages: number;
+  query?: string | null;
+  section_id?: string | null;
+  course_id?: string | null;
+  lesson_type?: InternalAdminLessonType | null;
+  lessons: InternalAdminLessonRead[];
+};
+
+export type InternalAdminLessonCreateRequest = {
+  section_id: string;
+  title: string;
+  lesson_type: InternalAdminLessonType;
+  content: Record<string, unknown>;
+  order_index: number;
+  is_required: boolean;
+};
+
+export type InternalAdminLessonUpdateRequest = {
+  title?: string;
+  content?: Record<string, unknown>;
+  order_index?: number;
+  is_required?: boolean;
+};
+
 export type CourseRead = {
   id: string;
   title: string;

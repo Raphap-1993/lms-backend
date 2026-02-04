@@ -24,6 +24,15 @@ import type {
   InternalAdminCourseCreateRequest,
   InternalAdminCourseUpdateRequest,
   InternalAdminCoursesRead,
+  InternalAdminSectionRead,
+  InternalAdminSectionCreateRequest,
+  InternalAdminSectionUpdateRequest,
+  InternalAdminSectionsRead,
+  InternalAdminLessonRead,
+  InternalAdminLessonCreateRequest,
+  InternalAdminLessonUpdateRequest,
+  InternalAdminLessonsRead,
+  InternalAdminLessonType,
   UserUpdateRequest
 } from "@/lib/types";
 
@@ -292,6 +301,130 @@ export function updateInternalAdminCourse(
 ): Promise<InternalAdminCourseRead> {
   const encodedCourseId = encodeURIComponent(courseId);
   return backendFetch<InternalAdminCourseRead>(`/internal/admin/courses/${encodedCourseId}`, {
+    method: "PATCH",
+    body: payload,
+    accessToken
+  });
+}
+
+export function listInternalAdminSections(options?: {
+  page?: number;
+  pageSize?: number;
+  query?: string | null;
+  courseId?: string | null;
+  accessToken?: string | null;
+}): Promise<InternalAdminSectionsRead> {
+  const page = options?.page;
+  const pageSize = options?.pageSize;
+  const query = options?.query?.trim();
+  const courseId = options?.courseId?.trim();
+
+  const searchParams = new URLSearchParams();
+  if (typeof page === "number" && Number.isFinite(page)) {
+    searchParams.set("page", String(page));
+  }
+  if (typeof pageSize === "number" && Number.isFinite(pageSize)) {
+    searchParams.set("page_size", String(pageSize));
+  }
+  if (query) {
+    searchParams.set("q", query);
+  }
+  if (courseId) {
+    searchParams.set("course_id", courseId);
+  }
+
+  const queryString = searchParams.toString();
+  const path = queryString ? `/internal/admin/sections?${queryString}` : "/internal/admin/sections";
+  return backendFetch<InternalAdminSectionsRead>(path, {
+    accessToken: options?.accessToken
+  });
+}
+
+export function createInternalAdminSection(
+  payload: InternalAdminSectionCreateRequest,
+  accessToken?: string | null
+): Promise<InternalAdminSectionRead> {
+  return backendFetch<InternalAdminSectionRead>("/internal/admin/sections", {
+    method: "POST",
+    body: payload,
+    accessToken
+  });
+}
+
+export function updateInternalAdminSection(
+  sectionId: string,
+  payload: InternalAdminSectionUpdateRequest,
+  accessToken?: string | null
+): Promise<InternalAdminSectionRead> {
+  const encodedSectionId = encodeURIComponent(sectionId);
+  return backendFetch<InternalAdminSectionRead>(`/internal/admin/sections/${encodedSectionId}`, {
+    method: "PATCH",
+    body: payload,
+    accessToken
+  });
+}
+
+export function listInternalAdminLessons(options?: {
+  page?: number;
+  pageSize?: number;
+  query?: string | null;
+  sectionId?: string | null;
+  courseId?: string | null;
+  lessonType?: InternalAdminLessonType | null;
+  accessToken?: string | null;
+}): Promise<InternalAdminLessonsRead> {
+  const page = options?.page;
+  const pageSize = options?.pageSize;
+  const query = options?.query?.trim();
+  const sectionId = options?.sectionId?.trim();
+  const courseId = options?.courseId?.trim();
+  const lessonType = options?.lessonType?.trim();
+
+  const searchParams = new URLSearchParams();
+  if (typeof page === "number" && Number.isFinite(page)) {
+    searchParams.set("page", String(page));
+  }
+  if (typeof pageSize === "number" && Number.isFinite(pageSize)) {
+    searchParams.set("page_size", String(pageSize));
+  }
+  if (query) {
+    searchParams.set("q", query);
+  }
+  if (sectionId) {
+    searchParams.set("section_id", sectionId);
+  }
+  if (courseId) {
+    searchParams.set("course_id", courseId);
+  }
+  if (lessonType) {
+    searchParams.set("lesson_type", lessonType);
+  }
+
+  const queryString = searchParams.toString();
+  const path = queryString ? `/internal/admin/lessons?${queryString}` : "/internal/admin/lessons";
+  return backendFetch<InternalAdminLessonsRead>(path, {
+    accessToken: options?.accessToken
+  });
+}
+
+export function createInternalAdminLesson(
+  payload: InternalAdminLessonCreateRequest,
+  accessToken?: string | null
+): Promise<InternalAdminLessonRead> {
+  return backendFetch<InternalAdminLessonRead>("/internal/admin/lessons", {
+    method: "POST",
+    body: payload,
+    accessToken
+  });
+}
+
+export function updateInternalAdminLesson(
+  lessonId: string,
+  payload: InternalAdminLessonUpdateRequest,
+  accessToken?: string | null
+): Promise<InternalAdminLessonRead> {
+  const encodedLessonId = encodeURIComponent(lessonId);
+  return backendFetch<InternalAdminLessonRead>(`/internal/admin/lessons/${encodedLessonId}`, {
     method: "PATCH",
     body: payload,
     accessToken
