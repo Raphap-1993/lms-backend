@@ -190,9 +190,31 @@ export function listUsers(): Promise<UserRead[]> {
   return backendFetch<UserRead[]>("/users");
 }
 
-export function listInternalAdminUsers(accessToken?: string | null): Promise<InternalAdminUsersRead> {
-  return backendFetch<InternalAdminUsersRead>("/internal/admin/users", {
-    accessToken
+export function listInternalAdminUsers(options?: {
+  page?: number;
+  pageSize?: number;
+  query?: string | null;
+  accessToken?: string | null;
+}): Promise<InternalAdminUsersRead> {
+  const page = options?.page;
+  const pageSize = options?.pageSize;
+  const query = options?.query?.trim();
+
+  const searchParams = new URLSearchParams();
+  if (typeof page === "number" && Number.isFinite(page)) {
+    searchParams.set("page", String(page));
+  }
+  if (typeof pageSize === "number" && Number.isFinite(pageSize)) {
+    searchParams.set("page_size", String(pageSize));
+  }
+  if (query) {
+    searchParams.set("q", query);
+  }
+
+  const queryString = searchParams.toString();
+  const path = queryString ? `/internal/admin/users?${queryString}` : "/internal/admin/users";
+  return backendFetch<InternalAdminUsersRead>(path, {
+    accessToken: options?.accessToken
   });
 }
 

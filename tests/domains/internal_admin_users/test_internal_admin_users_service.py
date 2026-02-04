@@ -21,14 +21,23 @@ class FakeScalarResult:
     def all(self):
         return list(self._items)
 
+    def scalar_one(self):
+        if not self._items:
+            raise AssertionError("No rows available for scalar_one()")
+        first_row = self._items[0]
+        if isinstance(first_row, tuple):
+            return first_row[0]
+        return first_row
+
 
 class FakeSession:
-    def __init__(self, scalar_items=None, commit_side_effect=None):
+    def __init__(self, scalar_items=None, execute_queue=None, commit_side_effect=None):
         self.added = []
         self.commit_called = False
         self.rollback_called = False
         self.refresh_called = False
         self._scalar_items = scalar_items or []
+        self._execute_queue = list(execute_queue or [])
         self._commit_side_effect = commit_side_effect
 
     def add(self, obj):
@@ -48,6 +57,9 @@ class FakeSession:
     def scalars(self, stmt):
         return FakeScalarResult(self._scalar_items)
 
+    def execute(self, stmt):
+        return FakeScalarResult(self._execute_queue.pop(0))
+
 
 def _user(role: str = Role.STUDENT.value) -> User:
     return User(
@@ -61,14 +73,37 @@ def _user(role: str = Role.STUDENT.value) -> User:
     )
 
 
-def test_list_users_returns_scalars() -> None:
+def test_list_users_paginated_returns_expected_payload() -> None:
     first = _user()
     second = _user(role=Role.INSTRUCTOR.value)
-    db = FakeSession(scalar_items=[first, second])
+    db = FakeSession(
+        scalar_items=[first, second],
+        execute_queue=[[(2,)]],
+    )
 
-    result = service.list_users(db)
+    result = service.list_users_paginated(db, page=1, page_size=20, query=None)
 
-    assert result == [first, second]
+    assert result["contract_version"] == "internal-v1"
+    assert result["page"] == 1
+    assert result["page_size"] == 20
+    assert result["total_items"] == 2
+    assert result["total_pages"] == 1
+    assert result["query"] is None
+    assert result["users"] == [first, second]
+
+
+def test_list_users_paginated_clamps_page() -> None:
+    first = _user()
+    db = FakeSession(
+        scalar_items=[first],
+        execute_queue=[[(3,)]],
+    )
+
+    result = service.list_users_paginated(db, page=99, page_size=2, query="admin")
+
+    assert result["page"] == 2
+    assert result["total_pages"] == 2
+    assert result["query"] == "admin"
 
 
 def test_create_user_applies_role_activation_and_password() -> None:
@@ -142,4 +177,3 @@ def test_update_user_returns_none_when_missing() -> None:
     )
 
     assert result is None
-
