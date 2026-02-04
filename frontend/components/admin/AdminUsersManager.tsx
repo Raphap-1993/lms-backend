@@ -389,10 +389,10 @@ function AdminUserRow({ user, onUserUpdated }: AdminUserRowProps) {
 
   return (
     <form
-      className="grid gap-3 rounded-xl border border-surface-200 bg-surface-50 p-3 lg:grid-cols-[minmax(0,1.5fr)_160px_150px_minmax(0,1fr)_120px]"
+      className="grid gap-3 rounded-xl border border-surface-200 bg-surface-50 p-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_160px_150px_minmax(0,1fr)_120px]"
       onSubmit={handleSave}
     >
-      <div className="space-y-1">
+      <div className="space-y-1 md:col-span-2 xl:col-span-1">
         <p className="text-xs uppercase tracking-[0.1em] text-ink-500">Email</p>
         <input
           type="email"
@@ -443,7 +443,7 @@ function AdminUserRow({ user, onUserUpdated }: AdminUserRowProps) {
         />
       </label>
 
-      <div className="space-y-1">
+      <div className="space-y-1 md:col-span-2 xl:col-span-1">
         <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Actions</span>
         <button
           type="submit"
