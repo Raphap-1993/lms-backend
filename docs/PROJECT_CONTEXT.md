@@ -32,6 +32,11 @@ This repo is a monorepo for a production LMS with:
   - `(instructor)` dashboard/courses
   - `(admin)` dashboard/users/courses
 - Frontend auth bridge uses `app/api/auth/route.ts` + httpOnly cookies.
+- Role workspaces now share a consistent shell (left sidebar + topbar user card).
+- Self profile pages are available by role:
+  - `student` -> `/dashboard/profile`
+  - `instructor` -> `/instructor/profile`
+  - `admin` -> `/admin/profile`
 
 ## Current Milestone
 - Milestone 1 (stability + architecture alignment): completed.

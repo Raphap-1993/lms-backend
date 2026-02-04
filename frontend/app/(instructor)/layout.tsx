@@ -3,12 +3,15 @@ import { AUTH_ROLES } from "@/lib/auth";
 import { requireServerSession } from "@/lib/auth-server";
 
 export default function InstructorLayout({ children }: { children: React.ReactNode }) {
-  requireServerSession({ allowedRoles: [AUTH_ROLES.INSTRUCTOR] });
+  const session = requireServerSession({ allowedRoles: [AUTH_ROLES.INSTRUCTOR] });
 
   return (
     <RoleShell
       title="Instructor studio"
       subtitle="Instructor"
+      currentUserId={session.userId}
+      currentRole={session.role}
+      profileHref="/instructor/profile"
       roleDescription="Monitor assigned courses and review lesson readiness from one place."
       links={[
         {
@@ -20,6 +23,11 @@ export default function InstructorLayout({ children }: { children: React.ReactNo
           href: "/instructor/courses",
           label: "Assigned courses",
           description: "Read-only course health"
+        },
+        {
+          href: "/instructor/profile",
+          label: "My profile",
+          description: "Email and password settings"
         }
       ]}
       quickLinks={[

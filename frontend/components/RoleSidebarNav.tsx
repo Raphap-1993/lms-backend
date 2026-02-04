@@ -15,7 +15,16 @@ type RoleSidebarNavProps = {
 };
 
 function isActive(pathname: string, href: string): boolean {
-  return pathname === href || pathname.startsWith(`${href}/`);
+  if (pathname === href) {
+    return true;
+  }
+
+  const isOverviewRoute = href === "/dashboard" || href.endsWith("/dashboard");
+  if (isOverviewRoute) {
+    return false;
+  }
+
+  return pathname.startsWith(`${href}/`);
 }
 
 export function RoleSidebarNav({ links, title = "Menu" }: RoleSidebarNavProps) {

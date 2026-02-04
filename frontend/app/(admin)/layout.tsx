@@ -3,12 +3,15 @@ import { AUTH_ROLES } from "@/lib/auth";
 import { requireServerSession } from "@/lib/auth-server";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  requireServerSession({ allowedRoles: [AUTH_ROLES.ADMIN] });
+  const session = requireServerSession({ allowedRoles: [AUTH_ROLES.ADMIN] });
 
   return (
     <RoleShell
       title="Admin command"
       subtitle="Admin"
+      currentUserId={session.userId}
+      currentRole={session.role}
+      profileHref="/admin/profile"
       roleDescription="Operate users and course catalog with clear governance controls."
       links={[
         {
@@ -25,6 +28,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           href: "/admin/courses",
           label: "Courses",
           description: "Catalog visibility and updates"
+        },
+        {
+          href: "/admin/profile",
+          label: "My profile",
+          description: "Email and password settings"
         }
       ]}
       quickLinks={[
