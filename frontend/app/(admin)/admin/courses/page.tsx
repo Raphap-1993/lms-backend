@@ -1,6 +1,7 @@
 import { AdminCoursesManager } from "@/components/admin/AdminCoursesManager";
 import { Card } from "@/components/Card";
 import { PageState } from "@/components/PageState";
+import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import { listInternalAdminCourses } from "@/lib/api";
 import { AUTH_ROLES } from "@/lib/auth";
 import { requireServerSession } from "@/lib/auth-server";
@@ -37,11 +38,12 @@ export default async function AdminCoursesPage({
   }
 
   return (
-    <div className="space-y-8">
-      <header className="space-y-2">
-        <h2 className="text-3xl font-semibold text-ink-900">Courses</h2>
-        <p className="text-sm text-ink-500">Create, update metadata, and control publication status by course.</p>
-      </header>
+    <div className="space-y-6">
+      <WorkspaceHeader
+        eyebrow="Admin courses"
+        title="Courses"
+        description="Create, update metadata, and control publication status by course."
+      />
 
       <Card>
         <AdminCoursesManager initialData={payload} />

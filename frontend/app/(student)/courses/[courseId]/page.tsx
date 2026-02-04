@@ -2,6 +2,7 @@ import { Card } from "@/components/Card";
 import { PageState } from "@/components/PageState";
 import { PrimaryCTA } from "@/components/PrimaryCTA";
 import { StatusBadge } from "@/components/StatusBadge";
+import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import { getCourseCurriculum } from "@/lib/api";
 import { resolvePageErrorCopy } from "@/lib/error-copy";
 
@@ -63,17 +64,16 @@ export default async function CourseCurriculumPage({
         : null;
 
   return (
-    <div className="space-y-10">
-      <header>
-        <h1 className="text-3xl font-semibold text-ink-900">{curriculum.course.title}</h1>
-        <p className="mt-2 text-sm text-ink-500">{curriculum.course.progress_percent}% completed</p>
-        <div className="mt-4 flex flex-col gap-2">
-          <PrimaryCTA label={ctaLabel} href={nextHref} disabled={!nextHref} />
-          {ctaNote && <p className="text-xs text-ink-500">{ctaNote}</p>}
-        </div>
-      </header>
+    <div className="space-y-6">
+      <WorkspaceHeader
+        eyebrow="Curriculum"
+        title={curriculum.course.title}
+        description={`${curriculum.course.progress_percent}% completed`}
+        actions={<PrimaryCTA label={ctaLabel} href={nextHref} disabled={!nextHref} />}
+      />
+      {ctaNote && <p className="-mt-3 text-xs text-ink-500">{ctaNote}</p>}
 
-      <div className="space-y-6">
+      <div className="space-y-4">
         {curriculum.sections.length === 0 && (
           <Card>
             <p className="text-sm text-ink-500">No lessons available yet.</p>
@@ -114,7 +114,6 @@ export default async function CourseCurriculumPage({
           </Card>
         ))}
       </div>
-
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { Card } from "@/components/Card";
 import { PageState } from "@/components/PageState";
 import { AdminQuizzesManager } from "@/components/admin/AdminQuizzesManager";
+import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import { listInternalAdminQuizzes } from "@/lib/api";
 import { AUTH_ROLES } from "@/lib/auth";
 import { requireServerSession } from "@/lib/auth-server";
@@ -39,11 +40,12 @@ export default async function AdminQuizzesPage({
   }
 
   return (
-    <div className="space-y-8">
-      <header className="space-y-2">
-        <h2 className="text-3xl font-semibold text-ink-900">Quizzes</h2>
-        <p className="text-sm text-ink-500">Manage quiz authoring separately from generic lessons with paginated controls.</p>
-      </header>
+    <div className="space-y-6">
+      <WorkspaceHeader
+        eyebrow="Admin quizzes"
+        title="Quizzes"
+        description="Manage quiz authoring separately from generic lessons with paginated controls."
+      />
 
       <Card>
         <AdminQuizzesManager initialData={payload} />

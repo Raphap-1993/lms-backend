@@ -1,6 +1,9 @@
+import Link from "next/link";
+
 import { Card } from "@/components/Card";
 import { PageState } from "@/components/PageState";
 import { PrimaryCTA } from "@/components/PrimaryCTA";
+import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import { getLessonPlayer } from "@/lib/api";
 import { resolvePageErrorCopy } from "@/lib/error-copy";
 
@@ -63,12 +66,20 @@ export default async function LessonPlayerPage({
       : null;
   const lockedMessage = data.gating.message ?? "This lesson is locked.";
 
+  const courseHref = `/courses/${data.course_id}?enrollment_id=${enrollmentId}`;
+
   return (
-    <div className="space-y-8">
-      <header>
-        <h2 className="text-3xl font-semibold text-ink-900">{data.title}</h2>
-        <p className="mt-2 text-sm text-ink-500">{data.lesson_type}</p>
-      </header>
+    <div className="space-y-6">
+      <WorkspaceHeader
+        eyebrow="Lesson player"
+        title={data.title}
+        description={data.lesson_type}
+        actions={
+          <Link href={courseHref} className="text-sm font-medium text-ink-700 underline-offset-2 hover:underline">
+            Back to course
+          </Link>
+        }
+      />
 
       {screen === "video_player" && (
         <Card>
