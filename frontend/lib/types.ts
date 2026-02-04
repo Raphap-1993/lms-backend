@@ -250,6 +250,11 @@ export type InternalAdminUserRead = {
 
 export type InternalAdminUsersRead = {
   contract_version: "internal-v1";
+  page: number;
+  page_size: number;
+  total_items: number;
+  total_pages: number;
+  query?: string | null;
   users: InternalAdminUserRead[];
 };
 

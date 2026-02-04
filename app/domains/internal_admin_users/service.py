@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import math
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -23,10 +24,48 @@ def get_user(db: Session, user_id: uuid.UUID) -> User | None:
     return db.scalars(stmt).first()
 
 
-def list_users(db: Session) -> list[User]:
-    """List users ordered by creation date descending."""
-    stmt = select(User).order_by(User.created_at.desc())
-    return list(db.scalars(stmt).all())
+def list_users_paginated(
+    db: Session,
+    *,
+    page: int,
+    page_size: int,
+    query: str | None = None,
+) -> dict[str, object]:
+    """List users with DB-level filtering and pagination."""
+    clean_query = (query or "").strip()
+    base_stmt = select(User)
+
+    if clean_query:
+        pattern = f"%{clean_query.lower()}%"
+        base_stmt = base_stmt.where(
+            or_(
+                func.lower(User.email).like(pattern),
+                func.lower(User.role).like(pattern),
+            )
+        )
+
+    count_stmt = select(func.count()).select_from(base_stmt.subquery())
+    total_items = int(db.execute(count_stmt).scalar_one())
+    total_pages = max(1, math.ceil(total_items / page_size)) if total_items else 1
+    current_page = min(max(page, 1), total_pages)
+    offset = (current_page - 1) * page_size
+
+    users_stmt = (
+        base_stmt.order_by(User.created_at.desc())
+        .offset(offset)
+        .limit(page_size)
+    )
+    users = list(db.scalars(users_stmt).all())
+
+    return {
+        "contract_version": "internal-v1",
+        "page": current_page,
+        "page_size": page_size,
+        "total_items": total_items,
+        "total_pages": total_pages,
+        "query": clean_query or None,
+        "users": users,
+    }
 
 
 def create_user(db: Session, user_in: AdminUserCreate) -> User:
@@ -69,4 +108,3 @@ def update_user(db: Session, user_id: uuid.UUID, user_in: AdminUserUpdate) -> Us
         raise AdminUserAlreadyExistsError from exc
     db.refresh(user)
     return user
-

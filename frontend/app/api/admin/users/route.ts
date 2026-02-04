@@ -17,7 +17,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   try {
-    const payload = await listInternalAdminUsers(session.accessToken);
+    const pagination = parseListQuery(request);
+    const payload = await listInternalAdminUsers({
+      page: pagination.page,
+      pageSize: pagination.pageSize,
+      query: pagination.query,
+      accessToken: session.accessToken
+    });
     return NextResponse.json(payload, { status: 200 });
   } catch (error) {
     return handleAdminUsersError("list", error);
@@ -84,4 +90,18 @@ function handleAdminUsersError(action: "list" | "create", error: unknown): NextR
 
   logTelemetry(`admin.users.${action}.unexpected_error`);
   return NextResponse.json({ detail: "Admin users request failed" }, { status: 500 });
+}
+
+function parseListQuery(request: NextRequest): {
+  page: number;
+  pageSize: number;
+  query: string | null;
+} {
+  const pageValue = Number.parseInt(request.nextUrl.searchParams.get("page") ?? "1", 10);
+  const pageSizeValue = Number.parseInt(request.nextUrl.searchParams.get("page_size") ?? "20", 10);
+  const query = request.nextUrl.searchParams.get("q")?.trim() || null;
+
+  const page = Number.isFinite(pageValue) && pageValue > 0 ? pageValue : 1;
+  const pageSize = Number.isFinite(pageSizeValue) && pageSizeValue > 0 ? Math.min(pageSizeValue, 100) : 20;
+  return { page, pageSize, query };
 }

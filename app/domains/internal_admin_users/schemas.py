@@ -26,6 +26,11 @@ class AdminUsersRead(BaseModel):
     """Internal list response for admin users."""
 
     contract_version: Literal["internal-v1"] = "internal-v1"
+    page: int
+    page_size: int
+    total_items: int
+    total_pages: int
+    query: str | None = None
     users: list[AdminUserRead]
 
 
@@ -45,4 +50,3 @@ class AdminUserUpdate(BaseModel):
     password: str | None = None
     role: Role | None = None
     is_active: bool | None = None
-

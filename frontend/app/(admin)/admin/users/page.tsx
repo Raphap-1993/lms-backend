@@ -36,7 +36,7 @@ export default async function AdminUsersPage() {
       </header>
 
       <Card>
-        <AdminUsersManager initialUsers={payload.users} />
+        <AdminUsersManager initialData={payload} />
       </Card>
     </div>
   );

@@ -31,6 +31,11 @@ Endpoints:
 - `POST /internal/admin/users`
 - `PATCH /internal/admin/users/{user_id}`
 
+List query params:
+- `page` (default `1`)
+- `page_size` (default `20`, max `100`)
+- `q` (optional email/role filter)
+
 Role:
 - `admin`
 

@@ -1,12 +1,13 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useState } from "react";
 
 import { AUTH_ROLES } from "@/lib/auth";
 import type {
   InternalAdminUserCreateRequest,
   InternalAdminUserRead,
-  InternalAdminUserUpdateRequest
+  InternalAdminUserUpdateRequest,
+  InternalAdminUsersRead
 } from "@/lib/types";
 
 const ROLE_OPTIONS: InternalAdminUserRead["role"][] = [
@@ -15,38 +16,72 @@ const ROLE_OPTIONS: InternalAdminUserRead["role"][] = [
   AUTH_ROLES.ADMIN
 ];
 
+const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
+
 type AdminUsersManagerProps = {
-  initialUsers: InternalAdminUserRead[];
+  initialData: InternalAdminUsersRead;
 };
 
 type CreateFormState = InternalAdminUserCreateRequest;
 
-export function AdminUsersManager({ initialUsers }: AdminUsersManagerProps) {
-  const [users, setUsers] = useState(initialUsers);
-  const [query, setQuery] = useState("");
+export function AdminUsersManager({ initialData }: AdminUsersManagerProps) {
+  const [users, setUsers] = useState(initialData.users);
+  const [page, setPage] = useState(initialData.page);
+  const [pageSize, setPageSize] = useState(initialData.page_size);
+  const [totalItems, setTotalItems] = useState(initialData.total_items);
+  const [totalPages, setTotalPages] = useState(initialData.total_pages);
+  const [appliedQuery, setAppliedQuery] = useState(initialData.query ?? "");
+  const [queryInput, setQueryInput] = useState(initialData.query ?? "");
+
+  const [isListPending, setIsListPending] = useState(false);
+  const [listError, setListError] = useState<string | null>(null);
+
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [createState, setCreateState] = useState<CreateFormState>({
     email: "",
     password: "",
-    role: "student",
+    role: AUTH_ROLES.STUDENT,
     is_active: true
   });
   const [createPending, setCreatePending] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [createSuccess, setCreateSuccess] = useState<string | null>(null);
 
-  const filteredUsers = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-    if (!normalizedQuery) {
-      return users;
-    }
+  async function loadUsers(options?: {
+    page?: number;
+    pageSize?: number;
+    query?: string | null;
+  }) {
+    const targetPage = options?.page ?? page;
+    const targetPageSize = options?.pageSize ?? pageSize;
+    const targetQuery = options?.query ?? appliedQuery;
 
-    return users.filter((user) => {
-      return (
-        user.email.toLowerCase().includes(normalizedQuery) ||
-        user.role.toLowerCase().includes(normalizedQuery)
-      );
-    });
-  }, [query, users]);
+    setIsListPending(true);
+    setListError(null);
+
+    try {
+      const response = await fetch(buildUsersUrl(targetPage, targetPageSize, targetQuery), {
+        method: "GET"
+      });
+      const body = (await response.json()) as InternalAdminUsersRead & { detail?: string };
+      if (!response.ok) {
+        setListError(body.detail ?? "Unable to load users.");
+        return;
+      }
+
+      setUsers(body.users);
+      setPage(body.page);
+      setPageSize(body.page_size);
+      setTotalItems(body.total_items);
+      setTotalPages(body.total_pages);
+      setAppliedQuery(body.query ?? "");
+      setQueryInput(body.query ?? "");
+    } catch {
+      setListError("Unable to load users right now.");
+    } finally {
+      setIsListPending(false);
+    }
+  }
 
   async function handleCreateUser(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -67,14 +102,20 @@ export function AdminUsersManager({ initialUsers }: AdminUsersManagerProps) {
         return;
       }
 
-      setUsers((prev) => [body, ...prev]);
+      setCreateSuccess("User created.");
       setCreateState({
         email: "",
         password: "",
-        role: "student",
+        role: AUTH_ROLES.STUDENT,
         is_active: true
       });
-      setCreateSuccess("User created.");
+      setIsCreateOpen(false);
+
+      await loadUsers({
+        page: appliedQuery ? page : 1,
+        pageSize,
+        query: appliedQuery || null
+      });
     } catch {
       setCreateError("Unable to create user right now.");
     } finally {
@@ -86,96 +127,218 @@ export function AdminUsersManager({ initialUsers }: AdminUsersManagerProps) {
     setUsers((prev) => prev.map((user) => (user.id === updatedUser.id ? updatedUser : user)));
   }
 
+  async function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await loadUsers({
+      page: 1,
+      pageSize,
+      query: queryInput.trim() || null
+    });
+  }
+
+  async function handleClearSearch() {
+    if (!appliedQuery && !queryInput) {
+      return;
+    }
+
+    await loadUsers({
+      page: 1,
+      pageSize,
+      query: null
+    });
+  }
+
+  async function handlePageSizeChange(value: number) {
+    await loadUsers({
+      page: 1,
+      pageSize: value,
+      query: appliedQuery || null
+    });
+  }
+
+  async function goToPage(targetPage: number) {
+    await loadUsers({
+      page: targetPage,
+      pageSize,
+      query: appliedQuery || null
+    });
+  }
+
   return (
     <div className="space-y-4">
       <section className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur">
-        <h3 className="text-lg font-semibold text-ink-900">Create user</h3>
-        <form className="mt-3 grid gap-3 md:grid-cols-2" onSubmit={handleCreateUser}>
-          <label className="space-y-1">
-            <span className="text-xs uppercase tracking-[0.12em] text-ink-500">Email</span>
-            <input
-              type="email"
-              value={createState.email}
-              onChange={(event) => setCreateState((prev) => ({ ...prev, email: event.target.value }))}
-              className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-              required
-            />
-          </label>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-semibold text-ink-900">Users inbox</h3>
+            <p className="text-sm text-ink-500">Paginated directory with edit controls and role governance.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setIsCreateOpen((prev) => !prev);
+              setCreateError(null);
+              setCreateSuccess(null);
+            }}
+            className="inline-flex items-center rounded-xl bg-aya-gradient px-4 py-2 text-sm font-semibold text-white shadow-float"
+          >
+            {isCreateOpen ? "Close create panel" : "Create new user"}
+          </button>
+        </div>
+      </section>
 
-          <label className="space-y-1">
-            <span className="text-xs uppercase tracking-[0.12em] text-ink-500">Temporary password</span>
-            <input
-              type="password"
-              value={createState.password}
-              onChange={(event) => setCreateState((prev) => ({ ...prev, password: event.target.value }))}
-              className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-              required
-            />
-          </label>
+      {isCreateOpen && (
+        <section className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur">
+          <h3 className="text-lg font-semibold text-ink-900">Create user</h3>
+          <form className="mt-3 grid gap-3 md:grid-cols-2" onSubmit={handleCreateUser}>
+            <label className="space-y-1">
+              <span className="text-xs uppercase tracking-[0.12em] text-ink-500">Email</span>
+              <input
+                type="email"
+                value={createState.email}
+                onChange={(event) => setCreateState((prev) => ({ ...prev, email: event.target.value }))}
+                className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+                required
+              />
+            </label>
 
-          <label className="space-y-1">
-            <span className="text-xs uppercase tracking-[0.12em] text-ink-500">Role</span>
+            <label className="space-y-1">
+              <span className="text-xs uppercase tracking-[0.12em] text-ink-500">Temporary password</span>
+              <input
+                type="password"
+                value={createState.password}
+                onChange={(event) => setCreateState((prev) => ({ ...prev, password: event.target.value }))}
+                className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+                required
+              />
+            </label>
+
+            <label className="space-y-1">
+              <span className="text-xs uppercase tracking-[0.12em] text-ink-500">Role</span>
+              <select
+                value={createState.role}
+                onChange={(event) =>
+                  setCreateState((prev) => ({ ...prev, role: event.target.value as CreateFormState["role"] }))
+                }
+                className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+              >
+                {ROLE_OPTIONS.map((role) => (
+                  <option key={role} value={role}>
+                    {role}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex items-center gap-2 rounded-xl border border-surface-200 bg-surface-50 px-3 py-2 text-sm text-ink-700">
+              <input
+                type="checkbox"
+                checked={createState.is_active}
+                onChange={(event) => setCreateState((prev) => ({ ...prev, is_active: event.target.checked }))}
+                className="h-4 w-4 rounded border-surface-300"
+              />
+              Active account
+            </label>
+
+            <div className="md:col-span-2 flex items-center gap-3">
+              <button
+                type="submit"
+                disabled={createPending}
+                className="inline-flex items-center rounded-xl bg-aya-gradient px-4 py-2 text-sm font-semibold text-white shadow-float disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                {createPending ? "Creating..." : "Create user"}
+              </button>
+              {createError && <p className="text-sm text-rose-700">{createError}</p>}
+              {createSuccess && <p className="text-sm text-brand-700">{createSuccess}</p>}
+            </div>
+          </form>
+        </section>
+      )}
+
+      <section className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <form className="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:max-w-xl" onSubmit={handleSearchSubmit}>
+            <input
+              type="search"
+              value={queryInput}
+              onChange={(event) => setQueryInput(event.target.value)}
+              placeholder="Search by email or role"
+              className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+            />
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                disabled={isListPending}
+                className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                Search
+              </button>
+              <button
+                type="button"
+                onClick={handleClearSearch}
+                disabled={isListPending}
+                className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                Clear
+              </button>
+            </div>
+          </form>
+
+          <div className="flex items-center gap-2 text-sm text-ink-500">
+            <span>Rows per page</span>
             <select
-              value={createState.role}
-              onChange={(event) =>
-                setCreateState((prev) => ({ ...prev, role: event.target.value as CreateFormState["role"] }))
-              }
-              className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+              value={pageSize}
+              onChange={(event) => void handlePageSizeChange(Number(event.target.value))}
+              className="rounded-xl border border-surface-200 bg-white px-2 py-1.5 text-sm text-ink-900 outline-none"
             >
-              {ROLE_OPTIONS.map((role) => (
-                <option key={role} value={role}>
-                  {role}
+              {PAGE_SIZE_OPTIONS.map((size) => (
+                <option key={size} value={size}>
+                  {size}
                 </option>
               ))}
             </select>
-          </label>
-
-          <label className="flex items-center gap-2 rounded-xl border border-surface-200 bg-surface-50 px-3 py-2 text-sm text-ink-700">
-            <input
-              type="checkbox"
-              checked={createState.is_active}
-              onChange={(event) => setCreateState((prev) => ({ ...prev, is_active: event.target.checked }))}
-              className="h-4 w-4 rounded border-surface-300"
-            />
-            Active account
-          </label>
-
-          <div className="md:col-span-2 flex items-center gap-3">
-            <button
-              type="submit"
-              disabled={createPending}
-              className="inline-flex items-center rounded-xl bg-aya-gradient px-4 py-2 text-sm font-semibold text-white shadow-float disabled:cursor-not-allowed disabled:opacity-70"
-            >
-              {createPending ? "Creating..." : "Create user"}
-            </button>
-            {createError && <p className="text-sm text-rose-700">{createError}</p>}
-            {createSuccess && <p className="text-sm text-brand-700">{createSuccess}</p>}
           </div>
-        </form>
-      </section>
-
-      <section className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h3 className="text-lg font-semibold text-ink-900">Manage users</h3>
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Filter by email or role"
-            className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none sm:max-w-xs"
-          />
         </div>
 
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-500">
+          <p>
+            {totalItems} users total{appliedQuery ? ` - filtered by "${appliedQuery}"` : ""}
+          </p>
+          <p>
+            Page {page} of {totalPages}
+          </p>
+        </div>
+
+        {listError && <p className="mt-2 text-sm text-rose-700">{listError}</p>}
+
         <div className="mt-3 space-y-3">
-          {filteredUsers.length === 0 && (
+          {users.length === 0 && !isListPending && (
             <p className="rounded-xl border border-surface-200 bg-surface-50 px-3 py-2 text-sm text-ink-500">
-              No users match the current filter.
+              No users found for the current criteria.
             </p>
           )}
 
-          {filteredUsers.map((user) => (
+          {users.map((user) => (
             <AdminUserRow key={user.id} user={user} onUserUpdated={handleUserUpdated} />
           ))}
+        </div>
+
+        <div className="mt-4 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => void goToPage(page - 1)}
+            disabled={isListPending || page <= 1}
+            className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            onClick={() => void goToPage(page + 1)}
+            disabled={isListPending || page >= totalPages}
+            className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            Next
+          </button>
         </div>
       </section>
     </div>
@@ -322,3 +485,15 @@ function AdminUserRow({ user, onUserUpdated }: AdminUserRowProps) {
     </form>
   );
 }
+
+function buildUsersUrl(page: number, pageSize: number, query: string | null): string {
+  const searchParams = new URLSearchParams();
+  searchParams.set("page", String(page));
+  searchParams.set("page_size", String(pageSize));
+  if (query && query.trim()) {
+    searchParams.set("q", query.trim());
+  }
+
+  return `/api/admin/users?${searchParams.toString()}`;
+}
+
