@@ -28,11 +28,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           href: "/admin/courses",
           label: "Courses",
           description: "Catalog visibility and updates"
-        },
-        {
-          href: "/admin/profile",
-          label: "My profile",
-          description: "Email and password settings"
         }
       ]}
       quickLinks={[

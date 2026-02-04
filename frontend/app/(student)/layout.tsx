@@ -23,11 +23,6 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
           href: "/courses",
           label: "My courses",
           description: "Curriculum and lesson access"
-        },
-        {
-          href: "/dashboard/profile",
-          label: "My profile",
-          description: "Email and password settings"
         }
       ]}
       quickLinks={[

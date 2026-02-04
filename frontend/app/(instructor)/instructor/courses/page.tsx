@@ -6,7 +6,11 @@ import { AUTH_ROLES } from "@/lib/auth";
 import { requireServerSession } from "@/lib/auth-server";
 import { resolvePageErrorCopy } from "@/lib/error-copy";
 
-export default async function InstructorCoursesPage() {
+export default async function InstructorCoursesPage({
+  searchParams
+}: {
+  searchParams?: { q?: string };
+}) {
   const session = requireServerSession({ allowedRoles: [AUTH_ROLES.INSTRUCTOR] });
   let dashboard: Awaited<ReturnType<typeof getInstructorDashboard>>;
   try {
@@ -27,23 +31,41 @@ export default async function InstructorCoursesPage() {
     );
   }
 
+  const query = searchParams?.q?.trim() ?? "";
+  const normalizedQuery = query.toLowerCase();
+  const visibleCourses = normalizedQuery
+    ? dashboard.courses.filter((course) => course.title.toLowerCase().includes(normalizedQuery))
+    : dashboard.courses;
+
   return (
     <div className="space-y-8">
       <header className="space-y-2">
         <h2 className="text-3xl font-semibold text-ink-900">Instructor courses</h2>
-        <p className="text-sm text-ink-500">Read-only overview of assigned courses.</p>
+        <p className="text-sm text-ink-500">
+          Read-only overview of assigned courses.
+          {normalizedQuery && (
+            <span className="ml-2 text-xs uppercase tracking-[0.12em] text-ink-500">filtered by "{query}"</span>
+          )}
+        </p>
       </header>
 
       <div className="space-y-4">
-        {dashboard.courses.length === 0 && (
+        {visibleCourses.length === 0 && (
           <PageState
-            title="No courses assigned"
-            description="Your instructor account has no assigned courses yet."
-            action={{ href: "/instructor/dashboard", label: "Back to dashboard" }}
+            title={normalizedQuery ? "No matching courses" : "No courses assigned"}
+            description={
+              normalizedQuery
+                ? `No assigned courses match "${query}".`
+                : "Your instructor account has no assigned courses yet."
+            }
+            action={{
+              href: normalizedQuery ? "/instructor/courses" : "/instructor/dashboard",
+              label: normalizedQuery ? "Clear search" : "Back to dashboard"
+            }}
           />
         )}
 
-        {dashboard.courses.map((course) => (
+        {visibleCourses.map((course) => (
           <Card key={course.course_id}>
             <div className="flex items-start justify-between gap-4">
               <div>
