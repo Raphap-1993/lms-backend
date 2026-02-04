@@ -48,5 +48,5 @@ This repo is a monorepo for a production LMS with:
   - P0: completed
   - P1: completed
   - P2: in progress
-  - P3.1/P3.2: completed
-  - P3.3: completed
+  - P3.1/P3.2/P3.3: completed
+  - P4 (role security hardening): completed

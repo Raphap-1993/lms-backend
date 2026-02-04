@@ -5,6 +5,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.auth import Role
 from app.domains.courses.models import Course
 from app.domains.instructor_lessons.schemas import InstructorLessonRead, LessonReadyRead
 from app.domains.lessons.models import Lesson
@@ -25,6 +26,18 @@ class LessonNotReadyError(Exception):
     def __init__(self, missing: list[str]):
         super().__init__("Lesson is not ready")
         self.missing = missing
+
+
+class InstructorIdentityRequiredError(Exception):
+    """Raised when an instructor-scoped action has no valid subject ID."""
+
+
+class CourseAccessForbiddenError(Exception):
+    """Raised when an instructor tries to access a course outside its scope."""
+
+
+class LessonAccessForbiddenError(Exception):
+    """Raised when an instructor tries to access a lesson outside its scope."""
 
 
 def _validate_video(lesson: Lesson) -> list[str]:
@@ -88,11 +101,18 @@ def _has_video(lesson: Lesson) -> bool:
     return provider == "cloudflare_stream" and isinstance(stream_id, str) and bool(stream_id)
 
 
-def get_instructor_lessons(db: Session, course_id: uuid.UUID) -> list[InstructorLessonRead]:
+def get_instructor_lessons(
+    db: Session,
+    course_id: uuid.UUID,
+    *,
+    actor_role: Role | None = None,
+    actor_id: uuid.UUID | None = None,
+) -> list[InstructorLessonRead]:
     """List lessons for a course with instructor readiness status."""
     course = db.scalars(select(Course).where(Course.id == course_id)).first()
     if course is None:
         raise CourseNotFoundError
+    _assert_course_access(course, actor_role=actor_role, actor_id=actor_id)
 
     stmt = (
         select(Lesson)
@@ -122,11 +142,18 @@ def get_instructor_lessons(db: Session, course_id: uuid.UUID) -> list[Instructor
     return result
 
 
-def mark_lesson_ready(db: Session, lesson_id: uuid.UUID) -> LessonReadyRead:
+def mark_lesson_ready(
+    db: Session,
+    lesson_id: uuid.UUID,
+    *,
+    actor_role: Role | None = None,
+    actor_id: uuid.UUID | None = None,
+) -> LessonReadyRead:
     """Validate lesson content and mark it ready (no persistence)."""
     lesson = db.scalars(select(Lesson).where(Lesson.id == lesson_id)).first()
     if lesson is None:
         raise LessonNotFoundError
+    _assert_lesson_access(db, lesson, actor_role=actor_role, actor_id=actor_id)
 
     missing = _missing_requirements(lesson)
     if missing:
@@ -138,3 +165,34 @@ def mark_lesson_ready(db: Session, lesson_id: uuid.UUID) -> LessonReadyRead:
         is_ready=True,
         missing_requirements=[],
     )
+
+
+def _assert_course_access(course: Course, *, actor_role: Role | None, actor_id: uuid.UUID | None) -> None:
+    if actor_role != Role.INSTRUCTOR:
+        return
+    if actor_id is None:
+        raise InstructorIdentityRequiredError
+    if course.owner_id != actor_id:
+        raise CourseAccessForbiddenError
+
+
+def _assert_lesson_access(
+    db: Session,
+    lesson: Lesson,
+    *,
+    actor_role: Role | None,
+    actor_id: uuid.UUID | None,
+) -> None:
+    if actor_role != Role.INSTRUCTOR:
+        return
+    if actor_id is None:
+        raise InstructorIdentityRequiredError
+
+    owner_id_stmt = (
+        select(Course.owner_id)
+        .join(Section, Section.course_id == Course.id)
+        .where(Section.id == lesson.section_id)
+    )
+    owner_id = db.execute(owner_id_stmt).scalar_one_or_none()
+    if owner_id is None or owner_id != actor_id:
+        raise LessonAccessForbiddenError
