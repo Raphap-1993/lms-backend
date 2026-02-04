@@ -25,7 +25,11 @@ This repo is a monorepo for a production LMS with:
 
 ## Current Product State
 - Auth v1 available with JWT access/refresh.
-- Internal read models available for instructor/admin dashboards (`internal-v1`).
+- Internal read models available for instructor/admin surfaces (`internal-v1`), including:
+  - admin dashboard
+  - admin users CRUD (paginated)
+  - admin courses CRUD (paginated)
+  - instructor dashboard
 - Frontend organized by role route groups:
   - `(public)` login and forgot-password
   - `(student)` dashboard/courses/lessons
@@ -41,3 +45,8 @@ This repo is a monorepo for a production LMS with:
 ## Current Milestone
 - Milestone 1 (stability + architecture alignment): completed.
 - Milestone 2 (productization): in progress (see `docs/milestone-2.md`).
+  - P0: completed
+  - P1: completed
+  - P2: in progress
+  - P3.1/P3.2: completed
+  - P3.3: next

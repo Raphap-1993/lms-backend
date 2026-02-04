@@ -48,6 +48,18 @@ Target: next hours (execution-focused sprint).
    - Topbar shows current role + user email.
    - Profile pages wired for student/instructor/admin with secure update flow.
 
+### P3 (internal admin CRUD hardening)
+
+1. **P3.1 - Admin users CRUD** (completed).
+   - Internal endpoint set: list/create/update with DB-level pagination and filtering.
+   - Frontend admin users surface split into inbox table + separate create panel.
+2. **P3.2 - Admin courses CRUD** (completed).
+   - Internal endpoint set: list/create/update with DB-level pagination and filtering.
+   - Frontend admin courses surface aligned to the same inbox/create pattern as users.
+3. **P3.3 - Academic content CRUD** (next).
+   - Scope: modules, lessons, and videos by role policy.
+   - Acceptance: role guards, controlled error states, and UAT matrix updates.
+
 ## Execution Order (Fast Track)
 
 1. Run backend tests (`pytest`) and frontend build (`npm run build`).
@@ -123,3 +135,6 @@ export P0_ADMIN_PASSWORD='Secret123!'
 - Milestone 2 P1 UAT executed and signed off on 2026-02-03.
 - Milestone 2 P2 started on 2026-02-03 (Aya design system rollout in progress).
 - P2 role topbar + profile self-service completed on 2026-02-04.
+- P3.1 admin users CRUD completed on 2026-02-04.
+- P3.2 admin courses CRUD completed on 2026-02-04.
+- Next execution target: P3.3 academic content CRUD + UAT update.
