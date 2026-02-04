@@ -20,6 +20,10 @@ import type {
   InternalAdminUserCreateRequest,
   InternalAdminUserUpdateRequest,
   InternalAdminUsersRead,
+  InternalAdminCourseRead,
+  InternalAdminCourseCreateRequest,
+  InternalAdminCourseUpdateRequest,
+  InternalAdminCoursesRead,
   UserUpdateRequest
 } from "@/lib/types";
 
@@ -236,6 +240,58 @@ export function updateInternalAdminUser(
 ): Promise<InternalAdminUserRead> {
   const encodedUserId = encodeURIComponent(userId);
   return backendFetch<InternalAdminUserRead>(`/internal/admin/users/${encodedUserId}`, {
+    method: "PATCH",
+    body: payload,
+    accessToken
+  });
+}
+
+export function listInternalAdminCourses(options?: {
+  page?: number;
+  pageSize?: number;
+  query?: string | null;
+  accessToken?: string | null;
+}): Promise<InternalAdminCoursesRead> {
+  const page = options?.page;
+  const pageSize = options?.pageSize;
+  const query = options?.query?.trim();
+
+  const searchParams = new URLSearchParams();
+  if (typeof page === "number" && Number.isFinite(page)) {
+    searchParams.set("page", String(page));
+  }
+  if (typeof pageSize === "number" && Number.isFinite(pageSize)) {
+    searchParams.set("page_size", String(pageSize));
+  }
+  if (query) {
+    searchParams.set("q", query);
+  }
+
+  const queryString = searchParams.toString();
+  const path = queryString ? `/internal/admin/courses?${queryString}` : "/internal/admin/courses";
+  return backendFetch<InternalAdminCoursesRead>(path, {
+    accessToken: options?.accessToken
+  });
+}
+
+export function createInternalAdminCourse(
+  payload: InternalAdminCourseCreateRequest,
+  accessToken?: string | null
+): Promise<InternalAdminCourseRead> {
+  return backendFetch<InternalAdminCourseRead>("/internal/admin/courses", {
+    method: "POST",
+    body: payload,
+    accessToken
+  });
+}
+
+export function updateInternalAdminCourse(
+  courseId: string,
+  payload: InternalAdminCourseUpdateRequest,
+  accessToken?: string | null
+): Promise<InternalAdminCourseRead> {
+  const encodedCourseId = encodeURIComponent(courseId);
+  return backendFetch<InternalAdminCourseRead>(`/internal/admin/courses/${encodedCourseId}`, {
     method: "PATCH",
     body: payload,
     accessToken

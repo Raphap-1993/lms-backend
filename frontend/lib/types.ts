@@ -272,6 +272,37 @@ export type InternalAdminUserUpdateRequest = {
   is_active?: boolean;
 };
 
+export type InternalAdminCourseRead = {
+  id: string;
+  title: string;
+  description: string | null;
+  is_published: boolean;
+  created_at: string;
+  updated_at: string | null;
+};
+
+export type InternalAdminCoursesRead = {
+  contract_version: "internal-v1";
+  page: number;
+  page_size: number;
+  total_items: number;
+  total_pages: number;
+  query?: string | null;
+  courses: InternalAdminCourseRead[];
+};
+
+export type InternalAdminCourseCreateRequest = {
+  title: string;
+  description?: string | null;
+  is_published: boolean;
+};
+
+export type InternalAdminCourseUpdateRequest = {
+  title?: string;
+  description?: string | null;
+  is_published?: boolean;
+};
+
 export type CourseRead = {
   id: string;
   title: string;
