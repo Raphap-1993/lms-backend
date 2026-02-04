@@ -377,6 +377,44 @@ export type InternalAdminLessonUpdateRequest = {
   is_required?: boolean;
 };
 
+export type InternalAdminQuizRead = {
+  id: string;
+  section_id: string;
+  title: string;
+  content: Record<string, unknown>;
+  order_index: number;
+  is_required: boolean;
+  created_at: string;
+  updated_at: string | null;
+};
+
+export type InternalAdminQuizzesRead = {
+  contract_version: "internal-v1";
+  page: number;
+  page_size: number;
+  total_items: number;
+  total_pages: number;
+  query?: string | null;
+  section_id?: string | null;
+  course_id?: string | null;
+  quizzes: InternalAdminQuizRead[];
+};
+
+export type InternalAdminQuizCreateRequest = {
+  section_id: string;
+  title: string;
+  content: Record<string, unknown>;
+  order_index: number;
+  is_required: boolean;
+};
+
+export type InternalAdminQuizUpdateRequest = {
+  title?: string;
+  content?: Record<string, unknown>;
+  order_index?: number;
+  is_required?: boolean;
+};
+
 export type CourseRead = {
   id: string;
   title: string;

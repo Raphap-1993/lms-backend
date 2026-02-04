@@ -60,6 +60,10 @@ Target: next hours (execution-focused sprint).
    - Scope delivered: admin sections/modules CRUD + admin lessons CRUD with pagination/filtering and role-guarded Next bridges.
    - Acceptance delivered: role guards, controlled error states, and end-to-end validation through frontend API routes.
    - Execution plan: `docs/p3-3-plan.md`.
+4. **P3.4 - Quiz CRUD split from lessons** (completed).
+   - Internal endpoint set: `GET/POST/PATCH /internal/admin/quizzes` with DB-level pagination/filtering.
+   - Frontend admin quizzes surface delivered as dedicated inbox/create panel with role-guarded Next bridges.
+   - No public v1 contract changes.
 
 ### P4 (security hardening - role scope)
 
@@ -149,4 +153,5 @@ export P0_ADMIN_PASSWORD='Secret123!'
 - P3.1 admin users CRUD completed on 2026-02-04.
 - P3.2 admin courses CRUD completed on 2026-02-04.
 - P3.3 academic content CRUD completed on 2026-02-04.
+- P3.4 quizzes CRUD split completed on 2026-02-04.
 - P4 role security hardening (content and instructor scope) completed on 2026-02-04.
