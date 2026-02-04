@@ -1,16 +1,13 @@
 import { Card } from "@/components/Card";
 import { Skeleton } from "@/components/Skeleton";
+import { WorkspaceHeaderSkeleton } from "@/components/WorkspaceLoading";
 
 export default function Loading() {
   return (
-    <div className="space-y-10">
-      <header className="space-y-3">
-        <Skeleton className="h-7 w-56" />
-        <Skeleton className="h-4 w-32" />
-        <Skeleton className="h-9 w-40" />
-      </header>
+    <div className="space-y-6">
+      <WorkspaceHeaderSkeleton titleClassName="w-56" descriptionClassName="w-32" showAction />
 
-      <div className="space-y-6">
+      <div className="space-y-4">
         {Array.from({ length: 2 }).map((_, sectionIndex) => (
           <Card key={sectionIndex}>
             <div className="space-y-2">

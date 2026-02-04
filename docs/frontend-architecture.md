@@ -80,6 +80,7 @@ Each role group has its own `layout.tsx` and session guard.
 - Dashboard IA uses compact KPI rows + short course snapshots to keep laptop vertical scroll low.
 - Reusable role KPI component: `frontend/components/MetricGrid.tsx`.
 - Reusable role page heading component: `frontend/components/WorkspaceHeader.tsx`.
+- Reusable role loading skeletons: `frontend/components/WorkspaceLoading.tsx`.
 
 ## P3 Admin Operations Baseline
 
