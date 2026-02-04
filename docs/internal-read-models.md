@@ -42,6 +42,24 @@ Role:
 Contract:
 - `AdminUsersRead` / `AdminUserRead` (`contract_version = "internal-v1"` for list response)
 
+## Internal Admin Courses (CRUD)
+
+Endpoints:
+- `GET /internal/admin/courses`
+- `POST /internal/admin/courses`
+- `PATCH /internal/admin/courses/{course_id}`
+
+List query params:
+- `page` (default `1`)
+- `page_size` (default `20`, max `100`)
+- `q` (optional title/description filter)
+
+Role:
+- `admin`
+
+Contract:
+- `AdminCoursesRead` / `AdminCourseRead` (`contract_version = "internal-v1"` for list response)
+
 ## Internal Instructor Dashboard
 
 Endpoint:
