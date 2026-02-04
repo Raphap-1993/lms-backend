@@ -2,7 +2,7 @@
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.auth import Role, require_roles
@@ -79,3 +79,25 @@ def update_user(
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     return AdminUserRead.model_validate(user)
+
+
+@router.delete(
+    "/users/{user_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete a user as admin",
+)
+def delete_user(
+    user_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    _auth=Depends(require_roles(Role.ADMIN)),
+) -> Response:
+    """Delete a user and related records as admin."""
+    try:
+        deleted = service.delete_user(db, user_id)
+    except service.AdminUserPersistenceError:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="User could not be deleted")
+
+    if not deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

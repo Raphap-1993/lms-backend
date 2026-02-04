@@ -112,6 +112,21 @@ def update_section(db: Session, section_id: uuid.UUID, section_in: AdminSectionU
     return section
 
 
+def delete_section(db: Session, section_id: uuid.UUID) -> bool:
+    """Delete a section by ID for admin management."""
+    section = get_section(db, section_id)
+    if section is None:
+        return False
+
+    db.delete(section)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        _map_integrity_error(exc)
+    return True
+
+
 def normalize_title(value: str) -> str:
     """Normalize section titles before persistence."""
     return value.strip()
@@ -147,4 +162,3 @@ def _constraint_name_from_integrity_error(exc: IntegrityError) -> str | None:
     if "fk_sections_course_id_courses" in message:
         return "fk_sections_course_id_courses"
     return None
-

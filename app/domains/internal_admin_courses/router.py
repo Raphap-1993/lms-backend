@@ -2,7 +2,7 @@
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.auth import AuthContext, Role, require_roles
@@ -92,3 +92,25 @@ def update_course(
     if course is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Course not found")
     return AdminCourseRead.model_validate(course)
+
+
+@router.delete(
+    "/courses/{course_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete a course as admin",
+)
+def delete_course(
+    course_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    _auth=Depends(require_roles(Role.ADMIN)),
+) -> Response:
+    """Delete a course and related records as admin."""
+    try:
+        deleted = service.delete_course(db, course_id)
+    except service.AdminCoursePersistenceError:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Course could not be deleted")
+
+    if not deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Course not found")
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

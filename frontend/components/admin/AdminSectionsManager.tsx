@@ -143,6 +143,16 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
     setSections((prev) => prev.map((section) => (section.id === updatedSection.id ? updatedSection : section)));
   }
 
+  async function handleSectionDeleted(_sectionId: string) {
+    const shouldGoPreviousPage = sections.length === 1 && page > 1;
+    await loadSections({
+      page: shouldGoPreviousPage ? page - 1 : page,
+      pageSize,
+      query: appliedQuery || null,
+      courseId: appliedCourseId || null
+    });
+  }
+
   async function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     await loadSections({
@@ -312,7 +322,12 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
           )}
 
           {sections.map((section) => (
-            <AdminSectionRow key={section.id} section={section} onSectionUpdated={handleSectionUpdated} />
+            <AdminSectionRow
+              key={section.id}
+              section={section}
+              onSectionUpdated={handleSectionUpdated}
+              onSectionDeleted={(sectionId) => void handleSectionDeleted(sectionId)}
+            />
           ))}
         </div>
 
@@ -331,12 +346,14 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
 type AdminSectionRowProps = {
   section: InternalAdminSectionRead;
   onSectionUpdated: (section: InternalAdminSectionRead) => void;
+  onSectionDeleted: (sectionId: string) => Promise<void> | void;
 };
 
-function AdminSectionRow({ section, onSectionUpdated }: AdminSectionRowProps) {
+function AdminSectionRow({ section, onSectionUpdated, onSectionDeleted }: AdminSectionRowProps) {
   const [title, setTitle] = useState(section.title);
   const [orderIndex, setOrderIndex] = useState(String(section.order_index));
   const [isPending, setIsPending] = useState(false);
+  const [isDeletePending, setIsDeletePending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -398,6 +415,36 @@ function AdminSectionRow({ section, onSectionUpdated }: AdminSectionRowProps) {
     }
   }
 
+  async function handleDelete() {
+    const confirmed = window.confirm(
+      `Delete section "${section.title}"? Lessons and quizzes inside this section will be removed.`
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    setIsDeletePending(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const response = await fetch(`/api/admin/sections/${section.id}`, {
+        method: "DELETE"
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { detail?: string } | null;
+        setError(body?.detail ?? "Unable to delete section.");
+        return;
+      }
+
+      await onSectionDeleted(section.id);
+    } catch {
+      setError("Unable to delete section right now.");
+    } finally {
+      setIsDeletePending(false);
+    }
+  }
+
   return (
     <form
       className="grid gap-3 rounded-xl border border-surface-200 bg-surface-50 p-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.3fr)_180px_170px]"
@@ -432,10 +479,18 @@ function AdminSectionRow({ section, onSectionUpdated }: AdminSectionRowProps) {
         <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Actions</span>
         <button
           type="submit"
-          disabled={isPending}
+          disabled={isPending || isDeletePending}
           className="w-full rounded-lg border border-brand-300 bg-brand-100 px-3 py-2 text-sm font-medium text-brand-700 transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-70"
         >
           {isPending ? "Saving..." : "Save"}
+        </button>
+        <button
+          type="button"
+          onClick={() => void handleDelete()}
+          disabled={isPending || isDeletePending}
+          className="w-full rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-70"
+        >
+          {isDeletePending ? "Deleting..." : "Delete"}
         </button>
         {error && <p className="text-xs text-rose-700">{error}</p>}
         {success && <p className="text-xs text-brand-700">{success}</p>}

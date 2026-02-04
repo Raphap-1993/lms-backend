@@ -2,7 +2,7 @@
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.auth import Role, require_roles
@@ -115,3 +115,25 @@ def update_quiz(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Quiz not found")
 
     return AdminQuizRead.model_validate(quiz)
+
+
+@router.delete(
+    "/quizzes/{quiz_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete a quiz as admin",
+)
+def delete_quiz(
+    quiz_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    _auth=Depends(require_roles(Role.ADMIN)),
+) -> Response:
+    """Delete a quiz as admin."""
+    try:
+        deleted = service.delete_quiz(db, quiz_id)
+    except service.AdminQuizPersistenceError:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Quiz could not be deleted")
+
+    if not deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Quiz not found")
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

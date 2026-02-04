@@ -107,6 +107,21 @@ def update_course(db: Session, course_id: uuid.UUID, course_in: AdminCourseUpdat
     return course
 
 
+def delete_course(db: Session, course_id: uuid.UUID) -> bool:
+    """Delete a course by ID for admin management."""
+    course = get_course(db, course_id)
+    if course is None:
+        return False
+
+    db.delete(course)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise AdminCoursePersistenceError from exc
+    return True
+
+
 def normalize_description(value: str | None) -> str | None:
     """Normalize blank descriptions to None for cleaner persistence."""
     if value is None:
