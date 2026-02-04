@@ -1,6 +1,7 @@
 import { Card } from "@/components/Card";
 import { PageState } from "@/components/PageState";
 import { StatusBadge } from "@/components/StatusBadge";
+import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import { getInstructorDashboard } from "@/lib/api";
 import { AUTH_ROLES } from "@/lib/auth";
 import { requireServerSession } from "@/lib/auth-server";
@@ -37,17 +38,17 @@ export default async function InstructorCoursesPage({
     ? dashboard.courses.filter((course) => course.title.toLowerCase().includes(normalizedQuery))
     : dashboard.courses;
 
+  const description = normalizedQuery
+    ? `Read-only overview of assigned courses. Filtered by "${query}".`
+    : "Read-only overview of assigned courses.";
+
   return (
-    <div className="space-y-8">
-      <header className="space-y-2">
-        <h2 className="text-3xl font-semibold text-ink-900">Instructor courses</h2>
-        <p className="text-sm text-ink-500">
-          Read-only overview of assigned courses.
-          {normalizedQuery && (
-            <span className="ml-2 text-xs uppercase tracking-[0.12em] text-ink-500">filtered by "{query}"</span>
-          )}
-        </p>
-      </header>
+    <div className="space-y-6">
+      <WorkspaceHeader
+        eyebrow="Instructor courses"
+        title="Assigned courses"
+        description={description}
+      />
 
       <div className="space-y-4">
         {visibleCourses.length === 0 && (

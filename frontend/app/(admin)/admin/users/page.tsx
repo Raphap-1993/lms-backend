@@ -1,6 +1,7 @@
 import { AdminUsersManager } from "@/components/admin/AdminUsersManager";
 import { Card } from "@/components/Card";
 import { PageState } from "@/components/PageState";
+import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import { listInternalAdminUsers } from "@/lib/api";
 import { AUTH_ROLES } from "@/lib/auth";
 import { requireServerSession } from "@/lib/auth-server";
@@ -29,11 +30,12 @@ export default async function AdminUsersPage() {
   }
 
   return (
-    <div className="space-y-8">
-      <header className="space-y-2">
-        <h2 className="text-3xl font-semibold text-ink-900">Users</h2>
-        <p className="text-sm text-ink-500">Create, update role, and manage activation status by account.</p>
-      </header>
+    <div className="space-y-6">
+      <WorkspaceHeader
+        eyebrow="Admin users"
+        title="Users"
+        description="Create, update role, and manage activation status by account."
+      />
 
       <Card>
         <AdminUsersManager initialData={payload} />

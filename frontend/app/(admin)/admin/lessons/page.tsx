@@ -1,6 +1,7 @@
 import { Card } from "@/components/Card";
 import { AdminLessonsManager } from "@/components/admin/AdminLessonsManager";
 import { PageState } from "@/components/PageState";
+import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import { listInternalAdminLessons } from "@/lib/api";
 import { AUTH_ROLES } from "@/lib/auth";
 import { requireServerSession } from "@/lib/auth-server";
@@ -40,11 +41,12 @@ export default async function AdminLessonsPage({
   }
 
   return (
-    <div className="space-y-8">
-      <header className="space-y-2">
-        <h2 className="text-3xl font-semibold text-ink-900">Lessons</h2>
-        <p className="text-sm text-ink-500">Manage lesson sequencing, required flags, and structured content payloads.</p>
-      </header>
+    <div className="space-y-6">
+      <WorkspaceHeader
+        eyebrow="Admin lessons"
+        title="Lessons"
+        description="Manage lesson sequencing, required flags, and structured content payloads."
+      />
 
       <Card>
         <AdminLessonsManager initialData={payload} />
@@ -52,4 +54,3 @@ export default async function AdminLessonsPage({
     </div>
   );
 }
-

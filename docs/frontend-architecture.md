@@ -79,6 +79,7 @@ Each role group has its own `layout.tsx` and session guard.
 - Theme is implemented through Tailwind tokens + global gradients and role shells.
 - Dashboard IA uses compact KPI rows + short course snapshots to keep laptop vertical scroll low.
 - Reusable role KPI component: `frontend/components/MetricGrid.tsx`.
+- Reusable role page heading component: `frontend/components/WorkspaceHeader.tsx`.
 
 ## P3 Admin Operations Baseline
 

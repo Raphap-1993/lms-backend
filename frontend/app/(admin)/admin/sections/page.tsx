@@ -1,6 +1,7 @@
 import { Card } from "@/components/Card";
 import { AdminSectionsManager } from "@/components/admin/AdminSectionsManager";
 import { PageState } from "@/components/PageState";
+import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import { listInternalAdminSections } from "@/lib/api";
 import { AUTH_ROLES } from "@/lib/auth";
 import { requireServerSession } from "@/lib/auth-server";
@@ -38,11 +39,12 @@ export default async function AdminSectionsPage({
   }
 
   return (
-    <div className="space-y-8">
-      <header className="space-y-2">
-        <h2 className="text-3xl font-semibold text-ink-900">Sections</h2>
-        <p className="text-sm text-ink-500">Manage module structure by course with explicit ordering controls.</p>
-      </header>
+    <div className="space-y-6">
+      <WorkspaceHeader
+        eyebrow="Admin sections"
+        title="Sections"
+        description="Manage module structure by course with explicit ordering controls."
+      />
 
       <Card>
         <AdminSectionsManager initialData={payload} />
@@ -50,4 +52,3 @@ export default async function AdminSectionsPage({
     </div>
   );
 }
-

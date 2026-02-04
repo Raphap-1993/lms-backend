@@ -4,6 +4,7 @@ import { Card } from "@/components/Card";
 import { PageState } from "@/components/PageState";
 import { PrimaryCTA } from "@/components/PrimaryCTA";
 import { Progress } from "@/components/Progress";
+import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import { getDashboard, getStudentEntry } from "@/lib/api";
 import { AUTH_ROLES } from "@/lib/auth";
 import { requireServerSession } from "@/lib/auth-server";
@@ -119,17 +120,22 @@ export default async function StudentCoursesPage({
   const ctaLabel = destinationLabels[entry.destination] ?? "Continue learning";
   const ctaNote = !href ? "No available action." : null;
 
+  const headerDescription = normalizedQuery
+    ? `${selected.title} - filtered by "${query}".`
+    : selected.title;
+
   return (
-    <div className="space-y-8">
-      <header>
-        <h2 className="text-3xl font-semibold text-ink-900">Current course</h2>
-        <p className="mt-2 text-sm text-ink-500">
-          {selected.title}
-          {normalizedQuery && (
-            <span className="ml-2 text-xs uppercase tracking-[0.12em] text-ink-500">filtered by "{query}"</span>
-          )}
-        </p>
-      </header>
+    <div className="space-y-6">
+      <WorkspaceHeader
+        eyebrow="Student courses"
+        title="Current course"
+        description={headerDescription}
+        actions={
+          <Link href="/dashboard" className="text-sm font-medium text-ink-700 underline-offset-2 hover:underline">
+            Back to dashboard
+          </Link>
+        }
+      />
 
       <Card>
         <div className="flex flex-col gap-6">
@@ -161,7 +167,7 @@ export default async function StudentCoursesPage({
         </div>
       </Card>
 
-      <div className="grid gap-4">
+      <div className="grid gap-3">
         {visibleCourses.map((course) => (
           <Card key={course.enrollment_id}>
             <div className="flex items-center justify-between gap-4">
