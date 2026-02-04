@@ -38,13 +38,16 @@ Target: next hours (execution-focused sprint).
 
 ### P2 (design system + product UX)
 
-1. **Aya visual theme baseline** (in progress).
+1. **P2.1 - Compact dashboard IA by role** (completed).
+   - Student, instructor, and admin dashboards reduced vertical scroll through summary grids and compact course snapshots.
+   - Reusable `MetricGrid` component introduced for cross-role KPI consistency.
+2. **Aya visual theme baseline** (in progress).
    - Brand tokens, typography, and gradient environment for the LMS shell.
-2. **Dashboard IA refresh for LMS** (in progress).
+3. **Dashboard IA refresh for LMS** (in progress).
    - Student dashboard reorganized into quick-access, folders, and activity sections.
-3. **Role-surface visual harmonization** (in progress).
+4. **Role-surface visual harmonization** (in progress).
    - Align instructor/admin surfaces with final production component system.
-4. **Role topbar + profile self-service** (completed).
+5. **Role topbar + profile self-service** (completed).
    - Topbar shows current role + user email.
    - Profile pages wired for student/instructor/admin with secure update flow.
 
@@ -149,6 +152,7 @@ export P0_ADMIN_PASSWORD='Secret123!'
 - Milestone 2 P1 complete (UX state polish, telemetry baseline, UAT script).
 - Milestone 2 P1 UAT executed and signed off on 2026-02-03.
 - Milestone 2 P2 started on 2026-02-03 (Aya design system rollout in progress).
+- P2.1 compact dashboards by role completed on 2026-02-04.
 - P2 role topbar + profile self-service completed on 2026-02-04.
 - P3.1 admin users CRUD completed on 2026-02-04.
 - P3.2 admin courses CRUD completed on 2026-02-04.

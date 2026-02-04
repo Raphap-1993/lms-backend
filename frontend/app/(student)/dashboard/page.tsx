@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { Card } from "@/components/Card";
-import { CourseCard } from "@/components/CourseCard";
+import { MetricGrid } from "@/components/MetricGrid";
 import { PageState } from "@/components/PageState";
 import { PrimaryCTA } from "@/components/PrimaryCTA";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -9,6 +9,7 @@ import { decideNavigation, getDashboard } from "@/lib/api";
 import { AUTH_ROLES } from "@/lib/auth";
 import { requireServerSession } from "@/lib/auth-server";
 import { resolvePageErrorCopy } from "@/lib/error-copy";
+import type { DashboardCourseCardRead } from "@/lib/types";
 
 const destinationLabels: Record<string, string> = {
   lesson_player: "Continue learning",
@@ -31,6 +32,10 @@ function formatActivityDate(value: string | null): string {
     day: "2-digit",
     year: "numeric"
   }).format(date);
+}
+
+function courseHref(course: DashboardCourseCardRead): string {
+  return `/courses/${course.course_id}?enrollment_id=${course.enrollment_id}`;
 }
 
 export default async function DashboardPage() {
@@ -63,7 +68,7 @@ export default async function DashboardPage() {
     })
     .slice(0, 4);
 
-  const topCourses = dashboard.courses.slice(0, 4);
+  const visibleCourses = dashboard.courses.slice(0, 4);
   const activeCourse = dashboard.courses[0] ?? null;
 
   let ctaHref: string | null = null;
@@ -83,14 +88,14 @@ export default async function DashboardPage() {
       if (decision.destination === "lesson_player" && decision.lesson_id) {
         ctaHref = `/lessons/${decision.lesson_id}?enrollment_id=${activeCourse.enrollment_id}`;
       } else if (decision.destination === "course_curriculum") {
-        ctaHref = `/courses/${activeCourse.course_id}?enrollment_id=${activeCourse.enrollment_id}`;
+        ctaHref = courseHref(activeCourse);
       } else if (decision.destination === "dashboard") {
         ctaNote = "You are already on the dashboard.";
       } else {
         ctaNote = "No available action.";
       }
     } catch {
-      ctaHref = `/courses/${activeCourse.course_id}?enrollment_id=${activeCourse.enrollment_id}`;
+      ctaHref = courseHref(activeCourse);
       ctaLabel = "Open curriculum";
       ctaNote = "Navigation recommendations are unavailable right now.";
     }
@@ -100,23 +105,21 @@ export default async function DashboardPage() {
   }
 
   return (
-    <div className="space-y-5">
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(320px,0.7fr)]">
+    <div className="space-y-4">
+      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(300px,0.75fr)]">
         <Card>
-          <p className="text-xs uppercase tracking-[0.16em] text-ink-500">Student dashboard</p>
-          <h2 className="mt-2 text-3xl font-semibold text-ink-900">Welcome back</h2>
-          <p className="mt-2 text-sm text-ink-500">Simple workspace to continue your Icaros path without distractions.</p>
-
-          <div className="mt-4 flex flex-wrap gap-2">
-            <span className="rounded-full bg-surface-100 px-3 py-1 text-xs font-medium text-ink-700">
-              Courses {dashboard.summary.total_courses}
-            </span>
-            <span className="rounded-full bg-surface-100 px-3 py-1 text-xs font-medium text-ink-700">
-              In progress {dashboard.summary.in_progress_courses}
-            </span>
-            <span className="rounded-full bg-surface-100 px-3 py-1 text-xs font-medium text-ink-700">
-              Completed {dashboard.summary.completed_courses}
-            </span>
+          <p className="text-xs uppercase tracking-[0.16em] text-ink-500">Student overview</p>
+          <h2 className="mt-2 text-2xl font-semibold text-ink-900">Welcome back</h2>
+          <p className="mt-1 text-sm text-ink-500">Track progress and return quickly to your active icaro.</p>
+          <div className="mt-3">
+            <MetricGrid
+              compact
+              items={[
+                { label: "Courses", value: dashboard.summary.total_courses },
+                { label: "In progress", value: dashboard.summary.in_progress_courses },
+                { label: "Completed", value: dashboard.summary.completed_courses }
+              ]}
+            />
           </div>
         </Card>
 
@@ -126,7 +129,7 @@ export default async function DashboardPage() {
             <PrimaryCTA label={ctaLabel} href={ctaHref} disabled={!ctaHref} />
           </div>
           {activeCourse && (
-            <div className="mt-4 rounded-xl border border-surface-200 bg-surface-50 p-3">
+            <div className="mt-3 rounded-xl border border-surface-200 bg-surface-50 p-3">
               <p className="text-xs uppercase tracking-[0.12em] text-ink-500">Current icaro</p>
               <p className="mt-1 text-sm font-semibold text-ink-900">{activeCourse.title}</p>
               <div className="mt-2 flex items-center justify-between">
@@ -135,30 +138,47 @@ export default async function DashboardPage() {
               </div>
             </div>
           )}
-          {ctaNote && <p className="mt-3 text-xs text-ink-500">{ctaNote}</p>}
+          {ctaNote && <p className="mt-2 text-xs text-ink-500">{ctaNote}</p>}
         </Card>
       </section>
 
       <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="space-y-4">
+        <Card>
           <div className="flex items-center justify-between">
-            <h3 className="text-xl font-semibold text-ink-900">My courses</h3>
-            <Link href="/courses" className="text-sm font-medium text-ink-700 underline-offset-2 hover:underline">
+            <h3 className="text-lg font-semibold text-ink-900">My courses</h3>
+            <Link href="/courses" className="text-xs font-medium text-ink-700 underline-offset-2 hover:underline">
               View all
             </Link>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <ul className="mt-3 space-y-2">
             {!hasCourses && (
-              <Card>
-                <p className="text-sm text-ink-500">No courses available yet.</p>
-              </Card>
+              <li className="rounded-xl border border-surface-200 bg-surface-50 px-3 py-2 text-sm text-ink-500">
+                No courses available yet.
+              </li>
             )}
-            {topCourses.map((course) => (
-              <CourseCard key={course.enrollment_id} course={course} />
+            {visibleCourses.map((course) => (
+              <li key={course.enrollment_id} className="rounded-xl border border-surface-200 bg-surface-50 px-3 py-2">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-ink-900">{course.title}</p>
+                    <p className="mt-0.5 text-xs text-ink-500">{course.progress_percent}% completed</p>
+                  </div>
+                  <StatusBadge status={course.state} />
+                </div>
+                <div className="mt-2 flex items-center justify-between">
+                  <span className="text-xs text-ink-500">{formatActivityDate(course.last_activity_at)}</span>
+                  <Link
+                    href={courseHref(course)}
+                    className="text-xs font-medium text-brand-700 underline-offset-2 hover:underline"
+                  >
+                    {course.primary_action.label}
+                  </Link>
+                </div>
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </Card>
 
         <Card>
           <div className="flex items-center justify-between">
@@ -176,7 +196,7 @@ export default async function DashboardPage() {
             )}
             {recentCourses.map((course) => (
               <li key={course.enrollment_id} className="rounded-xl border border-surface-200 bg-surface-50 px-3 py-2">
-                <p className="text-sm font-medium text-ink-900">{course.title}</p>
+                <p className="truncate text-sm font-medium text-ink-900">{course.title}</p>
                 <div className="mt-1 flex items-center justify-between">
                   <span className="text-xs text-ink-500">{formatActivityDate(course.last_activity_at)}</span>
                   <span className="text-xs text-ink-500">{course.progress_percent}%</span>

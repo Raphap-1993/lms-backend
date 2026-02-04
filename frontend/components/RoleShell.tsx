@@ -44,7 +44,7 @@ export async function RoleShell({
   const avatarInitial = displayName.charAt(0).toUpperCase();
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-7xl px-4 pb-4 sm:px-6 lg:px-8">
       <div className="sticky top-0 z-40 -mx-4 border-b border-surface-200 bg-white/95 backdrop-blur sm:-mx-6 lg:-mx-8">
         <header className="mx-auto flex w-full max-w-7xl items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <div className="hidden min-w-[160px] xl:block">
@@ -122,14 +122,14 @@ export async function RoleShell({
         </aside>
 
         <div>
-          <header className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur sm:p-5">
+          <header className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur">
             <p className="text-xs uppercase tracking-[0.16em] text-ink-500">{subtitle}</p>
-            <h1 className="mt-2 text-3xl font-semibold text-ink-900">{title}</h1>
-            <p className="mt-2 text-sm text-ink-500">
+            <h1 className="mt-1.5 text-2xl font-semibold text-ink-900">{title}</h1>
+            <p className="mt-1 text-sm text-ink-500">
               Aya Healing Retreats LMS - practical, minimal and focused on learning progress.
             </p>
           </header>
-          <main className="mt-5">{children}</main>
+          <main className="mt-4">{children}</main>
         </div>
       </div>
     </div>
