@@ -1,14 +1,12 @@
 import { Card } from "@/components/Card";
 import { Skeleton } from "@/components/Skeleton";
+import { WorkspaceHeaderSkeleton } from "@/components/WorkspaceLoading";
 
 export default function Loading() {
   return (
     <div className="mx-auto w-full max-w-3xl px-6 py-12">
-      <div className="space-y-8">
-        <header className="space-y-3">
-          <Skeleton className="h-7 w-48" />
-          <Skeleton className="h-4 w-40" />
-        </header>
+      <div className="space-y-6">
+        <WorkspaceHeaderSkeleton titleClassName="w-48" descriptionClassName="w-40" />
 
         <Card>
           <div className="flex flex-col gap-6">

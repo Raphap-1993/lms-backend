@@ -44,6 +44,7 @@ Target: next hours (execution-focused sprint).
 2. **P2.2 - Role surface header harmonization** (in progress).
    - Shared workspace header component being rolled out across student/instructor/admin operational pages.
    - Goal: consistent information hierarchy and action placement across role surfaces.
+   - Shared loading skeleton patterns now applied to role operational pages for consistent perceived performance.
 3. **Aya visual theme baseline** (in progress).
    - Brand tokens, typography, and gradient environment for the LMS shell.
 4. **Dashboard IA refresh for LMS** (in progress).

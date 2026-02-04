@@ -1,13 +1,11 @@
 import { Card } from "@/components/Card";
 import { Skeleton } from "@/components/Skeleton";
+import { WorkspaceHeaderSkeleton } from "@/components/WorkspaceLoading";
 
 export default function Loading() {
   return (
-    <div className="space-y-8">
-      <header className="space-y-2">
-        <Skeleton className="h-7 w-48" />
-        <Skeleton className="h-4 w-32" />
-      </header>
+    <div className="space-y-6">
+      <WorkspaceHeaderSkeleton titleClassName="w-48" descriptionClassName="w-40" />
 
       <Card>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -17,7 +15,7 @@ export default function Loading() {
         </div>
       </Card>
 
-      <div className="space-y-4">
+      <div className="space-y-3">
         {Array.from({ length: 2 }).map((_, index) => (
           <Card key={index}>
             <div className="flex items-start justify-between gap-4">
