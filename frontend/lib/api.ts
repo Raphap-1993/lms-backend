@@ -16,6 +16,10 @@ import type {
   StudentEntryRead,
   UserRead,
   InstructorDashboardRead,
+  InternalAdminUserRead,
+  InternalAdminUserCreateRequest,
+  InternalAdminUserUpdateRequest,
+  InternalAdminUsersRead,
   UserUpdateRequest
 } from "@/lib/types";
 
@@ -184,6 +188,36 @@ export function getInstructorDashboard(instructorId: string): Promise<Instructor
 
 export function listUsers(): Promise<UserRead[]> {
   return backendFetch<UserRead[]>("/users");
+}
+
+export function listInternalAdminUsers(accessToken?: string | null): Promise<InternalAdminUsersRead> {
+  return backendFetch<InternalAdminUsersRead>("/internal/admin/users", {
+    accessToken
+  });
+}
+
+export function createInternalAdminUser(
+  payload: InternalAdminUserCreateRequest,
+  accessToken?: string | null
+): Promise<InternalAdminUserRead> {
+  return backendFetch<InternalAdminUserRead>("/internal/admin/users", {
+    method: "POST",
+    body: payload,
+    accessToken
+  });
+}
+
+export function updateInternalAdminUser(
+  userId: string,
+  payload: InternalAdminUserUpdateRequest,
+  accessToken?: string | null
+): Promise<InternalAdminUserRead> {
+  const encodedUserId = encodeURIComponent(userId);
+  return backendFetch<InternalAdminUserRead>(`/internal/admin/users/${encodedUserId}`, {
+    method: "PATCH",
+    body: payload,
+    accessToken
+  });
 }
 
 export function getUserById(userId: string, accessToken?: string | null): Promise<UserRead> {
