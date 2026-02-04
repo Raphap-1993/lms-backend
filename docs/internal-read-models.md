@@ -60,6 +60,46 @@ Role:
 Contract:
 - `AdminCoursesRead` / `AdminCourseRead` (`contract_version = "internal-v1"` for list response)
 
+## Internal Admin Sections (CRUD)
+
+Endpoints:
+- `GET /internal/admin/sections`
+- `POST /internal/admin/sections`
+- `PATCH /internal/admin/sections/{section_id}`
+
+List query params:
+- `page` (default `1`)
+- `page_size` (default `20`, max `100`)
+- `q` (optional title filter)
+- `course_id` (optional)
+
+Role:
+- `admin`
+
+Contract:
+- `AdminSectionsRead` / `AdminSectionRead` (`contract_version = "internal-v1"` for list response)
+
+## Internal Admin Lessons (CRUD)
+
+Endpoints:
+- `GET /internal/admin/lessons`
+- `POST /internal/admin/lessons`
+- `PATCH /internal/admin/lessons/{lesson_id}`
+
+List query params:
+- `page` (default `1`)
+- `page_size` (default `20`, max `100`)
+- `q` (optional title filter)
+- `section_id` (optional)
+- `course_id` (optional)
+- `lesson_type` (`video` | `text` | `quiz`, optional)
+
+Role:
+- `admin`
+
+Contract:
+- `AdminLessonsRead` / `AdminLessonRead` (`contract_version = "internal-v1"` for list response)
+
 ## Internal Instructor Dashboard
 
 Endpoint:
