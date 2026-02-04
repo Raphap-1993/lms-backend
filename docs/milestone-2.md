@@ -45,6 +45,7 @@ Target: next hours (execution-focused sprint).
    - Shared workspace header component being rolled out across student/instructor/admin operational pages.
    - Goal: consistent information hierarchy and action placement across role surfaces.
    - Shared loading skeleton patterns now applied to role operational pages for consistent perceived performance.
+   - Admin CRUD managers now share a common toolbar/meta/pagination pattern for users, courses, sections, lessons, and quizzes.
 3. **Aya visual theme baseline** (in progress).
    - Brand tokens, typography, and gradient environment for the LMS shell.
 4. **Dashboard IA refresh for LMS** (in progress).

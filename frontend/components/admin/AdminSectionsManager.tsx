@@ -2,6 +2,13 @@
 
 import { FormEvent, useState } from "react";
 
+import {
+  AdminCrudHeaderCard,
+  AdminCrudListTopBar,
+  AdminCrudMeta,
+  AdminCrudPager,
+  AdminRowsPerPage
+} from "@/components/admin/AdminCrudLayout";
 import type {
   InternalAdminSectionCreateRequest,
   InternalAdminSectionRead,
@@ -179,25 +186,17 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="text-lg font-semibold text-ink-900">Sections inbox</h3>
-            <p className="text-sm text-ink-500">Manage course modules with paginated controls and explicit ordering.</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setIsCreateOpen((prev) => !prev);
-              setCreateError(null);
-              setCreateSuccess(null);
-            }}
-            className="inline-flex items-center rounded-xl bg-aya-gradient px-4 py-2 text-sm font-semibold text-white shadow-float"
-          >
-            {isCreateOpen ? "Close create panel" : "Create new section"}
-          </button>
-        </div>
-      </section>
+      <AdminCrudHeaderCard
+        title="Sections inbox"
+        description="Manage course modules with paginated controls and explicit ordering."
+        isCreateOpen={isCreateOpen}
+        createLabel="Create new section"
+        onToggleCreate={() => {
+          setIsCreateOpen((prev) => !prev);
+          setCreateError(null);
+          setCreateSuccess(null);
+        }}
+      />
 
       {isCreateOpen && (
         <section className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur">
@@ -253,66 +252,52 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
       )}
 
       <section className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur">
-        <div className="flex flex-col gap-3">
-          <form className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_300px_auto]" onSubmit={handleSearchSubmit}>
-            <input
-              type="search"
-              value={queryInput}
-              onChange={(event) => setQueryInput(event.target.value)}
-              placeholder="Search by section title"
-              className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-            />
-            <input
-              type="text"
-              value={courseIdInput}
-              onChange={(event) => setCourseIdInput(event.target.value)}
-              placeholder="Filter by course ID"
-              className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-            />
-            <div className="flex items-center gap-2">
-              <button
-                type="submit"
-                disabled={isListPending}
-                className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-70"
-              >
-                Search
-              </button>
-              <button
-                type="button"
-                onClick={handleClearSearch}
-                disabled={isListPending}
-                className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-70"
-              >
-                Clear
-              </button>
-            </div>
-          </form>
+        <AdminCrudListTopBar
+          filters={
+            <form className="grid w-full gap-2 lg:max-w-3xl lg:grid-cols-[minmax(0,1fr)_300px_auto]" onSubmit={handleSearchSubmit}>
+              <input
+                type="search"
+                value={queryInput}
+                onChange={(event) => setQueryInput(event.target.value)}
+                placeholder="Search by section title"
+                className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+              />
+              <input
+                type="text"
+                value={courseIdInput}
+                onChange={(event) => setCourseIdInput(event.target.value)}
+                placeholder="Filter by course ID"
+                className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+              />
+              <div className="flex items-center gap-2">
+                <button
+                  type="submit"
+                  disabled={isListPending}
+                  className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  Search
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClearSearch}
+                  disabled={isListPending}
+                  className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  Clear
+                </button>
+              </div>
+            </form>
+          }
+          rowsPerPage={<AdminRowsPerPage value={pageSize} options={PAGE_SIZE_OPTIONS} onChange={(value) => void handlePageSizeChange(value)} />}
+        />
 
-          <div className="flex items-center gap-2 text-sm text-ink-500">
-            <span>Rows per page</span>
-            <select
-              value={pageSize}
-              onChange={(event) => void handlePageSizeChange(Number(event.target.value))}
-              className="rounded-xl border border-surface-200 bg-white px-2 py-1.5 text-sm text-ink-900 outline-none"
-            >
-              {PAGE_SIZE_OPTIONS.map((size) => (
-                <option key={size} value={size}>
-                  {size}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-500">
-          <p>
-            {totalItems} sections total{appliedQuery ? ` - filtered by "${appliedQuery}"` : ""}
-            {appliedCourseId ? ` - course ${appliedCourseId}` : ""}
-          </p>
-          <p>
-            Page {page} of {totalPages}
-          </p>
-        </div>
+        <AdminCrudMeta
+          summary={`${totalItems} sections total${appliedQuery ? ` - filtered by "${appliedQuery}"` : ""}${
+            appliedCourseId ? ` - course ${appliedCourseId}` : ""
+          }`}
+          page={page}
+          totalPages={totalPages}
+        />
 
         {listError && <p className="mt-2 text-sm text-rose-700">{listError}</p>}
 
@@ -328,24 +313,13 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
           ))}
         </div>
 
-        <div className="mt-4 flex items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => void goToPage(page - 1)}
-            disabled={isListPending || page <= 1}
-            className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-70"
-          >
-            Previous
-          </button>
-          <button
-            type="button"
-            onClick={() => void goToPage(page + 1)}
-            disabled={isListPending || page >= totalPages}
-            className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-70"
-          >
-            Next
-          </button>
-        </div>
+        <AdminCrudPager
+          page={page}
+          totalPages={totalPages}
+          isPending={isListPending}
+          onPrevious={() => void goToPage(page - 1)}
+          onNext={() => void goToPage(page + 1)}
+        />
       </section>
     </div>
   );
@@ -496,4 +470,3 @@ function buildSectionsUrl(page: number, pageSize: number, query: string | null, 
 
   return `/api/admin/sections?${searchParams.toString()}`;
 }
-
