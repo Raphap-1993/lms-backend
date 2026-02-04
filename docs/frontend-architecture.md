@@ -27,7 +27,6 @@ This document describes the current production frontend structure and auth model
   - `/admin/sections`
   - `/admin/lessons`
   - `/admin/quizzes`
-  - `/admin/ui-kit`
 
 Each role group has its own `layout.tsx` and session guard.
 
@@ -105,8 +104,3 @@ Each role group has its own `layout.tsx` and session guard.
   - create/update/delete lessons
   - create/update/delete quizzes
 - Lists stay paginated and filterable (`page`, `page_size`, `q`, `section_id`) through existing admin API bridges.
-
-## Admin UI Kit
-
-- Route: `/admin/ui-kit`.
-- Purpose: visual reference of reusable admin interaction patterns before requesting implementation.
