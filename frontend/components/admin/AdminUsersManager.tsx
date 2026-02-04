@@ -134,6 +134,15 @@ export function AdminUsersManager({ initialData }: AdminUsersManagerProps) {
     setUsers((prev) => prev.map((user) => (user.id === updatedUser.id ? updatedUser : user)));
   }
 
+  async function handleUserDeleted(_userId: string) {
+    const shouldGoPreviousPage = users.length === 1 && page > 1;
+    await loadUsers({
+      page: shouldGoPreviousPage ? page - 1 : page,
+      pageSize,
+      query: appliedQuery || null
+    });
+  }
+
   async function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     await loadUsers({
@@ -302,7 +311,12 @@ export function AdminUsersManager({ initialData }: AdminUsersManagerProps) {
           )}
 
           {users.map((user) => (
-            <AdminUserRow key={user.id} user={user} onUserUpdated={handleUserUpdated} />
+            <AdminUserRow
+              key={user.id}
+              user={user}
+              onUserUpdated={handleUserUpdated}
+              onUserDeleted={(userId) => void handleUserDeleted(userId)}
+            />
           ))}
         </div>
 
@@ -321,14 +335,16 @@ export function AdminUsersManager({ initialData }: AdminUsersManagerProps) {
 type AdminUserRowProps = {
   user: InternalAdminUserRead;
   onUserUpdated: (user: InternalAdminUserRead) => void;
+  onUserDeleted: (userId: string) => Promise<void> | void;
 };
 
-function AdminUserRow({ user, onUserUpdated }: AdminUserRowProps) {
+function AdminUserRow({ user, onUserUpdated, onUserDeleted }: AdminUserRowProps) {
   const [email, setEmail] = useState(user.email);
   const [role, setRole] = useState<InternalAdminUserRead["role"]>(user.role);
   const [isActive, setIsActive] = useState(user.is_active);
   const [password, setPassword] = useState("");
   const [isPending, setIsPending] = useState(false);
+  const [isDeletePending, setIsDeletePending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -384,6 +400,34 @@ function AdminUserRow({ user, onUserUpdated }: AdminUserRowProps) {
       setError("Unable to update user right now.");
     } finally {
       setIsPending(false);
+    }
+  }
+
+  async function handleDelete() {
+    const confirmed = window.confirm(`Delete user ${user.email}? This action cannot be undone.`);
+    if (!confirmed) {
+      return;
+    }
+
+    setIsDeletePending(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const response = await fetch(`/api/admin/users/${user.id}`, {
+        method: "DELETE"
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { detail?: string } | null;
+        setError(body?.detail ?? "Unable to delete user.");
+        return;
+      }
+
+      await onUserDeleted(user.id);
+    } catch {
+      setError("Unable to delete user right now.");
+    } finally {
+      setIsDeletePending(false);
     }
   }
 
@@ -447,10 +491,18 @@ function AdminUserRow({ user, onUserUpdated }: AdminUserRowProps) {
         <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Actions</span>
         <button
           type="submit"
-          disabled={isPending}
+          disabled={isPending || isDeletePending}
           className="w-full rounded-lg border border-brand-300 bg-brand-100 px-3 py-2 text-sm font-medium text-brand-700 transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-70"
         >
           {isPending ? "Saving..." : "Save"}
+        </button>
+        <button
+          type="button"
+          onClick={() => void handleDelete()}
+          disabled={isPending || isDeletePending}
+          className="w-full rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-70"
+        >
+          {isDeletePending ? "Deleting..." : "Delete"}
         </button>
         {error && <p className="text-xs text-rose-700">{error}</p>}
         {success && <p className="text-xs text-brand-700">{success}</p>}

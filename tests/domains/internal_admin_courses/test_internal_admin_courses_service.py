@@ -31,6 +31,7 @@ class FakeScalarResult:
 class FakeSession:
     def __init__(self, scalar_items=None, execute_queue=None, commit_side_effect=None):
         self.added = []
+        self.deleted = []
         self.commit_called = False
         self.rollback_called = False
         self.refresh_called = False
@@ -40,6 +41,9 @@ class FakeSession:
 
     def add(self, obj):
         self.added.append(obj)
+
+    def delete(self, obj):
+        self.deleted.append(obj)
 
     def commit(self):
         self.commit_called = True
@@ -173,3 +177,37 @@ def test_update_course_returns_none_when_missing() -> None:
     )
 
     assert result is None
+
+
+def test_delete_course_removes_record() -> None:
+    current = _course()
+    db = FakeSession(scalar_items=[current])
+
+    deleted = service.delete_course(db, current.id)
+
+    assert deleted is True
+    assert db.deleted == [current]
+    assert db.commit_called is True
+
+
+def test_delete_course_returns_false_when_missing() -> None:
+    db = FakeSession(scalar_items=[])
+
+    deleted = service.delete_course(db, uuid.uuid4())
+
+    assert deleted is False
+    assert db.deleted == []
+    assert db.commit_called is False
+
+
+def test_delete_course_rolls_back_on_integrity_error() -> None:
+    current = _course()
+    db = FakeSession(
+        scalar_items=[current],
+        commit_side_effect=IntegrityError("delete-failed", None, None),
+    )
+
+    with pytest.raises(service.AdminCoursePersistenceError):
+        service.delete_course(db, current.id)
+
+    assert db.rollback_called is True

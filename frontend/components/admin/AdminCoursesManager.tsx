@@ -125,6 +125,15 @@ export function AdminCoursesManager({ initialData }: AdminCoursesManagerProps) {
     setCourses((prev) => prev.map((course) => (course.id === updatedCourse.id ? updatedCourse : course)));
   }
 
+  async function handleCourseDeleted(_courseId: string) {
+    const shouldGoPreviousPage = courses.length === 1 && page > 1;
+    await loadCourses({
+      page: shouldGoPreviousPage ? page - 1 : page,
+      pageSize,
+      query: appliedQuery || null
+    });
+  }
+
   async function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     await loadCourses({
@@ -274,7 +283,12 @@ export function AdminCoursesManager({ initialData }: AdminCoursesManagerProps) {
           )}
 
           {courses.map((course) => (
-            <AdminCourseRow key={course.id} course={course} onCourseUpdated={handleCourseUpdated} />
+            <AdminCourseRow
+              key={course.id}
+              course={course}
+              onCourseUpdated={handleCourseUpdated}
+              onCourseDeleted={(courseId) => void handleCourseDeleted(courseId)}
+            />
           ))}
         </div>
 
@@ -293,13 +307,15 @@ export function AdminCoursesManager({ initialData }: AdminCoursesManagerProps) {
 type AdminCourseRowProps = {
   course: InternalAdminCourseRead;
   onCourseUpdated: (course: InternalAdminCourseRead) => void;
+  onCourseDeleted: (courseId: string) => Promise<void> | void;
 };
 
-function AdminCourseRow({ course, onCourseUpdated }: AdminCourseRowProps) {
+function AdminCourseRow({ course, onCourseUpdated, onCourseDeleted }: AdminCourseRowProps) {
   const [title, setTitle] = useState(course.title);
   const [description, setDescription] = useState(course.description ?? "");
   const [isPublished, setIsPublished] = useState(course.is_published);
   const [isPending, setIsPending] = useState(false);
+  const [isDeletePending, setIsDeletePending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -362,6 +378,36 @@ function AdminCourseRow({ course, onCourseUpdated }: AdminCourseRowProps) {
     }
   }
 
+  async function handleDelete() {
+    const confirmed = window.confirm(
+      `Delete course "${course.title}"? Sections, lessons, quizzes, and enrollments will be removed.`
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    setIsDeletePending(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const response = await fetch(`/api/admin/courses/${course.id}`, {
+        method: "DELETE"
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { detail?: string } | null;
+        setError(body?.detail ?? "Unable to delete course.");
+        return;
+      }
+
+      await onCourseDeleted(course.id);
+    } catch {
+      setError("Unable to delete course right now.");
+    } finally {
+      setIsDeletePending(false);
+    }
+  }
+
   return (
     <form
       className="grid gap-3 rounded-xl border border-surface-200 bg-surface-50 p-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1.4fr)_160px_120px]"
@@ -405,10 +451,18 @@ function AdminCourseRow({ course, onCourseUpdated }: AdminCourseRowProps) {
         <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Actions</span>
         <button
           type="submit"
-          disabled={isPending}
+          disabled={isPending || isDeletePending}
           className="w-full rounded-lg border border-brand-300 bg-brand-100 px-3 py-2 text-sm font-medium text-brand-700 transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-70"
         >
           {isPending ? "Saving..." : "Save"}
+        </button>
+        <button
+          type="button"
+          onClick={() => void handleDelete()}
+          disabled={isPending || isDeletePending}
+          className="w-full rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-70"
+        >
+          {isDeletePending ? "Deleting..." : "Delete"}
         </button>
         {error && <p className="text-xs text-rose-700">{error}</p>}
         {success && <p className="text-xs text-brand-700">{success}</p>}

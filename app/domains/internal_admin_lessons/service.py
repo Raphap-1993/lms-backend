@@ -155,6 +155,21 @@ def update_lesson(db: Session, lesson_id: uuid.UUID, lesson_in: AdminLessonUpdat
     return lesson
 
 
+def delete_lesson(db: Session, lesson_id: uuid.UUID) -> bool:
+    """Delete a lesson by ID for admin management."""
+    lesson = get_lesson(db, lesson_id)
+    if lesson is None:
+        return False
+
+    db.delete(lesson)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        _map_integrity_error(exc)
+    return True
+
+
 def normalize_title(value: str) -> str:
     """Normalize lesson titles before persistence."""
     return value.strip()
@@ -214,4 +229,3 @@ def _constraint_name_from_integrity_error(exc: IntegrityError) -> str | None:
     if "fk_lessons_section_id_sections" in message:
         return "fk_lessons_section_id_sections"
     return None
-

@@ -18,6 +18,10 @@ class AdminUserAlreadyExistsError(Exception):
     """Raised when an admin create/update conflicts with existing unique values."""
 
 
+class AdminUserPersistenceError(Exception):
+    """Raised when an admin delete operation fails at DB level."""
+
+
 def get_user(db: Session, user_id: uuid.UUID) -> User | None:
     """Fetch a user by ID for admin management."""
     stmt = select(User).where(User.id == user_id)
@@ -108,3 +112,18 @@ def update_user(db: Session, user_id: uuid.UUID, user_in: AdminUserUpdate) -> Us
         raise AdminUserAlreadyExistsError from exc
     db.refresh(user)
     return user
+
+
+def delete_user(db: Session, user_id: uuid.UUID) -> bool:
+    """Delete a user by ID for admin management."""
+    user = get_user(db, user_id)
+    if user is None:
+        return False
+
+    db.delete(user)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise AdminUserPersistenceError from exc
+    return True

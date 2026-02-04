@@ -76,6 +76,14 @@ Target: next hours (execution-focused sprint).
    - Internal endpoint set: `GET/POST/PATCH /internal/admin/quizzes` with DB-level pagination/filtering.
    - Frontend admin quizzes surface delivered as dedicated inbox/create panel with role-guarded Next bridges.
    - No public v1 contract changes.
+5. **P3.5 - Delete operations across admin CRUD** (completed).
+   - Internal endpoint set expanded with delete:
+     - `DELETE /internal/admin/users/{user_id}`
+     - `DELETE /internal/admin/courses/{course_id}`
+     - `DELETE /internal/admin/sections/{section_id}`
+     - `DELETE /internal/admin/lessons/{lesson_id}`
+     - `DELETE /internal/admin/quizzes/{quiz_id}`
+   - Frontend admin inbox rows now include guarded delete actions with confirmation + paginated reload.
 
 ### P4 (security hardening - role scope)
 
@@ -170,5 +178,6 @@ export P0_ADMIN_PASSWORD='Secret123!'
 - P3.2 admin courses CRUD completed on 2026-02-04.
 - P3.3 academic content CRUD completed on 2026-02-04.
 - P3.4 quizzes CRUD split completed on 2026-02-04.
+- P3.5 admin delete operations completed on 2026-02-04.
 - P4 role security hardening (content and instructor scope) completed on 2026-02-04.
 - Milestone 2 completed on 2026-02-04.

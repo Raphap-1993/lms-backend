@@ -91,5 +91,5 @@ Each role group has its own `layout.tsx` and session guard.
 - Admin users, courses, sections, lessons, and quizzes use the same UX pattern:
   - inbox table with server-backed pagination/filtering
   - separate create panel toggled from the header action
-  - row-level updates with controlled error/success feedback
+  - row-level update/delete actions with controlled confirmation and feedback
 - All admin operations stay behind role guards (`admin`) and Next route handlers.

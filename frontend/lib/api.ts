@@ -91,6 +91,15 @@ async function backendFetch<T>(path: string, options: BackendFetchOptions = {}):
     throw new BackendApiError(response.status, await buildErrorMessage(response));
   }
 
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  const contentType = response.headers.get("Content-Type")?.toLowerCase() ?? "";
+  if (!contentType.includes("application/json")) {
+    return undefined as T;
+  }
+
   return response.json() as Promise<T>;
 }
 
@@ -259,6 +268,14 @@ export function updateInternalAdminUser(
   });
 }
 
+export function deleteInternalAdminUser(userId: string, accessToken?: string | null): Promise<void> {
+  const encodedUserId = encodeURIComponent(userId);
+  return backendFetch<void>(`/internal/admin/users/${encodedUserId}`, {
+    method: "DELETE",
+    accessToken
+  });
+}
+
 export function listInternalAdminCourses(options?: {
   page?: number;
   pageSize?: number;
@@ -307,6 +324,14 @@ export function updateInternalAdminCourse(
   return backendFetch<InternalAdminCourseRead>(`/internal/admin/courses/${encodedCourseId}`, {
     method: "PATCH",
     body: payload,
+    accessToken
+  });
+}
+
+export function deleteInternalAdminCourse(courseId: string, accessToken?: string | null): Promise<void> {
+  const encodedCourseId = encodeURIComponent(courseId);
+  return backendFetch<void>(`/internal/admin/courses/${encodedCourseId}`, {
+    method: "DELETE",
     accessToken
   });
 }
@@ -364,6 +389,14 @@ export function updateInternalAdminSection(
   return backendFetch<InternalAdminSectionRead>(`/internal/admin/sections/${encodedSectionId}`, {
     method: "PATCH",
     body: payload,
+    accessToken
+  });
+}
+
+export function deleteInternalAdminSection(sectionId: string, accessToken?: string | null): Promise<void> {
+  const encodedSectionId = encodeURIComponent(sectionId);
+  return backendFetch<void>(`/internal/admin/sections/${encodedSectionId}`, {
+    method: "DELETE",
     accessToken
   });
 }
@@ -435,6 +468,14 @@ export function updateInternalAdminLesson(
   });
 }
 
+export function deleteInternalAdminLesson(lessonId: string, accessToken?: string | null): Promise<void> {
+  const encodedLessonId = encodeURIComponent(lessonId);
+  return backendFetch<void>(`/internal/admin/lessons/${encodedLessonId}`, {
+    method: "DELETE",
+    accessToken
+  });
+}
+
 export function listInternalAdminQuizzes(options?: {
   page?: number;
   pageSize?: number;
@@ -493,6 +534,14 @@ export function updateInternalAdminQuiz(
   return backendFetch<InternalAdminQuizRead>(`/internal/admin/quizzes/${encodedQuizId}`, {
     method: "PATCH",
     body: payload,
+    accessToken
+  });
+}
+
+export function deleteInternalAdminQuiz(quizId: string, accessToken?: string | null): Promise<void> {
+  const encodedQuizId = encodeURIComponent(quizId);
+  return backendFetch<void>(`/internal/admin/quizzes/${encodedQuizId}`, {
+    method: "DELETE",
     accessToken
   });
 }

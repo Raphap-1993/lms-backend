@@ -82,3 +82,10 @@ def update_quiz(db: Session, quiz_id: uuid.UUID, quiz_in: AdminQuizUpdate) -> Le
         is_required=quiz_in.is_required,
     )
     return lesson_service.update_lesson(db, quiz_id, payload)
+
+
+def delete_quiz(db: Session, quiz_id: uuid.UUID) -> bool:
+    """Delete a quiz by ID for admin management."""
+    if get_quiz(db, quiz_id) is None:
+        return False
+    return lesson_service.delete_lesson(db, quiz_id)

@@ -27,9 +27,11 @@ This repo is a monorepo for a production LMS with:
 - Auth v1 available with JWT access/refresh.
 - Internal read models available for instructor/admin surfaces (`internal-v1`), including:
   - admin dashboard
-  - admin users CRUD (paginated)
-  - admin courses CRUD (paginated)
-  - admin quizzes CRUD (paginated)
+  - admin users CRUD (paginated, with delete)
+  - admin courses CRUD (paginated, with delete)
+  - admin sections CRUD (paginated, with delete)
+  - admin lessons CRUD (paginated, with delete)
+  - admin quizzes CRUD (paginated, with delete)
   - instructor dashboard
 - Frontend organized by role route groups:
   - `(public)` login and forgot-password

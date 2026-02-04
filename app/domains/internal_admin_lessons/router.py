@@ -2,7 +2,7 @@
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.auth import Role, require_roles
@@ -119,3 +119,24 @@ def update_lesson(
 
     return AdminLessonRead.model_validate(lesson)
 
+
+@router.delete(
+    "/lessons/{lesson_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete a lesson as admin",
+)
+def delete_lesson(
+    lesson_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    _auth=Depends(require_roles(Role.ADMIN)),
+) -> Response:
+    """Delete a lesson as admin."""
+    try:
+        deleted = service.delete_lesson(db, lesson_id)
+    except service.AdminLessonPersistenceError:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Lesson could not be deleted")
+
+    if not deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lesson not found")
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

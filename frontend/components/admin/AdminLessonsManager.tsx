@@ -189,6 +189,18 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
     setLessons((prev) => prev.map((lesson) => (lesson.id === updatedLesson.id ? updatedLesson : lesson)));
   }
 
+  async function handleLessonDeleted(_lessonId: string) {
+    const shouldGoPreviousPage = lessons.length === 1 && page > 1;
+    await loadLessons({
+      page: shouldGoPreviousPage ? page - 1 : page,
+      pageSize,
+      query: appliedQuery || null,
+      sectionId: appliedSectionId || null,
+      courseId: appliedCourseId || null,
+      lessonType: appliedLessonType || null
+    });
+  }
+
   async function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     await loadLessons({
@@ -424,7 +436,12 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
           )}
 
           {lessons.map((lesson) => (
-            <AdminLessonRow key={lesson.id} lesson={lesson} onLessonUpdated={handleLessonUpdated} />
+            <AdminLessonRow
+              key={lesson.id}
+              lesson={lesson}
+              onLessonUpdated={handleLessonUpdated}
+              onLessonDeleted={(lessonId) => void handleLessonDeleted(lessonId)}
+            />
           ))}
         </div>
 
@@ -443,14 +460,16 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
 type AdminLessonRowProps = {
   lesson: InternalAdminLessonRead;
   onLessonUpdated: (lesson: InternalAdminLessonRead) => void;
+  onLessonDeleted: (lessonId: string) => Promise<void> | void;
 };
 
-function AdminLessonRow({ lesson, onLessonUpdated }: AdminLessonRowProps) {
+function AdminLessonRow({ lesson, onLessonUpdated, onLessonDeleted }: AdminLessonRowProps) {
   const [title, setTitle] = useState(lesson.title);
   const [orderIndex, setOrderIndex] = useState(String(lesson.order_index));
   const [isRequired, setIsRequired] = useState(lesson.is_required);
   const [contentJson, setContentJson] = useState(JSON.stringify(lesson.content, null, 2));
   const [isPending, setIsPending] = useState(false);
+  const [isDeletePending, setIsDeletePending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -526,6 +545,34 @@ function AdminLessonRow({ lesson, onLessonUpdated }: AdminLessonRowProps) {
     }
   }
 
+  async function handleDelete() {
+    const confirmed = window.confirm(`Delete lesson "${lesson.title}"? This action cannot be undone.`);
+    if (!confirmed) {
+      return;
+    }
+
+    setIsDeletePending(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const response = await fetch(`/api/admin/lessons/${lesson.id}`, {
+        method: "DELETE"
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { detail?: string } | null;
+        setError(body?.detail ?? "Unable to delete lesson.");
+        return;
+      }
+
+      await onLessonDeleted(lesson.id);
+    } catch {
+      setError("Unable to delete lesson right now.");
+    } finally {
+      setIsDeletePending(false);
+    }
+  }
+
   return (
     <form
       className="grid gap-3 rounded-xl border border-surface-200 bg-surface-50 p-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_130px_150px_170px]"
@@ -580,10 +627,18 @@ function AdminLessonRow({ lesson, onLessonUpdated }: AdminLessonRowProps) {
         <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Actions</span>
         <button
           type="submit"
-          disabled={isPending}
+          disabled={isPending || isDeletePending}
           className="w-full rounded-lg border border-brand-300 bg-brand-100 px-3 py-2 text-sm font-medium text-brand-700 transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-70"
         >
           {isPending ? "Saving..." : "Save"}
+        </button>
+        <button
+          type="button"
+          onClick={() => void handleDelete()}
+          disabled={isPending || isDeletePending}
+          className="w-full rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-70"
+        >
+          {isDeletePending ? "Deleting..." : "Delete"}
         </button>
       </div>
 

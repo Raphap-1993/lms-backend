@@ -2,7 +2,7 @@
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.auth import Role, require_roles
@@ -113,3 +113,24 @@ def update_section(
 
     return AdminSectionRead.model_validate(section)
 
+
+@router.delete(
+    "/sections/{section_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete a section as admin",
+)
+def delete_section(
+    section_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    _auth=Depends(require_roles(Role.ADMIN)),
+) -> Response:
+    """Delete a section and related lessons as admin."""
+    try:
+        deleted = service.delete_section(db, section_id)
+    except service.AdminSectionPersistenceError:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Section could not be deleted")
+
+    if not deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Section not found")
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

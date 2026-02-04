@@ -30,6 +30,7 @@ Endpoints:
 - `GET /internal/admin/users`
 - `POST /internal/admin/users`
 - `PATCH /internal/admin/users/{user_id}`
+- `DELETE /internal/admin/users/{user_id}`
 
 List query params:
 - `page` (default `1`)
@@ -48,6 +49,7 @@ Endpoints:
 - `GET /internal/admin/courses`
 - `POST /internal/admin/courses`
 - `PATCH /internal/admin/courses/{course_id}`
+- `DELETE /internal/admin/courses/{course_id}`
 
 List query params:
 - `page` (default `1`)
@@ -66,6 +68,7 @@ Endpoints:
 - `GET /internal/admin/sections`
 - `POST /internal/admin/sections`
 - `PATCH /internal/admin/sections/{section_id}`
+- `DELETE /internal/admin/sections/{section_id}`
 
 List query params:
 - `page` (default `1`)
@@ -85,6 +88,7 @@ Endpoints:
 - `GET /internal/admin/lessons`
 - `POST /internal/admin/lessons`
 - `PATCH /internal/admin/lessons/{lesson_id}`
+- `DELETE /internal/admin/lessons/{lesson_id}`
 
 List query params:
 - `page` (default `1`)
@@ -106,6 +110,7 @@ Endpoints:
 - `GET /internal/admin/quizzes`
 - `POST /internal/admin/quizzes`
 - `PATCH /internal/admin/quizzes/{quiz_id}`
+- `DELETE /internal/admin/quizzes/{quiz_id}`
 
 List query params:
 - `page` (default `1`)

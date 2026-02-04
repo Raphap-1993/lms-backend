@@ -156,3 +156,37 @@ def test_update_quiz_delegates_to_lesson_service(monkeypatch) -> None:
     assert payload.title == "Updated quiz"
     assert payload.order_index == 3
     assert payload.is_required is False
+
+
+def test_delete_quiz_returns_false_when_missing_or_not_quiz(monkeypatch) -> None:
+    delete_called = False
+
+    def fake_delete_lesson(db, quiz_id):
+        nonlocal delete_called
+        delete_called = True
+        return False
+
+    monkeypatch.setattr(service, "get_quiz", lambda db, quiz_id: None)
+    monkeypatch.setattr(service.lesson_service, "delete_lesson", fake_delete_lesson)
+
+    result = service.delete_quiz(FakeSession(), uuid.uuid4())
+
+    assert result is False
+    assert delete_called is False
+
+
+def test_delete_quiz_delegates_to_lesson_service(monkeypatch) -> None:
+    quiz = _quiz_lesson()
+    captured = {}
+
+    def fake_delete_lesson(db, quiz_id):
+        captured["quiz_id"] = quiz_id
+        return True
+
+    monkeypatch.setattr(service, "get_quiz", lambda db, quiz_id: quiz)
+    monkeypatch.setattr(service.lesson_service, "delete_lesson", fake_delete_lesson)
+
+    result = service.delete_quiz(FakeSession(), quiz.id)
+
+    assert result is True
+    assert captured["quiz_id"] == quiz.id
