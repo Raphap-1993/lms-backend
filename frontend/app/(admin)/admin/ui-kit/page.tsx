@@ -1,6 +1,5 @@
 import { Card } from "@/components/Card";
 import {
-  AdminActionIconButton,
   IconChevron,
   IconPencil,
   IconTrash
@@ -30,15 +29,15 @@ export default function AdminUiKitPage() {
               <p className="text-xs text-ink-500">student · active · 8f2c51a0</p>
             </div>
             <div className="flex items-center gap-2">
-              <AdminActionIconButton title="Edit row" onClick={() => undefined}>
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-ink-700">
                 <IconPencil />
-              </AdminActionIconButton>
-              <AdminActionIconButton title="Collapse row" onClick={() => undefined}>
+              </span>
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-ink-700">
                 <IconChevron expanded />
-              </AdminActionIconButton>
-              <AdminActionIconButton title="Delete row" tone="danger" onClick={() => undefined}>
+              </span>
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700">
                 <IconTrash />
-              </AdminActionIconButton>
+              </span>
             </div>
           </div>
         </div>
