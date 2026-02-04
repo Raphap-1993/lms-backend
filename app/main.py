@@ -18,6 +18,8 @@ from app.domains.instructor_dashboard.router import router as instructor_dashboa
 from app.domains.instructor_videos.router import router as instructor_videos_router
 from app.domains.internal_admin_dashboard.router import router as internal_admin_dashboard_router
 from app.domains.internal_admin_courses.router import router as internal_admin_courses_router
+from app.domains.internal_admin_lessons.router import router as internal_admin_lessons_router
+from app.domains.internal_admin_sections.router import router as internal_admin_sections_router
 from app.domains.internal_admin_users.router import router as internal_admin_users_router
 from app.domains.internal_instructor_dashboard.router import router as internal_instructor_dashboard_router
 from app.domains.learning_events.router import router as learning_events_router
@@ -56,6 +58,8 @@ app.include_router(instructor_dashboard_router)
 app.include_router(instructor_videos_router)
 app.include_router(internal_admin_dashboard_router)
 app.include_router(internal_admin_courses_router)
+app.include_router(internal_admin_sections_router)
+app.include_router(internal_admin_lessons_router)
 app.include_router(internal_admin_users_router)
 app.include_router(internal_instructor_dashboard_router)
 app.include_router(learning_events_router)
