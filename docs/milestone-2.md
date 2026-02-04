@@ -41,12 +41,13 @@ Target: next hours (execution-focused sprint).
 1. **P2.1 - Compact dashboard IA by role** (completed).
    - Student, instructor, and admin dashboards reduced vertical scroll through summary grids and compact course snapshots.
    - Reusable `MetricGrid` component introduced for cross-role KPI consistency.
-2. **P2.2 - Role surface header harmonization** (in progress).
+2. **P2.2 - Role surface header harmonization** (completed).
    - Shared workspace header component being rolled out across student/instructor/admin operational pages.
    - Goal: consistent information hierarchy and action placement across role surfaces.
    - Shared loading skeleton patterns now applied to role operational pages for consistent perceived performance.
    - Admin CRUD managers now share a common toolbar/meta/pagination pattern for users, courses, sections, lessons, and quizzes.
    - Role shell now exposes a single contextual topbar CTA per role and removes duplicated sidebar quick actions/logout controls.
+   - CRUD row forms and filters now respond better on mobile/tablet breakpoints to reduce vertical friction.
 3. **Aya visual theme baseline** (in progress).
    - Brand tokens, typography, and gradient environment for the LMS shell.
 4. **Dashboard IA refresh for LMS** (in progress).
@@ -160,6 +161,7 @@ export P0_ADMIN_PASSWORD='Secret123!'
 - Milestone 2 P2 started on 2026-02-03 (Aya design system rollout in progress).
 - P2.1 compact dashboards by role completed on 2026-02-04.
 - P2.2 role-surface header harmonization started on 2026-02-04.
+- P2.2 role-surface responsive harmonization completed on 2026-02-04.
 - P2 role topbar + profile self-service completed on 2026-02-04.
 - P3.1 admin users CRUD completed on 2026-02-04.
 - P3.2 admin courses CRUD completed on 2026-02-04.

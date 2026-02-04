@@ -364,10 +364,10 @@ function AdminCourseRow({ course, onCourseUpdated }: AdminCourseRowProps) {
 
   return (
     <form
-      className="grid gap-3 rounded-xl border border-surface-200 bg-surface-50 p-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1.4fr)_160px_120px]"
+      className="grid gap-3 rounded-xl border border-surface-200 bg-surface-50 p-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1.4fr)_160px_120px]"
       onSubmit={handleSave}
     >
-      <label className="space-y-1">
+      <label className="space-y-1 md:col-span-2 xl:col-span-1">
         <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Title</span>
         <input
           type="text"
@@ -379,7 +379,7 @@ function AdminCourseRow({ course, onCourseUpdated }: AdminCourseRowProps) {
         <p className="truncate text-xs text-ink-500">ID: {course.id}</p>
       </label>
 
-      <label className="space-y-1">
+      <label className="space-y-1 md:col-span-2 xl:col-span-1">
         <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Description</span>
         <textarea
           value={description}

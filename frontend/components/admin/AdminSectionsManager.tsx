@@ -254,7 +254,10 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
       <section className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur">
         <AdminCrudListTopBar
           filters={
-            <form className="grid w-full gap-2 lg:max-w-3xl lg:grid-cols-[minmax(0,1fr)_300px_auto]" onSubmit={handleSearchSubmit}>
+            <form
+              className="grid w-full gap-2 md:grid-cols-2 lg:max-w-3xl lg:grid-cols-[minmax(0,1fr)_300px_auto]"
+              onSubmit={handleSearchSubmit}
+            >
               <input
                 type="search"
                 value={queryInput}
@@ -397,10 +400,10 @@ function AdminSectionRow({ section, onSectionUpdated }: AdminSectionRowProps) {
 
   return (
     <form
-      className="grid gap-3 rounded-xl border border-surface-200 bg-surface-50 p-3 lg:grid-cols-[minmax(0,1.3fr)_180px_170px]"
+      className="grid gap-3 rounded-xl border border-surface-200 bg-surface-50 p-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.3fr)_180px_170px]"
       onSubmit={handleSave}
     >
-      <label className="space-y-1">
+      <label className="space-y-1 md:col-span-2 xl:col-span-1">
         <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Title</span>
         <input
           type="text"
@@ -425,7 +428,7 @@ function AdminSectionRow({ section, onSectionUpdated }: AdminSectionRowProps) {
         />
       </label>
 
-      <div className="space-y-1">
+      <div className="space-y-1 md:col-span-2 xl:col-span-1">
         <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Actions</span>
         <button
           type="submit"

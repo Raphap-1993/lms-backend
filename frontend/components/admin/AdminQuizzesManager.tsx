@@ -284,7 +284,7 @@ export function AdminQuizzesManager({ initialData }: AdminQuizzesManagerProps) {
               <textarea
                 value={createState.content_json}
                 onChange={(event) => setCreateState((prev) => ({ ...prev, content_json: event.target.value }))}
-                className="min-h-40 w-full rounded-xl border border-surface-200 bg-white px-3 py-2 font-mono text-xs text-ink-900 outline-none"
+                className="min-h-28 w-full rounded-xl border border-surface-200 bg-white px-3 py-2 font-mono text-xs text-ink-900 outline-none sm:min-h-36"
               />
             </label>
 
@@ -306,7 +306,10 @@ export function AdminQuizzesManager({ initialData }: AdminQuizzesManagerProps) {
       <section className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur">
         <AdminCrudListTopBar
           filters={
-            <form className="grid w-full gap-2 xl:max-w-5xl xl:grid-cols-[minmax(0,1fr)_280px_280px_auto]" onSubmit={handleSearchSubmit}>
+            <form
+              className="grid w-full gap-2 md:grid-cols-2 xl:max-w-5xl xl:grid-cols-[minmax(0,1fr)_280px_280px_auto]"
+              onSubmit={handleSearchSubmit}
+            >
               <input
                 type="search"
                 value={queryInput}
@@ -470,10 +473,10 @@ function AdminQuizRow({ quiz, onQuizUpdated }: AdminQuizRowProps) {
 
   return (
     <form
-      className="grid gap-3 rounded-xl border border-surface-200 bg-surface-50 p-3 lg:grid-cols-[minmax(0,1fr)_130px_150px_170px]"
+      className="grid gap-3 rounded-xl border border-surface-200 bg-surface-50 p-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_130px_150px_170px]"
       onSubmit={handleSave}
     >
-      <label className="space-y-1 lg:col-span-4">
+      <label className="space-y-1 md:col-span-2 xl:col-span-4">
         <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Title</span>
         <input
           type="text"
@@ -529,17 +532,17 @@ function AdminQuizRow({ quiz, onQuizUpdated }: AdminQuizRowProps) {
         </button>
       </div>
 
-      <label className="space-y-1 lg:col-span-4">
+      <label className="space-y-1 md:col-span-2 xl:col-span-4">
         <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Quiz content JSON</span>
         <textarea
           value={contentJson}
           onChange={(event) => setContentJson(event.target.value)}
-          className="min-h-36 w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 font-mono text-xs text-ink-900 outline-none"
+          className="min-h-24 w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 font-mono text-xs text-ink-900 outline-none sm:min-h-32"
         />
       </label>
 
       {(error || success) && (
-        <div className="lg:col-span-4">
+        <div className="md:col-span-2 xl:col-span-4">
           {error && <p className="text-xs text-rose-700">{error}</p>}
           {success && <p className="text-xs text-brand-700">{success}</p>}
         </div>
