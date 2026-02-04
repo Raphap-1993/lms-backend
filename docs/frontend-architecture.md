@@ -23,6 +23,8 @@ This document describes the current production frontend structure and auth model
   - `/admin/dashboard`
   - `/admin/users`
   - `/admin/courses`
+  - `/admin/sections`
+  - `/admin/lessons`
 
 Each role group has its own `layout.tsx` and session guard.
 
@@ -41,6 +43,10 @@ Each role group has its own `layout.tsx` and session guard.
 - `frontend/app/api/admin/users/[userId]/route.ts`
 - `frontend/app/api/admin/courses/route.ts`
 - `frontend/app/api/admin/courses/[courseId]/route.ts`
+- `frontend/app/api/admin/sections/route.ts`
+- `frontend/app/api/admin/sections/[sectionId]/route.ts`
+- `frontend/app/api/admin/lessons/route.ts`
+- `frontend/app/api/admin/lessons/[lessonId]/route.ts`
 - `frontend/middleware.ts`
 - `frontend/lib/auth.ts`
 - `frontend/lib/auth-server.ts`
@@ -49,6 +55,8 @@ Each role group has its own `layout.tsx` and session guard.
 - `frontend/components/PageState.tsx`
 - `frontend/components/admin/AdminUsersManager.tsx`
 - `frontend/components/admin/AdminCoursesManager.tsx`
+- `frontend/components/admin/AdminSectionsManager.tsx`
+- `frontend/components/admin/AdminLessonsManager.tsx`
 
 ## Non-Negotiables
 
@@ -69,6 +77,7 @@ Each role group has its own `layout.tsx` and session guard.
 ## P3 Admin Operations Baseline
 
 - Admin users and courses now use the same UX pattern:
+- Admin users, courses, sections, and lessons use the same UX pattern:
   - inbox table with server-backed pagination/filtering
   - separate create panel toggled from the header action
   - row-level updates with controlled error/success feedback

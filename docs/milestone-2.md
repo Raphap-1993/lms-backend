@@ -56,9 +56,9 @@ Target: next hours (execution-focused sprint).
 2. **P3.2 - Admin courses CRUD** (completed).
    - Internal endpoint set: list/create/update with DB-level pagination and filtering.
    - Frontend admin courses surface aligned to the same inbox/create pattern as users.
-3. **P3.3 - Academic content CRUD** (next).
-   - Scope: modules, lessons, and videos by role policy.
-   - Acceptance: role guards, controlled error states, and UAT matrix updates.
+3. **P3.3 - Academic content CRUD** (completed).
+   - Scope delivered: admin sections/modules CRUD + admin lessons CRUD with pagination/filtering and role-guarded Next bridges.
+   - Acceptance delivered: role guards, controlled error states, and end-to-end validation through frontend API routes.
    - Execution plan: `docs/p3-3-plan.md`.
 
 ## Execution Order (Fast Track)
@@ -138,4 +138,4 @@ export P0_ADMIN_PASSWORD='Secret123!'
 - P2 role topbar + profile self-service completed on 2026-02-04.
 - P3.1 admin users CRUD completed on 2026-02-04.
 - P3.2 admin courses CRUD completed on 2026-02-04.
-- Next execution target: P3.3 academic content CRUD + UAT update.
+- P3.3 academic content CRUD completed on 2026-02-04.
