@@ -33,6 +33,10 @@ import type {
   InternalAdminLessonUpdateRequest,
   InternalAdminLessonsRead,
   InternalAdminLessonType,
+  InternalAdminQuizRead,
+  InternalAdminQuizCreateRequest,
+  InternalAdminQuizUpdateRequest,
+  InternalAdminQuizzesRead,
   UserUpdateRequest
 } from "@/lib/types";
 
@@ -425,6 +429,68 @@ export function updateInternalAdminLesson(
 ): Promise<InternalAdminLessonRead> {
   const encodedLessonId = encodeURIComponent(lessonId);
   return backendFetch<InternalAdminLessonRead>(`/internal/admin/lessons/${encodedLessonId}`, {
+    method: "PATCH",
+    body: payload,
+    accessToken
+  });
+}
+
+export function listInternalAdminQuizzes(options?: {
+  page?: number;
+  pageSize?: number;
+  query?: string | null;
+  sectionId?: string | null;
+  courseId?: string | null;
+  accessToken?: string | null;
+}): Promise<InternalAdminQuizzesRead> {
+  const page = options?.page;
+  const pageSize = options?.pageSize;
+  const query = options?.query?.trim();
+  const sectionId = options?.sectionId?.trim();
+  const courseId = options?.courseId?.trim();
+
+  const searchParams = new URLSearchParams();
+  if (typeof page === "number" && Number.isFinite(page)) {
+    searchParams.set("page", String(page));
+  }
+  if (typeof pageSize === "number" && Number.isFinite(pageSize)) {
+    searchParams.set("page_size", String(pageSize));
+  }
+  if (query) {
+    searchParams.set("q", query);
+  }
+  if (sectionId) {
+    searchParams.set("section_id", sectionId);
+  }
+  if (courseId) {
+    searchParams.set("course_id", courseId);
+  }
+
+  const queryString = searchParams.toString();
+  const path = queryString ? `/internal/admin/quizzes?${queryString}` : "/internal/admin/quizzes";
+  return backendFetch<InternalAdminQuizzesRead>(path, {
+    accessToken: options?.accessToken
+  });
+}
+
+export function createInternalAdminQuiz(
+  payload: InternalAdminQuizCreateRequest,
+  accessToken?: string | null
+): Promise<InternalAdminQuizRead> {
+  return backendFetch<InternalAdminQuizRead>("/internal/admin/quizzes", {
+    method: "POST",
+    body: payload,
+    accessToken
+  });
+}
+
+export function updateInternalAdminQuiz(
+  quizId: string,
+  payload: InternalAdminQuizUpdateRequest,
+  accessToken?: string | null
+): Promise<InternalAdminQuizRead> {
+  const encodedQuizId = encodeURIComponent(quizId);
+  return backendFetch<InternalAdminQuizRead>(`/internal/admin/quizzes/${encodedQuizId}`, {
     method: "PATCH",
     body: payload,
     accessToken

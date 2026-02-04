@@ -38,6 +38,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           href: "/admin/lessons",
           label: "Lessons",
           description: "Content payload and sequence"
+        },
+        {
+          href: "/admin/quizzes",
+          label: "Quizzes",
+          description: "Assessment authoring and scoring"
         }
       ]}
       quickLinks={[
@@ -60,6 +65,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           href: "/admin/lessons",
           label: "Review lessons",
           description: "Validate lesson payload quality"
+        },
+        {
+          href: "/admin/quizzes",
+          label: "Manage quizzes",
+          description: "Review questions and passing score"
         }
       ]}
     >

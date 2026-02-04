@@ -100,6 +100,26 @@ Role:
 Contract:
 - `AdminLessonsRead` / `AdminLessonRead` (`contract_version = "internal-v1"` for list response)
 
+## Internal Admin Quizzes (CRUD)
+
+Endpoints:
+- `GET /internal/admin/quizzes`
+- `POST /internal/admin/quizzes`
+- `PATCH /internal/admin/quizzes/{quiz_id}`
+
+List query params:
+- `page` (default `1`)
+- `page_size` (default `20`, max `100`)
+- `q` (optional title filter)
+- `section_id` (optional)
+- `course_id` (optional)
+
+Role:
+- `admin`
+
+Contract:
+- `AdminQuizzesRead` / `AdminQuizRead` (`contract_version = "internal-v1"` for list response)
+
 ## Internal Instructor Dashboard
 
 Endpoint:
