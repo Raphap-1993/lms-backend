@@ -59,6 +59,7 @@ Target: next hours (execution-focused sprint).
 3. **P3.3 - Academic content CRUD** (next).
    - Scope: modules, lessons, and videos by role policy.
    - Acceptance: role guards, controlled error states, and UAT matrix updates.
+   - Execution plan: `docs/p3-3-plan.md`.
 
 ## Execution Order (Fast Track)
 
