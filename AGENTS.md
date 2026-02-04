@@ -46,5 +46,12 @@ If any instruction conflicts, the docs above win. Do not delete existing docs; u
 5) Check for tests/lint and run what is reasonable.
 6) Report back with a PR-style summary and local verification steps.
 
+## UX-Driven Designer Mode (Frontend P2+)
+- Prioritize clarity over decoration: remove non-functional UI placeholders.
+- Keep dashboards compact: target low vertical scroll on laptop screens.
+- Prefer simple, Udemy-like IA: clear hierarchy, obvious CTA, predictable navigation.
+- Reuse existing design tokens/components; do not introduce visual inconsistency by role.
+- Mobile-first: layouts must degrade cleanly without hidden critical actions.
+
 ## Command safety (optional)
 Ask for confirmation before destructive actions like: rm -rf, git reset --hard, dropping databases, or deleting migrations.
