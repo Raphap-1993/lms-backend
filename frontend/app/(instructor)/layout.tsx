@@ -9,9 +9,25 @@ export default function InstructorLayout({ children }: { children: React.ReactNo
     <RoleShell
       title="Instructor studio"
       subtitle="Instructor"
+      roleDescription="Monitor assigned courses and review lesson readiness from one place."
       links={[
-        { href: "/instructor/dashboard", label: "Dashboard" },
-        { href: "/instructor/courses", label: "Courses" }
+        {
+          href: "/instructor/dashboard",
+          label: "Overview",
+          description: "Teaching metrics and blockers"
+        },
+        {
+          href: "/instructor/courses",
+          label: "Assigned courses",
+          description: "Read-only course health"
+        }
+      ]}
+      quickLinks={[
+        {
+          href: "/instructor/courses",
+          label: "Review content",
+          description: "Check blocked and missing lessons"
+        }
       ]}
     >
       {children}
