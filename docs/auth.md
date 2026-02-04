@@ -47,6 +47,15 @@ Frontend (`frontend/.env.local`) backend URL variables accepted by the Next auth
   - `instructor` -> `/instructor/dashboard`
   - `admin` -> `/admin/dashboard`
 
+## Profile Self-Service (P2)
+
+- Route handler: `frontend/app/api/profile/route.ts`
+- `GET /api/profile` loads current authenticated user profile.
+- `PATCH /api/profile` updates current authenticated user email/password.
+- Backend persistence path:
+  - `PATCH /users/{user_id}` (self or admin only)
+- Cookies remain httpOnly; no token storage in `localStorage`.
+
 ## Notes
 
 - Roles are internal (`student`, `instructor`, `admin`) and used only by backend guards.

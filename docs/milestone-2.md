@@ -42,8 +42,11 @@ Target: next hours (execution-focused sprint).
    - Brand tokens, typography, and gradient environment for the LMS shell.
 2. **Dashboard IA refresh for LMS** (in progress).
    - Student dashboard reorganized into quick-access, folders, and activity sections.
-3. **Role-surface visual harmonization** (pending).
+3. **Role-surface visual harmonization** (in progress).
    - Align instructor/admin surfaces with final production component system.
+4. **Role topbar + profile self-service** (completed).
+   - Topbar shows current role + user email.
+   - Profile pages wired for student/instructor/admin with secure update flow.
 
 ## Execution Order (Fast Track)
 
@@ -119,3 +122,4 @@ export P0_ADMIN_PASSWORD='Secret123!'
 - Milestone 2 P1 complete (UX state polish, telemetry baseline, UAT script).
 - Milestone 2 P1 UAT executed and signed off on 2026-02-03.
 - Milestone 2 P2 started on 2026-02-03 (Aya design system rollout in progress).
+- P2 role topbar + profile self-service completed on 2026-02-04.

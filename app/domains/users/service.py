@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
 from app.domains.users.models import User
-from app.domains.users.schemas import UserCreate
+from app.domains.users.schemas import UserCreate, UserUpdate
 
 
 class UserAlreadyExistsError(Exception):
@@ -41,3 +41,25 @@ def list_users(db: Session) -> list[User]:
     """List all users."""
     stmt = select(User)
     return list(db.scalars(stmt).all())
+
+
+def update_user(db: Session, user_id: uuid.UUID, user_in: UserUpdate) -> User | None:
+    """Update a user profile."""
+    user = get_user(db, user_id)
+    if user is None:
+        return None
+
+    if user_in.email is not None:
+        user.email = str(user_in.email)
+    if user_in.password:
+        user.hashed_password = hash_password(user_in.password)
+    if user_in.is_active is not None:
+        user.is_active = user_in.is_active
+
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise UserAlreadyExistsError from exc
+    db.refresh(user)
+    return user

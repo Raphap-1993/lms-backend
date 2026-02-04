@@ -234,6 +234,11 @@ export type UserRead = {
   created_at: string;
 };
 
+export type UserUpdateRequest = {
+  email?: string;
+  password?: string;
+};
+
 export type CourseRead = {
   id: string;
   title: string;

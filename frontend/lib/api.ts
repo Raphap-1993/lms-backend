@@ -15,7 +15,8 @@ import type {
   NavigationDecisionRead,
   StudentEntryRead,
   UserRead,
-  InstructorDashboardRead
+  InstructorDashboardRead,
+  UserUpdateRequest
 } from "@/lib/types";
 
 const API_BASE = resolveApiBaseUrl();
@@ -183,6 +184,26 @@ export function getInstructorDashboard(instructorId: string): Promise<Instructor
 
 export function listUsers(): Promise<UserRead[]> {
   return backendFetch<UserRead[]>("/users");
+}
+
+export function getUserById(userId: string, accessToken?: string | null): Promise<UserRead> {
+  const encodedUserId = encodeURIComponent(userId);
+  return backendFetch<UserRead>(`/users/${encodedUserId}`, {
+    accessToken
+  });
+}
+
+export function updateUserById(
+  userId: string,
+  payload: UserUpdateRequest,
+  accessToken?: string | null
+): Promise<UserRead> {
+  const encodedUserId = encodeURIComponent(userId);
+  return backendFetch<UserRead>(`/users/${encodedUserId}`, {
+    method: "PATCH",
+    body: payload,
+    accessToken
+  });
 }
 
 export function listCourses(): Promise<CourseRead[]> {

@@ -22,3 +22,11 @@ class UserRead(BaseModel):
     email: EmailStr
     is_active: bool
     created_at: datetime
+
+
+class UserUpdate(BaseModel):
+    """Payload for updating a user profile."""
+
+    email: EmailStr | None = None
+    password: str | None = None
+    is_active: bool | None = None
