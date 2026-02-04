@@ -95,6 +95,13 @@ Target: next hours (execution-focused sprint).
 3. **Regression coverage** (completed).
    - Added guard-focused tests for role mismatch, missing subject, and allowed-role behavior.
 
+### Post-M2 (execution extension)
+
+1. **P4.1 - Admin Course Builder UX-driven** (completed).
+   - Added `/admin/courses/[courseId]/builder` with single-course context and active-section navigation.
+   - Enabled operational flow in one workspace: sections -> lessons -> quizzes (C/U/D each).
+   - Maintained paginated data access through existing admin API bridge routes.
+
 ## Execution Order (Fast Track)
 
 1. Run backend tests (`pytest`) and frontend build (`npm run build`).
@@ -180,4 +187,5 @@ export P0_ADMIN_PASSWORD='Secret123!'
 - P3.4 quizzes CRUD split completed on 2026-02-04.
 - P3.5 admin delete operations completed on 2026-02-04.
 - P4 role security hardening (content and instructor scope) completed on 2026-02-04.
+- P4.1 admin course builder UX-driven completed on 2026-02-04.
 - Milestone 2 completed on 2026-02-04.

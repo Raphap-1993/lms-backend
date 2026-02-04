@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useState } from "react";
 
 import {
@@ -410,7 +411,7 @@ function AdminCourseRow({ course, onCourseUpdated, onCourseDeleted }: AdminCours
 
   return (
     <form
-      className="grid gap-3 rounded-xl border border-surface-200 bg-surface-50 p-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1.4fr)_160px_120px]"
+      className="grid gap-3 rounded-xl border border-surface-200 bg-surface-50 p-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1.4fr)_160px_160px]"
       onSubmit={handleSave}
     >
       <label className="space-y-1 md:col-span-2 xl:col-span-1">
@@ -449,6 +450,12 @@ function AdminCourseRow({ course, onCourseUpdated, onCourseDeleted }: AdminCours
 
       <div className="space-y-1">
         <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Actions</span>
+        <Link
+          href={`/admin/courses/${course.id}/builder?title=${encodeURIComponent(course.title)}`}
+          className="block w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-center text-sm font-medium text-ink-700 transition hover:bg-surface-100"
+        >
+          Open builder
+        </Link>
         <button
           type="submit"
           disabled={isPending || isDeletePending}
