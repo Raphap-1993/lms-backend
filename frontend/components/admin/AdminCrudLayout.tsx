@@ -33,6 +33,14 @@ type AdminRowsPerPageProps = {
   onChange: (value: number) => void;
 };
 
+type AdminActionIconButtonProps = {
+  title: string;
+  tone?: "neutral" | "danger" | "brand";
+  onClick: () => void;
+  disabled?: boolean;
+  children: ReactNode;
+};
+
 export function AdminCrudHeaderCard({
   title,
   description,
@@ -118,5 +126,73 @@ export function AdminCrudPager({ page, totalPages, isPending, onPrevious, onNext
         Next
       </button>
     </div>
+  );
+}
+
+export function AdminActionIconButton({
+  title,
+  tone = "neutral",
+  onClick,
+  disabled = false,
+  children
+}: AdminActionIconButtonProps) {
+  const toneClass =
+    tone === "danger"
+      ? "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+      : tone === "brand"
+      ? "border-brand-300 bg-brand-100 text-brand-700 hover:bg-brand-50"
+      : "border-surface-200 bg-white text-ink-700 hover:bg-surface-100";
+
+  return (
+    <button
+      type="button"
+      title={title}
+      aria-label={title}
+      onClick={onClick}
+      disabled={disabled}
+      className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition disabled:cursor-not-allowed disabled:opacity-60 ${toneClass}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function IconPencil() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4" aria-hidden="true">
+      <path
+        d="M12.7 3.3a1.5 1.5 0 0 1 2.1 0l1.9 1.9a1.5 1.5 0 0 1 0 2.1l-8.8 8.8-3.6.7.7-3.6 8.8-8.8Z"
+        stroke="currentColor"
+        strokeWidth="1.4"
+      />
+      <path d="m11.8 4.2 4 4" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  );
+}
+
+export function IconTrash() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4" aria-hidden="true">
+      <path d="M4.5 5.5h11" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M7.5 5.5V4.2c0-.4.3-.7.7-.7h3.6c.4 0 .7.3.7.7v1.3" stroke="currentColor" strokeWidth="1.4" />
+      <path
+        d="m6.2 5.5.7 9.2c0 .8.7 1.3 1.5 1.3h3.2c.8 0 1.4-.5 1.5-1.3l.7-9.2"
+        stroke="currentColor"
+        strokeWidth="1.4"
+      />
+      <path d="M8.6 8.4v4.8M11.4 8.4v4.8" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  );
+}
+
+export function IconChevron({ expanded }: { expanded: boolean }) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4" aria-hidden="true">
+      {expanded ? (
+        <path d="m5.5 12.2 4.5-4.4 4.5 4.4" stroke="currentColor" strokeWidth="1.4" />
+      ) : (
+        <path d="m5.5 7.8 4.5 4.4 4.5-4.4" stroke="currentColor" strokeWidth="1.4" />
+      )}
+    </svg>
   );
 }
