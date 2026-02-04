@@ -143,16 +143,7 @@ export async function RoleShell({
           {contextualQuickLinks.length > 0 && <RoleSidebarNav links={contextualQuickLinks} title="Quick actions" />}
         </aside>
 
-        <div>
-          <header className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur">
-            <p className="text-xs uppercase tracking-[0.16em] text-ink-500">{subtitle}</p>
-            <h1 className="mt-1.5 text-2xl font-semibold text-ink-900">{title}</h1>
-            <p className="mt-1 text-sm text-ink-500">
-              Aya Healing Retreats LMS - practical, minimal and focused on learning progress.
-            </p>
-          </header>
-          <main className="mt-4">{children}</main>
-        </div>
+        <main>{children}</main>
       </div>
     </div>
   );
