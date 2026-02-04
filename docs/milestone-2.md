@@ -46,6 +46,7 @@ Target: next hours (execution-focused sprint).
    - Goal: consistent information hierarchy and action placement across role surfaces.
    - Shared loading skeleton patterns now applied to role operational pages for consistent perceived performance.
    - Admin CRUD managers now share a common toolbar/meta/pagination pattern for users, courses, sections, lessons, and quizzes.
+   - Role shell now exposes a single contextual topbar CTA per role and removes duplicated sidebar quick actions/logout controls.
 3. **Aya visual theme baseline** (in progress).
    - Brand tokens, typography, and gradient environment for the LMS shell.
 4. **Dashboard IA refresh for LMS** (in progress).

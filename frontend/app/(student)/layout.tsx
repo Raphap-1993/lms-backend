@@ -12,6 +12,8 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
       currentUserId={session.userId}
       currentRole={session.role}
       profileHref="/dashboard/profile"
+      searchPlaceholder="Search my courses..."
+      primaryAction={{ href: "/courses", label: "Resume learning" }}
       roleDescription="Track your progress, open curriculum quickly, and continue your next lesson."
       links={[
         {
@@ -23,13 +25,6 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
           href: "/courses",
           label: "My courses",
           description: "Curriculum and lesson access"
-        }
-      ]}
-      quickLinks={[
-        {
-          href: "/courses",
-          label: "Resume learning",
-          description: "Go to your active course"
         }
       ]}
     >

@@ -12,6 +12,8 @@ export default function InstructorLayout({ children }: { children: React.ReactNo
       currentUserId={session.userId}
       currentRole={session.role}
       profileHref="/instructor/profile"
+      searchPlaceholder="Search assigned courses..."
+      primaryAction={{ href: "/instructor/courses", label: "Review courses" }}
       roleDescription="Monitor assigned courses and review lesson readiness from one place."
       links={[
         {
@@ -23,13 +25,6 @@ export default function InstructorLayout({ children }: { children: React.ReactNo
           href: "/instructor/courses",
           label: "Assigned courses",
           description: "Read-only course health"
-        }
-      ]}
-      quickLinks={[
-        {
-          href: "/instructor/courses",
-          label: "Review content",
-          description: "Check blocked and missing lessons"
         }
       ]}
     >

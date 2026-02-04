@@ -12,6 +12,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       currentUserId={session.userId}
       currentRole={session.role}
       profileHref="/admin/profile"
+      searchPlaceholder="Search users or courses..."
+      primaryAction={{ href: "/admin/users", label: "Manage users" }}
       roleDescription="Operate users and course catalog with clear governance controls."
       links={[
         {
@@ -43,33 +45,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           href: "/admin/quizzes",
           label: "Quizzes",
           description: "Assessment authoring and scoring"
-        }
-      ]}
-      quickLinks={[
-        {
-          href: "/admin/users",
-          label: "Manage users",
-          description: "Review account access quickly"
-        },
-        {
-          href: "/admin/courses",
-          label: "Audit catalog",
-          description: "Check publish/draft balance"
-        },
-        {
-          href: "/admin/sections",
-          label: "Manage modules",
-          description: "Organize section order by course"
-        },
-        {
-          href: "/admin/lessons",
-          label: "Review lessons",
-          description: "Validate lesson payload quality"
-        },
-        {
-          href: "/admin/quizzes",
-          label: "Manage quizzes",
-          description: "Review questions and passing score"
         }
       ]}
     >

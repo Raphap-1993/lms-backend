@@ -11,6 +11,11 @@ type RoleShellProps = {
   subtitle: string;
   links: RoleNavigationLink[];
   quickLinks?: RoleNavigationLink[];
+  primaryAction?: {
+    href: string;
+    label: string;
+  };
+  searchPlaceholder?: string;
   roleDescription?: string;
   currentUserId: string;
   currentRole: AuthRole;
@@ -23,6 +28,8 @@ export async function RoleShell({
   subtitle,
   links,
   quickLinks = [],
+  primaryAction,
+  searchPlaceholder = "Search courses...",
   roleDescription = "Simple and direct navigation for your role.",
   currentUserId,
   currentRole,
@@ -40,6 +47,7 @@ export async function RoleShell({
   }
 
   const coursesHref = getRoleCoursesPath(currentRole);
+  const contextualQuickLinks = quickLinks.filter((quickLink) => !links.some((link) => link.href === quickLink.href));
   const displayName = resolveDisplayName(userEmail);
   const avatarInitial = displayName.charAt(0).toUpperCase();
 
@@ -60,10 +68,19 @@ export async function RoleShell({
               id="workspace-search"
               name="q"
               type="search"
-              placeholder="Search courses..."
+              placeholder={searchPlaceholder}
               className="w-full rounded-xl border border-surface-200 bg-surface-50 px-3 py-2 text-sm text-ink-900 outline-none placeholder:text-ink-500"
             />
           </form>
+
+          {primaryAction && (
+            <Link
+              href={primaryAction.href}
+              className="hidden md:inline-flex items-center rounded-xl bg-aya-gradient px-3 py-2 text-sm font-semibold text-white shadow-float"
+            >
+              {primaryAction.label}
+            </Link>
+          )}
 
           <details className="group relative">
             <summary className="list-none cursor-pointer rounded-xl border border-surface-200 bg-white px-2 py-1.5 transition hover:bg-surface-50 [&::-webkit-details-marker]:hidden">
@@ -97,6 +114,14 @@ export async function RoleShell({
         </header>
 
         <div className="mx-auto mt-1 flex w-full max-w-7xl flex-wrap items-center gap-2 px-4 pb-3 sm:px-6 lg:hidden lg:px-8">
+          {primaryAction && (
+            <Link
+              href={primaryAction.href}
+              className="inline-flex items-center rounded-xl bg-aya-gradient px-3 py-2 text-sm font-semibold text-white shadow-float"
+            >
+              {primaryAction.label}
+            </Link>
+          )}
           {links.map((link) => (
             <Link
               key={link.href}
@@ -115,10 +140,7 @@ export async function RoleShell({
           <h2 className="mt-2 text-2xl font-semibold text-ink-900">Workspace</h2>
           <p className="mt-2 text-sm text-ink-500">{roleDescription}</p>
           <RoleSidebarNav links={links} title="Main menu" />
-          {quickLinks.length > 0 && <RoleSidebarNav links={quickLinks} title="Quick actions" />}
-          <div className="mt-6">
-            <LogoutButton />
-          </div>
+          {contextualQuickLinks.length > 0 && <RoleSidebarNav links={contextualQuickLinks} title="Quick actions" />}
         </aside>
 
         <div>

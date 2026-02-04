@@ -82,6 +82,7 @@ Each role group has its own `layout.tsx` and session guard.
 - Reusable role page heading component: `frontend/components/WorkspaceHeader.tsx`.
 - Reusable role loading skeletons: `frontend/components/WorkspaceLoading.tsx`.
 - Reusable admin CRUD layout primitives: `frontend/components/admin/AdminCrudLayout.tsx`.
+- Role shell topbar now uses a single contextual CTA per role to avoid duplicated navigation actions.
 
 ## P3 Admin Operations Baseline
 
