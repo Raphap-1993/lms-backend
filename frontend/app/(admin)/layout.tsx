@@ -9,10 +9,35 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <RoleShell
       title="Admin command"
       subtitle="Admin"
+      roleDescription="Operate users and course catalog with clear governance controls."
       links={[
-        { href: "/admin/dashboard", label: "Dashboard" },
-        { href: "/admin/users", label: "Users" },
-        { href: "/admin/courses", label: "Courses" }
+        {
+          href: "/admin/dashboard",
+          label: "Overview",
+          description: "Platform health and totals"
+        },
+        {
+          href: "/admin/users",
+          label: "Users",
+          description: "Directory and account status"
+        },
+        {
+          href: "/admin/courses",
+          label: "Courses",
+          description: "Catalog visibility and updates"
+        }
+      ]}
+      quickLinks={[
+        {
+          href: "/admin/users",
+          label: "Manage users",
+          description: "Review account access quickly"
+        },
+        {
+          href: "/admin/courses",
+          label: "Audit catalog",
+          description: "Check publish/draft balance"
+        }
       ]}
     >
       {children}

@@ -9,9 +9,25 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
     <RoleShell
       title="Student sanctuary"
       subtitle="Student"
+      roleDescription="Track your progress, open curriculum quickly, and continue your next lesson."
       links={[
-        { href: "/dashboard", label: "Dashboard" },
-        { href: "/courses", label: "Courses" }
+        {
+          href: "/dashboard",
+          label: "Overview",
+          description: "Progress, activity, next step"
+        },
+        {
+          href: "/courses",
+          label: "My courses",
+          description: "Curriculum and lesson access"
+        }
+      ]}
+      quickLinks={[
+        {
+          href: "/courses",
+          label: "Resume learning",
+          description: "Go to your active course"
+        }
       ]}
     >
       {children}

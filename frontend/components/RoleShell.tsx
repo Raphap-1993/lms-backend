@@ -2,29 +2,34 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { LogoutButton } from "@/components/LogoutButton";
-import { RoleSidebarNav } from "@/components/RoleSidebarNav";
-
-type NavigationLink = {
-  href: string;
-  label: string;
-};
+import { RoleSidebarNav, type RoleNavigationLink } from "@/components/RoleSidebarNav";
 
 type RoleShellProps = {
   title: string;
   subtitle: string;
-  links: NavigationLink[];
+  links: RoleNavigationLink[];
+  quickLinks?: RoleNavigationLink[];
+  roleDescription?: string;
   children: ReactNode;
 };
 
-export function RoleShell({ title, subtitle, links, children }: RoleShellProps) {
+export function RoleShell({
+  title,
+  subtitle,
+  links,
+  quickLinks = [],
+  roleDescription = "Simple and direct navigation for your role.",
+  children
+}: RoleShellProps) {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
       <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
         <aside className="hidden rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur lg:block lg:sticky lg:top-4 lg:self-start">
           <p className="text-xs uppercase tracking-[0.16em] text-ink-500">{subtitle}</p>
           <h2 className="mt-2 text-2xl font-semibold text-ink-900">Workspace</h2>
-          <p className="mt-2 text-sm text-ink-500">Simple and direct navigation for your role.</p>
-          <RoleSidebarNav links={links} />
+          <p className="mt-2 text-sm text-ink-500">{roleDescription}</p>
+          <RoleSidebarNav links={links} title="Main menu" />
+          {quickLinks.length > 0 && <RoleSidebarNav links={quickLinks} title="Quick actions" />}
           <div className="mt-6">
             <LogoutButton />
           </div>
