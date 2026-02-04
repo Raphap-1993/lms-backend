@@ -23,6 +23,7 @@ This document describes the current production frontend structure and auth model
   - `/admin/dashboard`
   - `/admin/users`
   - `/admin/courses`
+  - `/admin/courses/[courseId]/builder`
   - `/admin/sections`
   - `/admin/lessons`
   - `/admin/quizzes`
@@ -93,3 +94,13 @@ Each role group has its own `layout.tsx` and session guard.
   - separate create panel toggled from the header action
   - row-level update/delete actions with controlled confirmation and feedback
 - All admin operations stay behind role guards (`admin`) and Next route handlers.
+
+## P4.1 Course Builder (Admin)
+
+- Dedicated course workspace: `/admin/courses/[courseId]/builder`.
+- Builder keeps one active course context and one active section context to avoid manual ID entry.
+- Guided sequence in one screen:
+  - create/update/delete sections
+  - create/update/delete lessons
+  - create/update/delete quizzes
+- Lists stay paginated and filterable (`page`, `page_size`, `q`, `section_id`) through existing admin API bridges.

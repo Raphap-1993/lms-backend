@@ -38,6 +38,8 @@ This repo is a monorepo for a production LMS with:
   - `(student)` dashboard/courses/lessons
   - `(instructor)` dashboard/courses
   - `(admin)` dashboard/users/courses
+- Admin now includes a guided course builder route:
+  - `/admin/courses/[courseId]/builder` (section/lesson/quiz workflow in one context)
 - Frontend auth bridge uses `app/api/auth/route.ts` + httpOnly cookies.
 - Role workspaces now share a consistent shell (left sidebar + topbar user card).
 - Self profile pages are available by role:
