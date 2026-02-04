@@ -239,6 +239,34 @@ export type UserUpdateRequest = {
   password?: string;
 };
 
+export type InternalAdminUserRead = {
+  id: string;
+  email: string;
+  role: "student" | "instructor" | "admin";
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type InternalAdminUsersRead = {
+  contract_version: "internal-v1";
+  users: InternalAdminUserRead[];
+};
+
+export type InternalAdminUserCreateRequest = {
+  email: string;
+  password: string;
+  role: "student" | "instructor" | "admin";
+  is_active: boolean;
+};
+
+export type InternalAdminUserUpdateRequest = {
+  email?: string;
+  password?: string;
+  role?: "student" | "instructor" | "admin";
+  is_active?: boolean;
+};
+
 export type CourseRead = {
   id: string;
   title: string;

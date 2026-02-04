@@ -24,6 +24,19 @@ Role:
 Contract:
 - `AdminDashboardRead` (`contract_version = "internal-v1"`)
 
+## Internal Admin Users (CRUD)
+
+Endpoints:
+- `GET /internal/admin/users`
+- `POST /internal/admin/users`
+- `PATCH /internal/admin/users/{user_id}`
+
+Role:
+- `admin`
+
+Contract:
+- `AdminUsersRead` / `AdminUserRead` (`contract_version = "internal-v1"` for list response)
+
 ## Internal Instructor Dashboard
 
 Endpoint:
