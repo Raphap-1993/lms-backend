@@ -5,6 +5,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { AdminCrudMeta, AdminCrudPager, AdminDeleteConfirmPanel, AdminRowsPerPage } from "@/components/admin/AdminCrudLayout";
 import type {
+  AdminLessonVideoRead,
   InternalAdminCourseRead,
   InternalAdminLessonCreateRequest,
   InternalAdminLessonRead,
@@ -15,6 +16,8 @@ import type {
   InternalAdminQuizRead,
   InternalAdminQuizzesRead,
   InternalAdminQuizUpdateRequest,
+  InstructorVideoStatusRead,
+  InstructorVideoUploadUrlRead,
   InternalAdminSectionCreateRequest,
   InternalAdminSectionRead,
   InternalAdminSectionsRead,
@@ -1556,6 +1559,7 @@ type LessonRowProps = {
 };
 
 function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
+  const isVideoLesson = lesson.lesson_type === "video";
   const [title, setTitle] = useState(lesson.title);
   const [orderIndex, setOrderIndex] = useState(String(lesson.order_index));
   const [isRequired, setIsRequired] = useState(lesson.is_required);
@@ -1565,6 +1569,18 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
   const [isDeletePending, setIsDeletePending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [videoStreamId, setVideoStreamId] = useState(readContentString(lesson.content, "stream_id"));
+  const [videoThumbnailUrl, setVideoThumbnailUrl] = useState(readContentString(lesson.content, "thumbnail_url"));
+  const [videoDurationSeconds, setVideoDurationSeconds] = useState(
+    readContentNumber(lesson.content, "duration_seconds")?.toString() ?? ""
+  );
+  const [videoAllowResume, setVideoAllowResume] = useState(readContentBoolean(lesson.content, "allow_resume") ?? true);
+  const [videoUploadUrl, setVideoUploadUrl] = useState<string | null>(null);
+  const [videoUploadExpiresAt, setVideoUploadExpiresAt] = useState<string | null>(null);
+  const [videoStatusSummary, setVideoStatusSummary] = useState<string | null>(null);
+  const [videoPendingAction, setVideoPendingAction] = useState<"upload" | "status" | "attach" | null>(null);
+  const [videoError, setVideoError] = useState<string | null>(null);
+  const [videoSuccess, setVideoSuccess] = useState<string | null>(null);
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -1644,6 +1660,110 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
     }
   }
 
+  async function handleGenerateUploadUrl() {
+    setVideoPendingAction("upload");
+    setVideoError(null);
+    setVideoSuccess(null);
+    setVideoStatusSummary(null);
+    try {
+      const response = await fetch("/api/videos/upload-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider: "cloudflare_stream" })
+      });
+      const body = (await response.json()) as (InstructorVideoUploadUrlRead & { detail?: string });
+      if (!response.ok) {
+        setVideoError(body.detail ?? "Unable to generate upload link.");
+        return;
+      }
+      setVideoStreamId(body.stream_id);
+      setVideoUploadUrl(body.upload_url);
+      setVideoUploadExpiresAt(body.expires_at);
+      setVideoSuccess("Upload link generated. Upload your file and then attach stream metadata.");
+    } catch {
+      setVideoError("Unable to generate upload link right now.");
+    } finally {
+      setVideoPendingAction(null);
+    }
+  }
+
+  async function handleCheckVideoStatus() {
+    const streamId = videoStreamId.trim();
+    if (!streamId) {
+      setVideoError("Stream ID is required to check status.");
+      setVideoSuccess(null);
+      return;
+    }
+
+    setVideoPendingAction("status");
+    setVideoError(null);
+    setVideoSuccess(null);
+    setVideoStatusSummary(null);
+    try {
+      const response = await fetch(`/api/videos/${encodeURIComponent(streamId)}/status?provider=cloudflare_stream`, {
+        method: "GET"
+      });
+      const body = (await response.json()) as (InstructorVideoStatusRead & { detail?: string });
+      if (!response.ok) {
+        setVideoError(body.detail ?? "Unable to fetch stream status.");
+        return;
+      }
+
+      const ready = body.ready_to_stream === true ? "ready" : "processing";
+      const pct = typeof body.percent_complete === "number" ? `${body.percent_complete}%` : "n/a";
+      const state = body.state ?? "unknown";
+      setVideoStatusSummary(`Status: ${ready} · state: ${state} · progress: ${pct}`);
+      setVideoSuccess(body.ready_to_stream ? "Stream is ready to attach." : "Stream still processing.");
+    } catch {
+      setVideoError("Unable to fetch stream status right now.");
+    } finally {
+      setVideoPendingAction(null);
+    }
+  }
+
+  async function handleAttachVideo() {
+    const streamId = videoStreamId.trim();
+    const thumbnailUrl = videoThumbnailUrl.trim();
+    const durationSeconds = Number.parseInt(videoDurationSeconds, 10);
+
+    if (!streamId || !thumbnailUrl || !Number.isFinite(durationSeconds) || durationSeconds <= 0) {
+      setVideoError("Stream ID, thumbnail URL, and positive duration are required.");
+      setVideoSuccess(null);
+      return;
+    }
+
+    setVideoPendingAction("attach");
+    setVideoError(null);
+    setVideoSuccess(null);
+    try {
+      const response = await fetch(`/api/admin/lessons/${lesson.id}/video`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: "cloudflare_stream",
+          stream_id: streamId,
+          thumbnail_url: thumbnailUrl,
+          duration_seconds: durationSeconds,
+          allow_resume: videoAllowResume
+        })
+      });
+      const body = (await response.json()) as (AdminLessonVideoRead & { detail?: string });
+      if (!response.ok) {
+        setVideoError(body.detail ?? "Unable to attach stream metadata.");
+        return;
+      }
+
+      setContentJson(JSON.stringify(body.content, null, 2));
+      setVideoSuccess("Video metadata attached to lesson.");
+      setSuccess("Saved.");
+      await onRefresh();
+    } catch {
+      setVideoError("Unable to attach stream metadata right now.");
+    } finally {
+      setVideoPendingAction(null);
+    }
+  }
+
   return (
     <form
       className="grid gap-3 rounded-xl border border-surface-200 bg-surface-50 p-3 md:grid-cols-[minmax(0,1fr)_110px_140px_auto]"
@@ -1716,6 +1836,108 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
         onChange={(event) => setContentJson(event.target.value)}
         className="min-h-20 w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 font-mono text-xs text-ink-900 outline-none md:col-span-4"
       />
+
+      {isVideoLesson && (
+        <div className="space-y-3 rounded-lg border border-surface-200 bg-white p-3 md:col-span-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs uppercase tracking-[0.1em] text-ink-500">Cloudflare stream</p>
+              <p className="text-sm text-ink-700">
+                Generate upload link, verify processing status, then attach stream metadata.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleGenerateUploadUrl()}
+              disabled={videoPendingAction !== null || isPending || isDeletePending}
+              className="rounded-lg border border-surface-200 bg-surface-50 px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              {videoPendingAction === "upload" ? "Generating..." : "Generate upload link"}
+            </button>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]">
+            <label className="space-y-1">
+              <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Stream ID</span>
+              <input
+                type="text"
+                value={videoStreamId}
+                onChange={(event) => setVideoStreamId(event.target.value)}
+                className="w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 text-sm text-ink-900 outline-none"
+                placeholder="Cloudflare stream id"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => void handleCheckVideoStatus()}
+              disabled={videoPendingAction !== null || isPending || isDeletePending}
+              className="self-end rounded-lg border border-surface-200 bg-surface-50 px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              {videoPendingAction === "status" ? "Checking..." : "Check status"}
+            </button>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_180px_160px]">
+            <label className="space-y-1">
+              <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Thumbnail URL</span>
+              <input
+                type="url"
+                value={videoThumbnailUrl}
+                onChange={(event) => setVideoThumbnailUrl(event.target.value)}
+                className="w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 text-sm text-ink-900 outline-none"
+                placeholder="https://.../thumbnail.jpg"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Duration (seconds)</span>
+              <input
+                type="number"
+                min={1}
+                value={videoDurationSeconds}
+                onChange={(event) => setVideoDurationSeconds(event.target.value)}
+                className="w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 text-sm text-ink-900 outline-none"
+              />
+            </label>
+            <label className="flex items-center gap-2 rounded-lg border border-surface-200 bg-surface-50 px-2.5 py-2 text-sm text-ink-700">
+              <input
+                type="checkbox"
+                checked={videoAllowResume}
+                onChange={(event) => setVideoAllowResume(event.target.checked)}
+                className="h-4 w-4 rounded border-surface-300"
+              />
+              Allow resume
+            </label>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleAttachVideo()}
+              disabled={videoPendingAction !== null || isPending || isDeletePending}
+              className="rounded-lg border border-brand-300 bg-brand-100 px-3 py-2 text-sm font-medium text-brand-700 transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              {videoPendingAction === "attach" ? "Attaching..." : "Attach to lesson"}
+            </button>
+            {videoUploadUrl && (
+              <a
+                href={videoUploadUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-lg border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100"
+              >
+                Open upload link
+              </a>
+            )}
+          </div>
+
+          {videoUploadExpiresAt && (
+            <p className="text-xs text-ink-500">Upload link expires at: {new Date(videoUploadExpiresAt).toLocaleString()}</p>
+          )}
+          {videoStatusSummary && <p className="text-xs text-ink-600">{videoStatusSummary}</p>}
+          {videoError && <p className="text-xs text-rose-700">{videoError}</p>}
+          {videoSuccess && <p className="text-xs text-brand-700">{videoSuccess}</p>}
+        </div>
+      )}
 
       {(error || success) && (
         <div className="md:col-span-4">
@@ -2039,4 +2261,19 @@ function defaultQuizTemplate(): Record<string, unknown> {
     ],
     passing_score: 70
   };
+}
+
+function readContentString(content: Record<string, unknown>, key: string): string {
+  const value = content[key];
+  return typeof value === "string" ? value : "";
+}
+
+function readContentNumber(content: Record<string, unknown>, key: string): number | null {
+  const value = content[key];
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function readContentBoolean(content: Record<string, unknown>, key: string): boolean | null {
+  const value = content[key];
+  return typeof value === "boolean" ? value : null;
 }

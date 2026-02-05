@@ -37,6 +37,11 @@ import type {
   InternalAdminLessonUpdateRequest,
   InternalAdminLessonsRead,
   InternalAdminLessonType,
+  AdminLessonVideoAttachRequest,
+  AdminLessonVideoRead,
+  InstructorVideoUploadUrlRead,
+  InstructorVideoUploadUrlRequest,
+  InstructorVideoStatusRead,
   InternalAdminQuizRead,
   InternalAdminQuizCreateRequest,
   InternalAdminQuizUpdateRequest,
@@ -560,6 +565,49 @@ export function deleteInternalAdminLesson(lessonId: string, accessToken?: string
     method: "DELETE",
     accessToken
   });
+}
+
+export function attachAdminLessonVideo(
+  lessonId: string,
+  payload: AdminLessonVideoAttachRequest,
+  accessToken?: string | null
+): Promise<AdminLessonVideoRead> {
+  const encodedLessonId = encodeURIComponent(lessonId);
+  return backendFetch<AdminLessonVideoRead>(`/admin/lessons/${encodedLessonId}/video`, {
+    method: "PUT",
+    body: payload,
+    accessToken
+  });
+}
+
+export function createInstructorVideoUploadUrl(
+  payload: InstructorVideoUploadUrlRequest,
+  accessToken?: string | null
+): Promise<InstructorVideoUploadUrlRead> {
+  return backendFetch<InstructorVideoUploadUrlRead>("/instructor/videos/upload-url", {
+    method: "POST",
+    body: payload,
+    accessToken
+  });
+}
+
+export function getInstructorVideoStatus(
+  streamId: string,
+  options?: {
+    provider?: "cloudflare_stream";
+    accessToken?: string | null;
+  }
+): Promise<InstructorVideoStatusRead> {
+  const encodedStreamId = encodeURIComponent(streamId);
+  const provider = options?.provider ?? "cloudflare_stream";
+  const searchParams = new URLSearchParams();
+  searchParams.set("provider", provider);
+  return backendFetch<InstructorVideoStatusRead>(
+    `/instructor/videos/${encodedStreamId}/status?${searchParams.toString()}`,
+    {
+      accessToken: options?.accessToken
+    }
+  );
 }
 
 export function listInternalAdminQuizzes(options?: {
