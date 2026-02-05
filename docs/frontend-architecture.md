@@ -22,6 +22,7 @@ This document describes the current production frontend structure and auth model
 - `(admin)`
   - `/admin/dashboard`
   - `/admin/users`
+  - `/admin/enrollments`
   - `/admin/courses`
   - `/admin/courses/[courseId]/builder`
   - `/admin/sections`
@@ -43,6 +44,8 @@ Each role group has its own `layout.tsx` and session guard.
 - `frontend/app/api/auth/route.ts`
 - `frontend/app/api/admin/users/route.ts`
 - `frontend/app/api/admin/users/[userId]/route.ts`
+- `frontend/app/api/admin/enrollments/route.ts`
+- `frontend/app/api/admin/enrollments/[enrollmentId]/route.ts`
 - `frontend/app/api/admin/courses/route.ts`
 - `frontend/app/api/admin/courses/[courseId]/route.ts`
 - `frontend/app/api/admin/sections/route.ts`
@@ -55,9 +58,11 @@ Each role group has its own `layout.tsx` and session guard.
 - `frontend/lib/auth.ts`
 - `frontend/lib/auth-server.ts`
 - `frontend/lib/api.ts`
+- `frontend/lib/admin-display.ts`
 - `frontend/lib/telemetry.ts`
 - `frontend/components/PageState.tsx`
 - `frontend/components/admin/AdminUsersManager.tsx`
+- `frontend/components/admin/AdminEnrollmentsManager.tsx`
 - `frontend/components/admin/AdminCoursesManager.tsx`
 - `frontend/components/admin/AdminSectionsManager.tsx`
 - `frontend/components/admin/AdminLessonsManager.tsx`
@@ -84,8 +89,19 @@ Each role group has its own `layout.tsx` and session guard.
 - Reusable role loading skeletons: `frontend/components/WorkspaceLoading.tsx`.
 - Reusable admin CRUD layout primitives: `frontend/components/admin/AdminCrudLayout.tsx`.
 - Role shell topbar now uses a single contextual CTA per role to avoid duplicated navigation actions.
+- Role shell topbar uses sticky card styling aligned with workspace content widths and radii.
+- Role shell topbar no longer repeats workspace title text, leaving one clear heading in page content.
 - Admin CRUD forms now use shared responsive breakpoints for mobile/tablet/desktop density.
+- Admin entity picker inputs now display readable labels (email/title/module) instead of UUIDs in visible fields.
+- Admin relation filters use picker modals (course/section/user) to avoid manual ID typing.
+- Admin courses row actions are icon-based for faster scanning in dense inbox views.
+- Admin list row metadata now favors operational context (status/type/date) over raw UUID snippets.
 - Visual UAT pass recorded in `docs/uat-p2.md`.
+
+## Frontend Unit Tests
+
+- Unit runner: `vitest` (`npm --prefix frontend run test:unit`).
+- Current baseline covers admin display helpers used by picker-driven create forms.
 
 ## P3 Admin Operations Baseline
 
@@ -93,6 +109,10 @@ Each role group has its own `layout.tsx` and session guard.
   - inbox table with server-backed pagination/filtering
   - separate create panel toggled from the header action
   - row-level update/delete actions with controlled confirmation and feedback
+- Delete UX now applies a two-step inline confirmation.
+- User management follows a hybrid strategy:
+  - recommended logical removal first (`is_active=false`)
+  - explicit permanent delete action only after confirmation
 - All admin operations stay behind role guards (`admin`) and Next route handlers.
 
 ## P4.1 Course Builder (Admin)
@@ -103,4 +123,11 @@ Each role group has its own `layout.tsx` and session guard.
   - create/update/delete sections
   - create/update/delete lessons
   - create/update/delete quizzes
+- Builder shows step progress (`completed/pending/locked`) and only unlocks downstream tabs once section context exists.
+- Builder exposes a "continue to next step" action to reduce navigation friction in authoring flows.
+- Builder includes a publication-readiness panel (sections/lessons/quizzes counters) and toggles course `draft/published` state via admin API.
+- Publication state changes are validated in backend (front is UX only), preserving clean separation of concerns.
 - Lists stay paginated and filterable (`page`, `page_size`, `q`, `section_id`) through existing admin API bridges.
+- Lesson and quiz create flows now include guided editors (text/video fields, quiz question/options/score) with optional advanced JSON mode.
+- Standalone admin forms now support entity picker modals (course/section selectors) to reduce manual UUID entry.
+- Section/lesson/quiz create flows default to backend auto-order assignment (manual correlatives are not required on create).

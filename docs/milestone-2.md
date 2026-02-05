@@ -84,6 +84,8 @@ Target: next hours (execution-focused sprint).
      - `DELETE /internal/admin/lessons/{lesson_id}`
      - `DELETE /internal/admin/quizzes/{quiz_id}`
    - Frontend admin inbox rows now include guarded delete actions with confirmation + paginated reload.
+   - Delete UX hardened with two-step confirmation and post-delete success messaging.
+   - Users now expose hybrid removal options in UI: deactivate first (logical) or explicit permanent delete.
 
 ### P4 (security hardening - role scope)
 
@@ -101,6 +103,49 @@ Target: next hours (execution-focused sprint).
    - Added `/admin/courses/[courseId]/builder` with single-course context and active-section navigation.
    - Enabled operational flow in one workspace: sections -> lessons -> quizzes (C/U/D each).
    - Maintained paginated data access through existing admin API bridge routes.
+   - Added guided authoring inputs (lesson text/video and quiz builder) plus optional advanced JSON mode.
+   - Added admin selector modals for course/section references in standalone CRUD forms.
+   - Create flows now support backend auto-order assignment (no mandatory manual correlatives).
+2. **P4.2 - CORD quality gates for admin builder flow** (completed).
+   - Hardened internal admin create routers (`sections`, `lessons`, `quizzes`) to support optional `order_index` safely.
+   - Added unit tests for CORD flow (Create-Order-Read-Delete), not only isolated CRUD actions:
+     - `tests/domains/internal_admin_sections/test_internal_admin_sections_router.py`
+     - `tests/domains/internal_admin_lessons/test_internal_admin_lessons_router.py`
+     - `tests/domains/internal_admin_quizzes/test_internal_admin_quizzes_router.py`
+   - Extended domain service tests to validate auto-order assignment when create payload omits explicit order.
+   - UAT executed and documented in `docs/uat-p4-2.md`.
+3. **P5.1 - Internal admin enrollments CORD foundation** (completed).
+   - Added role-protected internal endpoints:
+     - `GET /internal/admin/enrollments` (paginated + filters)
+     - `POST /internal/admin/enrollments`
+     - `PATCH /internal/admin/enrollments/{enrollment_id}` (activation status)
+     - `DELETE /internal/admin/enrollments/{enrollment_id}`
+   - Added service-level pagination/filtering and integrity mapping for duplicate/user/course conflicts.
+   - Added unit tests for service and router CORD coverage.
+4. **P5.2 - Frontend admin enrollments operations** (completed).
+   - Added role route `/admin/enrollments` with paginated inbox and compact row actions.
+   - Added create flow with selector modals (user/course) to avoid manual UUID entry.
+   - Added activation update and guarded delete actions with inline confirmations.
+   - Added Next API bridge routes:
+     - `GET/POST /api/admin/enrollments`
+     - `PATCH/DELETE /api/admin/enrollments/{enrollmentId}`
+5. **P5.3 - Admin UX hardening + frontend unit baseline** (completed).
+   - Sticky role topbar polished and aligned to workspace card layout for consistent visual density.
+   - Topbar workspace title duplication removed to keep a single clear page heading in content view.
+   - Entity selector fields in admin create forms now prioritize readable labels/descriptions over raw UUID display.
+   - Admin courses inbox actions compacted to icon controls (builder/edit/delete) to reduce row width and improve scan speed.
+   - Admin row subtitles now prioritize business-readable context (state/type/date) over internal UUID fragments.
+   - Section, lesson, quiz, and enrollment inbox filters now support picker-based entity selection (no manual UUID entry for key relations).
+   - Added frontend unit-test baseline (`vitest`) with helper coverage for admin selection/display formatting rules.
+   - UAT executed and documented in `docs/uat-p5-3.md`.
+6. **P6.1 - Course operations in builder (publish workflow)** (completed).
+   - Added internal endpoint support for single-course fetch:
+     - `GET /internal/admin/courses/{course_id}`
+   - Added Next bridge support:
+     - `GET /api/admin/courses/{courseId}`
+   - Builder now resolves course identity from backend (not query-only title).
+   - Builder includes publication-readiness controls (sections/lessons/quizzes counters + draft/publish toggle).
+   - Publish guardrail enforces minimum content completeness before publish action.
 
 ## Execution Order (Fast Track)
 
@@ -188,4 +233,11 @@ export P0_ADMIN_PASSWORD='Secret123!'
 - P3.5 admin delete operations completed on 2026-02-04.
 - P4 role security hardening (content and instructor scope) completed on 2026-02-04.
 - P4.1 admin course builder UX-driven completed on 2026-02-04.
+- P4.2 CORD quality gates and auto-order router hardening completed on 2026-02-04.
+- P4.2 CORD UAT executed and signed off on 2026-02-04.
+- P5.1 internal admin enrollments CORD foundation completed on 2026-02-04.
+- P5.2 frontend admin enrollments operations completed on 2026-02-04.
+- P5.3 admin UX hardening + frontend unit baseline completed on 2026-02-05.
+- P5.3 UX UAT executed and signed off on 2026-02-05.
+- P6.1 builder publication workflow completed on 2026-02-05.
 - Milestone 2 completed on 2026-02-04.

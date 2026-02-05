@@ -1,9 +1,35 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { AUTH_ROLES, getSessionFromRequest, hasValidSession } from "@/lib/auth";
-import { BackendApiError, deleteInternalAdminCourse, updateInternalAdminCourse } from "@/lib/api";
+import {
+  BackendApiError,
+  deleteInternalAdminCourse,
+  getInternalAdminCourse,
+  updateInternalAdminCourse
+} from "@/lib/api";
 import { logTelemetry } from "@/lib/telemetry";
 import type { InternalAdminCourseUpdateRequest } from "@/lib/types";
+
+export async function GET(
+  request: NextRequest,
+  context: { params: { courseId: string } }
+): Promise<NextResponse> {
+  const session = getSessionFromRequest(request);
+  if (!hasValidSession(session)) {
+    return NextResponse.json({ detail: "Unauthorized" }, { status: 401 });
+  }
+  if (session.role !== AUTH_ROLES.ADMIN) {
+    return NextResponse.json({ detail: "Forbidden" }, { status: 403 });
+  }
+
+  try {
+    const course = await getInternalAdminCourse(context.params.courseId, session.accessToken);
+    logTelemetry("admin.courses.get.success", { courseId: context.params.courseId });
+    return NextResponse.json(course, { status: 200 });
+  } catch (error) {
+    return handleAdminCoursesError("get", error);
+  }
+}
 
 export async function PATCH(
   request: NextRequest,
@@ -82,7 +108,7 @@ async function parseUpdatePayload(request: NextRequest): Promise<InternalAdminCo
   return Object.keys(update).length > 0 ? update : null;
 }
 
-function handleAdminCoursesError(action: "update" | "delete", error: unknown): NextResponse {
+function handleAdminCoursesError(action: "get" | "update" | "delete", error: unknown): NextResponse {
   if (error instanceof SyntaxError) {
     return NextResponse.json({ detail: "Invalid JSON payload" }, { status: 400 });
   }

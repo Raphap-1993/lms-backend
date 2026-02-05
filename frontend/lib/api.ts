@@ -24,6 +24,10 @@ import type {
   InternalAdminCourseCreateRequest,
   InternalAdminCourseUpdateRequest,
   InternalAdminCoursesRead,
+  InternalAdminEnrollmentRead,
+  InternalAdminEnrollmentCreateRequest,
+  InternalAdminEnrollmentUpdateRequest,
+  InternalAdminEnrollmentsRead,
   InternalAdminSectionRead,
   InternalAdminSectionCreateRequest,
   InternalAdminSectionUpdateRequest,
@@ -304,6 +308,13 @@ export function listInternalAdminCourses(options?: {
   });
 }
 
+export function getInternalAdminCourse(courseId: string, accessToken?: string | null): Promise<InternalAdminCourseRead> {
+  const encodedCourseId = encodeURIComponent(courseId);
+  return backendFetch<InternalAdminCourseRead>(`/internal/admin/courses/${encodedCourseId}`, {
+    accessToken
+  });
+}
+
 export function createInternalAdminCourse(
   payload: InternalAdminCourseCreateRequest,
   accessToken?: string | null
@@ -331,6 +342,81 @@ export function updateInternalAdminCourse(
 export function deleteInternalAdminCourse(courseId: string, accessToken?: string | null): Promise<void> {
   const encodedCourseId = encodeURIComponent(courseId);
   return backendFetch<void>(`/internal/admin/courses/${encodedCourseId}`, {
+    method: "DELETE",
+    accessToken
+  });
+}
+
+export function listInternalAdminEnrollments(options?: {
+  page?: number;
+  pageSize?: number;
+  query?: string | null;
+  userId?: string | null;
+  courseId?: string | null;
+  isActive?: boolean | null;
+  accessToken?: string | null;
+}): Promise<InternalAdminEnrollmentsRead> {
+  const page = options?.page;
+  const pageSize = options?.pageSize;
+  const query = options?.query?.trim();
+  const userId = options?.userId?.trim();
+  const courseId = options?.courseId?.trim();
+  const isActive = options?.isActive;
+
+  const searchParams = new URLSearchParams();
+  if (typeof page === "number" && Number.isFinite(page)) {
+    searchParams.set("page", String(page));
+  }
+  if (typeof pageSize === "number" && Number.isFinite(pageSize)) {
+    searchParams.set("page_size", String(pageSize));
+  }
+  if (query) {
+    searchParams.set("q", query);
+  }
+  if (userId) {
+    searchParams.set("user_id", userId);
+  }
+  if (courseId) {
+    searchParams.set("course_id", courseId);
+  }
+  if (typeof isActive === "boolean") {
+    searchParams.set("is_active", String(isActive));
+  }
+
+  const queryString = searchParams.toString();
+  const path = queryString ? `/internal/admin/enrollments?${queryString}` : "/internal/admin/enrollments";
+  return backendFetch<InternalAdminEnrollmentsRead>(path, {
+    accessToken: options?.accessToken
+  });
+}
+
+export function createInternalAdminEnrollment(
+  payload: InternalAdminEnrollmentCreateRequest,
+  accessToken?: string | null
+): Promise<InternalAdminEnrollmentRead> {
+  return backendFetch<InternalAdminEnrollmentRead>("/internal/admin/enrollments", {
+    method: "POST",
+    body: payload,
+    accessToken
+  });
+}
+
+export function updateInternalAdminEnrollment(
+  enrollmentId: string,
+  payload: InternalAdminEnrollmentUpdateRequest,
+  accessToken?: string | null
+): Promise<InternalAdminEnrollmentRead> {
+  const encodedEnrollmentId = encodeURIComponent(enrollmentId);
+  return backendFetch<InternalAdminEnrollmentRead>(`/internal/admin/enrollments/${encodedEnrollmentId}`, {
+    method: "PATCH",
+    body: payload,
+    accessToken
+  });
+}
+
+export function deleteInternalAdminEnrollment(enrollmentId: string, accessToken?: string | null): Promise<void> {
+  const encodedEnrollmentId = encodeURIComponent(enrollmentId);
+  return backendFetch<void>(`/internal/admin/enrollments/${encodedEnrollmentId}`, {
     method: "DELETE",
     accessToken
   });

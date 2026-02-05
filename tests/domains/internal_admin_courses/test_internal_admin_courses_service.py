@@ -94,6 +94,23 @@ def test_list_courses_paginated_returns_expected_payload() -> None:
     assert result["courses"] == [first, second]
 
 
+def test_get_course_returns_match_when_present() -> None:
+    current = _course()
+    db = FakeSession(scalar_items=[current])
+
+    found = service.get_course(db, current.id)
+
+    assert found is current
+
+
+def test_get_course_returns_none_when_missing() -> None:
+    db = FakeSession(scalar_items=[])
+
+    found = service.get_course(db, uuid.uuid4())
+
+    assert found is None
+
+
 def test_list_courses_paginated_clamps_page() -> None:
     first = _course()
     db = FakeSession(
@@ -116,7 +133,7 @@ def test_create_course_normalizes_description_and_persists() -> None:
         AdminCourseCreate(
             title="  New Course  ",
             description="   ",
-            is_published=True,
+            is_published=False,
         ),
         owner_id=uuid.uuid4(),
     )
@@ -124,9 +141,26 @@ def test_create_course_normalizes_description_and_persists() -> None:
     assert created in db.added
     assert created.title == "New Course"
     assert created.description is None
-    assert created.is_published is True
+    assert created.is_published is False
     assert db.commit_called is True
     assert db.refresh_called is True
+
+
+def test_create_course_rejects_published_flag_without_content() -> None:
+    db = FakeSession()
+
+    with pytest.raises(service.AdminCoursePublishValidationError):
+        service.create_course(
+            db,
+            AdminCourseCreate(
+                title="Published course",
+                description=None,
+                is_published=True,
+            ),
+            owner_id=uuid.uuid4(),
+        )
+
+    assert db.commit_called is False
 
 
 def test_create_course_rolls_back_on_integrity_error() -> None:
@@ -148,7 +182,7 @@ def test_create_course_rolls_back_on_integrity_error() -> None:
 
 def test_update_course_updates_admin_fields() -> None:
     current = _course(is_published=False)
-    db = FakeSession(scalar_items=[current])
+    db = FakeSession(scalar_items=[current], execute_queue=[[(1,)], [(1,)], [(1,)]])
 
     updated = service.update_course(
         db,
@@ -165,6 +199,33 @@ def test_update_course_updates_admin_fields() -> None:
     assert current.description == "Updated description"
     assert current.is_published is True
     assert db.commit_called is True
+
+
+def test_update_course_rejects_publish_when_not_ready() -> None:
+    current = _course(is_published=False)
+    db = FakeSession(scalar_items=[current], execute_queue=[[(1,)], [(0,)], [(1,)]])
+
+    with pytest.raises(service.AdminCoursePublishValidationError):
+        service.update_course(
+            db,
+            current.id,
+            AdminCourseUpdate(is_published=True),
+        )
+
+    assert db.commit_called is False
+
+
+def test_get_course_readiness_counts() -> None:
+    db = FakeSession(execute_queue=[[(2,)], [(5,)], [(3,)]])
+
+    result = service.get_course_readiness(db, uuid.uuid4())
+
+    assert result == {
+        "sections_count": 2,
+        "lessons_count": 5,
+        "quizzes_count": 3,
+        "is_publishable": True,
+    }
 
 
 def test_update_course_returns_none_when_missing() -> None:
