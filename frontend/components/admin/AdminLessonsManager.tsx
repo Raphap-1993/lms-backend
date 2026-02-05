@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useMemo, useState } from "react";
 
 import {
@@ -8,21 +9,34 @@ import {
   AdminCrudListTopBar,
   AdminCrudMeta,
   AdminCrudPager,
+  AdminDeleteConfirmPanel,
   AdminRowsPerPage,
   IconChevron,
   IconPencil,
   IconTrash
 } from "@/components/admin/AdminCrudLayout";
+import { EntityPickerModal } from "@/components/admin/EntityPickerModal";
+import { RichTextComposer } from "@/components/editor/RichTextComposer";
+import {
+  buildCoursePickerSubtitle,
+  buildLessonRowSubtitle,
+  buildSectionPickerSubtitle,
+  resolveSelectedEntityLabel
+} from "@/lib/admin-display";
+import { readTextLessonBody } from "@/lib/lesson-rich-text";
 import type {
+  InternalAdminCoursesRead,
   InternalAdminLessonCreateRequest,
   InternalAdminLessonRead,
   InternalAdminLessonsRead,
   InternalAdminLessonType,
-  InternalAdminLessonUpdateRequest
+  InternalAdminLessonUpdateRequest,
+  InternalAdminSectionsRead
 } from "@/lib/types";
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
 const LESSON_TYPE_OPTIONS: readonly InternalAdminLessonType[] = ["video", "text", "quiz"];
+const VIDEO_DRAFT_PLACEHOLDER_URL = "cloudflare://pending-upload";
 type LessonTypeFilter = InternalAdminLessonType | "";
 
 type AdminLessonsManagerProps = {
@@ -56,16 +70,26 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
 
   const [isListPending, setIsListPending] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
+  const [listSuccess, setListSuccess] = useState<string | null>(null);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [createState, setCreateState] = useState<CreateFormState>({
     section_id: initialData.section_id ?? "",
     title: "",
     lesson_type: "text",
-    order_index: "1",
+    order_index: "",
     is_required: true,
     content_json: JSON.stringify(templateForLessonType("text"), null, 2)
   });
+  const [selectedSectionLabel, setSelectedSectionLabel] = useState<string | null>(null);
+  const [selectedSectionDescription, setSelectedSectionDescription] = useState<string | null>(null);
+  const [isSectionPickerOpen, setIsSectionPickerOpen] = useState(false);
+  const [selectedSectionFilterLabel, setSelectedSectionFilterLabel] = useState<string | null>(null);
+  const [isSectionFilterPickerOpen, setIsSectionFilterPickerOpen] = useState(false);
+  const [selectedCourseFilterLabel, setSelectedCourseFilterLabel] = useState<string | null>(null);
+  const [isCourseFilterPickerOpen, setIsCourseFilterPickerOpen] = useState(false);
+  const [isAdvancedEditorOpen, setIsAdvancedEditorOpen] = useState(false);
+  const [textBodyInput, setTextBodyInput] = useState(readTextLessonBody(templateForLessonType("text")));
   const [createPending, setCreatePending] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [createSuccess, setCreateSuccess] = useState<string | null>(null);
@@ -76,16 +100,24 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
       pieces.push(`query "${appliedQuery}"`);
     }
     if (appliedCourseId) {
-      pieces.push(`course ${appliedCourseId}`);
+      pieces.push("course selected");
     }
     if (appliedSectionId) {
-      pieces.push(`section ${appliedSectionId}`);
+      pieces.push("section selected");
     }
     if (appliedLessonType) {
       pieces.push(`type ${appliedLessonType}`);
     }
     return pieces.join(" - ");
   }, [appliedCourseId, appliedLessonType, appliedQuery, appliedSectionId]);
+
+  const videoBuilderHref = useMemo(() => {
+    const selectedCourseId = (courseIdInput.trim() || appliedCourseId.trim()).trim();
+    if (selectedCourseId) {
+      return `/admin/courses/${selectedCourseId}/builder`;
+    }
+    return "/admin/courses";
+  }, [appliedCourseId, courseIdInput]);
 
   async function loadLessons(options?: {
     page?: number;
@@ -130,6 +162,12 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
       setCourseIdInput(body.course_id ?? "");
       setAppliedLessonType(body.lesson_type ?? "");
       setLessonTypeInput(body.lesson_type ?? "");
+      if (!body.section_id) {
+        setSelectedSectionFilterLabel(null);
+      }
+      if (!body.course_id) {
+        setSelectedCourseFilterLabel(null);
+      }
     } catch {
       setListError("Unable to load lessons right now.");
     } finally {
@@ -142,10 +180,11 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
     setCreatePending(true);
     setCreateError(null);
     setCreateSuccess(null);
+    setListSuccess(null);
 
     const payload = toCreatePayload(createState);
     if (!payload) {
-      setCreateError("Section, title, order, and valid content JSON are required.");
+      setCreateError("Section, title, and valid content JSON are required.");
       setCreatePending(false);
       return;
     }
@@ -168,10 +207,12 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
         section_id: payload.section_id,
         title: "",
         lesson_type: payload.lesson_type,
-        order_index: "1",
+        order_index: "",
         is_required: true,
         content_json: JSON.stringify(templateForLessonType(payload.lesson_type), null, 2)
       });
+      setIsAdvancedEditorOpen(false);
+      setTextBodyInput(readTextLessonBody(templateForLessonType("text")));
       setIsCreateOpen(false);
 
       await loadLessons({
@@ -193,7 +234,7 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
     setLessons((prev) => prev.map((lesson) => (lesson.id === updatedLesson.id ? updatedLesson : lesson)));
   }
 
-  async function handleLessonDeleted(_lessonId: string) {
+  async function handleLessonDeleted(deletedLesson: { id: string; title: string }) {
     const shouldGoPreviousPage = lessons.length === 1 && page > 1;
     await loadLessons({
       page: shouldGoPreviousPage ? page - 1 : page,
@@ -203,10 +244,12 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
       courseId: appliedCourseId || null,
       lessonType: appliedLessonType || null
     });
+    setListSuccess(`Lesson "${deletedLesson.title}" deleted.`);
   }
 
   async function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setListSuccess(null);
     await loadLessons({
       page: 1,
       pageSize,
@@ -222,6 +265,9 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
       return;
     }
 
+    setSelectedCourseFilterLabel(null);
+    setSelectedSectionFilterLabel(null);
+    setListSuccess(null);
     await loadLessons({
       page: 1,
       pageSize,
@@ -233,6 +279,7 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
   }
 
   async function handlePageSizeChange(value: number) {
+    setListSuccess(null);
     await loadLessons({
       page: 1,
       pageSize: value,
@@ -244,6 +291,7 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
   }
 
   async function goToPage(targetPage: number) {
+    setListSuccess(null);
     await loadLessons({
       page: targetPage,
       pageSize,
@@ -252,6 +300,95 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
       courseId: appliedCourseId || null,
       lessonType: appliedLessonType ? appliedLessonType : null
     });
+  }
+
+  async function loadSectionPickerPage(params: {
+    page: number;
+    pageSize: number;
+    query: string | null;
+  }): Promise<{ items: { id: string; title: string; subtitle?: string }[]; page: number; totalPages: number }> {
+    const searchParams = new URLSearchParams();
+    searchParams.set("page", String(params.page));
+    searchParams.set("page_size", String(params.pageSize));
+    if (params.query?.trim()) {
+      searchParams.set("q", params.query.trim());
+    }
+    if (courseIdInput.trim()) {
+      searchParams.set("course_id", courseIdInput.trim());
+    }
+
+    const response = await fetch(`/api/admin/sections?${searchParams.toString()}`, { method: "GET" });
+    const body = (await response.json()) as InternalAdminSectionsRead & { detail?: string };
+    if (!response.ok) {
+      throw new Error(body.detail ?? "Unable to load sections.");
+    }
+
+    return {
+      items: body.sections.map((section) => ({
+        id: section.id,
+        title: `${section.order_index}. ${section.title}`,
+        subtitle: buildSectionPickerSubtitle(section.order_index, Boolean(courseIdInput.trim()))
+      })),
+      page: body.page,
+      totalPages: body.total_pages
+    };
+  }
+
+  async function loadCoursePickerPage(params: {
+    page: number;
+    pageSize: number;
+    query: string | null;
+  }): Promise<{ items: { id: string; title: string; subtitle?: string }[]; page: number; totalPages: number }> {
+    const searchParams = new URLSearchParams();
+    searchParams.set("page", String(params.page));
+    searchParams.set("page_size", String(params.pageSize));
+    if (params.query?.trim()) {
+      searchParams.set("q", params.query.trim());
+    }
+
+    const response = await fetch(`/api/admin/courses?${searchParams.toString()}`, { method: "GET" });
+    const body = (await response.json()) as InternalAdminCoursesRead & { detail?: string };
+    if (!response.ok) {
+      throw new Error(body.detail ?? "Unable to load courses.");
+    }
+
+    return {
+      items: body.courses.map((course) => ({
+        id: course.id,
+        title: course.title,
+        subtitle: buildCoursePickerSubtitle(course.description, course.is_published)
+      })),
+      page: body.page,
+      totalPages: body.total_pages
+    };
+  }
+
+  function handleLessonTypeChange(nextType: InternalAdminLessonType) {
+    if (nextType === "text") {
+      const nextContent = { body: textBodyInput.trim() ? textBodyInput : readTextLessonBody(templateForLessonType("text")) };
+      setCreateState((prev) => ({
+        ...prev,
+        lesson_type: nextType,
+        content_json: JSON.stringify(nextContent, null, 2)
+      }));
+      return;
+    }
+
+    if (nextType === "video") {
+      const nextContent = templateForLessonType("video");
+      setCreateState((prev) => ({
+        ...prev,
+        lesson_type: nextType,
+        content_json: JSON.stringify(nextContent, null, 2)
+      }));
+      return;
+    }
+
+    setCreateState((prev) => ({
+      ...prev,
+      lesson_type: nextType,
+      content_json: JSON.stringify(templateForLessonType(nextType), null, 2)
+    }));
   }
 
   return (
@@ -273,40 +410,39 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
           <h3 className="text-lg font-semibold text-ink-900">Create lesson</h3>
           <form className="mt-3 grid gap-3 md:grid-cols-2" onSubmit={handleCreateLesson}>
             <label className="space-y-1">
-              <span className="text-xs uppercase tracking-[0.12em] text-ink-500">Section ID</span>
-              <input
-                type="text"
-                value={createState.section_id}
-                onChange={(event) => setCreateState((prev) => ({ ...prev, section_id: event.target.value }))}
-                className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-                required
-              />
+              <span className="text-xs uppercase tracking-[0.12em] text-ink-500">Section / module</span>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={resolveSelectedEntityLabel(
+                    selectedSectionLabel,
+                    Boolean(createState.section_id),
+                    "Selected section from filters"
+                  )}
+                  readOnly
+                  placeholder="Select a section"
+                  className="w-full rounded-xl border border-surface-200 bg-surface-50 px-3 py-2 text-sm text-ink-700 outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setIsSectionPickerOpen(true)}
+                  className="whitespace-nowrap rounded-xl border border-surface-200 bg-white px-3 py-2 text-xs font-medium text-ink-700 transition hover:bg-surface-100"
+                >
+                  Select
+                </button>
+              </div>
+              <p className="text-xs text-ink-500">{selectedSectionDescription ?? "Pick a module from the selector."}</p>
             </label>
 
-            <label className="space-y-1">
-              <span className="text-xs uppercase tracking-[0.12em] text-ink-500">Order</span>
-              <input
-                type="number"
-                min={1}
-                value={createState.order_index}
-                onChange={(event) => setCreateState((prev) => ({ ...prev, order_index: event.target.value }))}
-                className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-                required
-              />
-            </label>
+            <p className="rounded-xl border border-surface-200 bg-surface-50 px-3 py-2 text-sm text-ink-600">
+              Lesson order is assigned automatically.
+            </p>
 
             <label className="space-y-1">
               <span className="text-xs uppercase tracking-[0.12em] text-ink-500">Lesson type</span>
               <select
                 value={createState.lesson_type}
-                onChange={(event) => {
-                  const nextType = event.target.value as InternalAdminLessonType;
-                  setCreateState((prev) => ({
-                    ...prev,
-                    lesson_type: nextType,
-                    content_json: JSON.stringify(templateForLessonType(nextType), null, 2)
-                  }));
-                }}
+                onChange={(event) => handleLessonTypeChange(event.target.value as InternalAdminLessonType)}
                 className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
               >
                 {LESSON_TYPE_OPTIONS.map((lessonType) => (
@@ -338,13 +474,76 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
               />
             </label>
 
+            {createState.lesson_type === "text" && (
+              <label className="space-y-1 md:col-span-2">
+                <span className="text-xs uppercase tracking-[0.12em] text-ink-500">Lesson body</span>
+                <RichTextComposer
+                  value={textBodyInput}
+                  onChange={(nextValue) => {
+                    setTextBodyInput(nextValue);
+                    setCreateState((prev) => ({
+                      ...prev,
+                      content_json: JSON.stringify({ body: nextValue }, null, 2)
+                    }));
+                  }}
+                />
+              </label>
+            )}
+
+            {createState.lesson_type === "video" && (
+              <div className="space-y-2 rounded-xl border border-brand-200 bg-brand-50/60 p-3 md:col-span-2">
+                <p className="text-xs uppercase tracking-[0.12em] text-brand-700">Video workflow</p>
+                <p className="text-sm text-ink-700">
+                  This creates a <strong>draft video lesson</strong>. After creation, attach real stream metadata from
+                  Cloudflare in Course Builder.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Link
+                    href={videoBuilderHref}
+                    className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100"
+                  >
+                    {videoBuilderHref === "/admin/courses" ? "Open courses" : "Open course builder"}
+                  </Link>
+                  <Link
+                    href="/admin/settings/manual#cloudflare"
+                    className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100"
+                  >
+                    Cloudflare guide
+                  </Link>
+                </div>
+              </div>
+            )}
+
+            {createState.lesson_type === "quiz" && (
+              <p className="md:col-span-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                For quizzes, use the dedicated Quizzes page for a simpler guided workflow.
+              </p>
+            )}
+
             <label className="space-y-1 md:col-span-2">
-              <span className="text-xs uppercase tracking-[0.12em] text-ink-500">Content JSON</span>
-              <textarea
-                value={createState.content_json}
-                onChange={(event) => setCreateState((prev) => ({ ...prev, content_json: event.target.value }))}
-                className="min-h-28 w-full rounded-xl border border-surface-200 bg-white px-3 py-2 font-mono text-xs text-ink-900 outline-none sm:min-h-36"
-              />
+              <button
+                type="button"
+                onClick={() => setIsAdvancedEditorOpen((prev) => !prev)}
+                className="rounded-lg border border-surface-200 bg-white px-2.5 py-1.5 text-xs font-medium text-ink-700 transition hover:bg-surface-100"
+              >
+                {isAdvancedEditorOpen ? "Hide advanced JSON" : "Advanced JSON"}
+              </button>
+              {isAdvancedEditorOpen && (
+                <textarea
+                  value={createState.content_json}
+                  onChange={(event) => {
+                    const nextValue = event.target.value;
+                    setCreateState((prev) => ({ ...prev, content_json: nextValue }));
+                    if (createState.lesson_type === "text") {
+                      const parsed = parseJsonObject(nextValue);
+                      if (parsed) {
+                        setTextBodyInput(readTextLessonBody(parsed));
+                      }
+                    }
+                  }}
+                  className="mt-2 min-h-28 w-full rounded-xl border border-surface-200 bg-white px-3 py-2 font-mono text-xs text-ink-900 outline-none sm:min-h-36"
+                />
+              )}
             </label>
 
             <div className="md:col-span-2 flex items-center gap-3">
@@ -362,11 +561,56 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
         </section>
       )}
 
+      <EntityPickerModal
+        isOpen={isSectionPickerOpen}
+        title="Select section"
+        searchPlaceholder="Search section title"
+        emptyLabel="No sections found."
+        onClose={() => setIsSectionPickerOpen(false)}
+        onPick={(item) => {
+          setCreateState((prev) => ({ ...prev, section_id: item.id }));
+          setSelectedSectionLabel(item.title);
+          setSelectedSectionDescription(item.subtitle ?? null);
+          setSectionIdInput(item.id);
+          setSelectedSectionFilterLabel(item.title);
+          setIsSectionPickerOpen(false);
+        }}
+        fetchPage={loadSectionPickerPage}
+      />
+
+      <EntityPickerModal
+        isOpen={isCourseFilterPickerOpen}
+        title="Filter by course"
+        searchPlaceholder="Search course title"
+        emptyLabel="No courses found."
+        onClose={() => setIsCourseFilterPickerOpen(false)}
+        onPick={(item) => {
+          setCourseIdInput(item.id);
+          setSelectedCourseFilterLabel(item.title);
+          setIsCourseFilterPickerOpen(false);
+        }}
+        fetchPage={loadCoursePickerPage}
+      />
+
+      <EntityPickerModal
+        isOpen={isSectionFilterPickerOpen}
+        title="Filter by section"
+        searchPlaceholder="Search section title"
+        emptyLabel="No sections found."
+        onClose={() => setIsSectionFilterPickerOpen(false)}
+        onPick={(item) => {
+          setSectionIdInput(item.id);
+          setSelectedSectionFilterLabel(item.title);
+          setIsSectionFilterPickerOpen(false);
+        }}
+        fetchPage={loadSectionPickerPage}
+      />
+
       <section className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur">
         <AdminCrudListTopBar
           filters={
             <form
-              className="grid w-full gap-2 md:grid-cols-2 xl:max-w-5xl xl:grid-cols-[minmax(0,1fr)_280px_280px_160px_auto]"
+              className="grid w-full gap-2 md:grid-cols-2 xl:max-w-5xl xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_160px_auto]"
               onSubmit={handleSearchSubmit}
             >
               <input
@@ -376,20 +620,70 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
                 placeholder="Search by lesson title"
                 className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
               />
-              <input
-                type="text"
-                value={courseIdInput}
-                onChange={(event) => setCourseIdInput(event.target.value)}
-                placeholder="Filter by course ID"
-                className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-              />
-              <input
-                type="text"
-                value={sectionIdInput}
-                onChange={(event) => setSectionIdInput(event.target.value)}
-                placeholder="Filter by section ID"
-                className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-              />
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={resolveSelectedEntityLabel(
+                    selectedCourseFilterLabel,
+                    Boolean(courseIdInput),
+                    "Course selected"
+                  )}
+                  readOnly
+                  placeholder="Filter by course"
+                  className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setIsCourseFilterPickerOpen(true)}
+                  className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100"
+                >
+                  Pick
+                </button>
+                {courseIdInput && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCourseIdInput("");
+                      setSelectedCourseFilterLabel(null);
+                    }}
+                    className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={resolveSelectedEntityLabel(
+                    selectedSectionFilterLabel,
+                    Boolean(sectionIdInput),
+                    "Section selected"
+                  )}
+                  readOnly
+                  placeholder="Filter by section"
+                  className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setIsSectionFilterPickerOpen(true)}
+                  className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100"
+                >
+                  Pick
+                </button>
+                {sectionIdInput && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSectionIdInput("");
+                      setSelectedSectionFilterLabel(null);
+                    }}
+                    className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
               <select
                 value={lessonTypeInput}
                 onChange={(event) => setLessonTypeInput(event.target.value as InternalAdminLessonType | "")}
@@ -430,6 +724,7 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
           totalPages={totalPages}
         />
 
+        {listSuccess && <p className="mt-2 text-sm text-brand-700">{listSuccess}</p>}
         {listError && <p className="mt-2 text-sm text-rose-700">{listError}</p>}
 
         <div className="mt-3 space-y-3">
@@ -444,7 +739,7 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
               key={lesson.id}
               lesson={lesson}
               onLessonUpdated={handleLessonUpdated}
-              onLessonDeleted={(lessonId) => void handleLessonDeleted(lessonId)}
+              onLessonDeleted={(deletedLesson) => void handleLessonDeleted(deletedLesson)}
             />
           ))}
         </div>
@@ -464,15 +759,19 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
 type AdminLessonRowProps = {
   lesson: InternalAdminLessonRead;
   onLessonUpdated: (lesson: InternalAdminLessonRead) => void;
-  onLessonDeleted: (lessonId: string) => Promise<void> | void;
+  onLessonDeleted: (deletedLesson: { id: string; title: string }) => Promise<void> | void;
 };
 
 function AdminLessonRow({ lesson, onLessonUpdated, onLessonDeleted }: AdminLessonRowProps) {
+  const isTextLesson = lesson.lesson_type === "text";
   const [title, setTitle] = useState(lesson.title);
   const [orderIndex, setOrderIndex] = useState(String(lesson.order_index));
   const [isRequired, setIsRequired] = useState(lesson.is_required);
   const [contentJson, setContentJson] = useState(JSON.stringify(lesson.content, null, 2));
+  const [textBodyInput, setTextBodyInput] = useState(readTextLessonBody(lesson.content));
+  const [isAdvancedEditorOpen, setIsAdvancedEditorOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [isDeletePending, setIsDeletePending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -542,6 +841,9 @@ function AdminLessonRow({ lesson, onLessonUpdated, onLessonDeleted }: AdminLesso
       setOrderIndex(String(body.order_index));
       setIsRequired(body.is_required);
       setContentJson(JSON.stringify(body.content, null, 2));
+      if (isTextLesson) {
+        setTextBodyInput(readTextLessonBody(body.content));
+      }
       setSuccess("Saved.");
     } catch {
       setError("Unable to update lesson right now.");
@@ -551,11 +853,6 @@ function AdminLessonRow({ lesson, onLessonUpdated, onLessonDeleted }: AdminLesso
   }
 
   async function handleDelete() {
-    const confirmed = window.confirm(`Delete lesson "${lesson.title}"? This action cannot be undone.`);
-    if (!confirmed) {
-      return;
-    }
-
     setIsDeletePending(true);
     setError(null);
     setSuccess(null);
@@ -570,7 +867,8 @@ function AdminLessonRow({ lesson, onLessonUpdated, onLessonDeleted }: AdminLesso
         return;
       }
 
-      await onLessonDeleted(lesson.id);
+      setIsDeleteConfirmOpen(false);
+      await onLessonDeleted({ id: lesson.id, title: lesson.title });
     } catch {
       setError("Unable to delete lesson right now.");
     } finally {
@@ -586,7 +884,7 @@ function AdminLessonRow({ lesson, onLessonUpdated, onLessonDeleted }: AdminLesso
             {lesson.order_index}. {title}
           </p>
           <p className="mt-0.5 text-xs text-ink-500">
-            {lesson.lesson_type} · {isRequired ? "required" : "optional"} · {lesson.section_id.slice(0, 8)}
+            {buildLessonRowSubtitle(lesson.lesson_type, isRequired)}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -600,13 +898,26 @@ function AdminLessonRow({ lesson, onLessonUpdated, onLessonDeleted }: AdminLesso
           <AdminActionIconButton
             title="Delete lesson"
             tone="danger"
-            onClick={() => void handleDelete()}
+            onClick={() => {
+              setIsDeleteConfirmOpen((prev) => !prev);
+              setError(null);
+              setSuccess(null);
+            }}
             disabled={isPending || isDeletePending}
           >
             <IconTrash />
           </AdminActionIconButton>
         </div>
       </div>
+
+      <AdminDeleteConfirmPanel
+        isOpen={isDeleteConfirmOpen}
+        title="Confirm lesson deletion"
+        description={`This permanently removes "${lesson.title}".`}
+        onCancel={() => setIsDeleteConfirmOpen(false)}
+        onConfirm={() => void handleDelete()}
+        isPending={isDeletePending}
+      />
 
       {isExpanded && (
         <div className="mt-3 grid gap-3 rounded-xl border border-surface-200 bg-white/80 p-3 md:grid-cols-[minmax(0,1fr)_120px_140px_120px]">
@@ -661,14 +972,50 @@ function AdminLessonRow({ lesson, onLessonUpdated, onLessonDeleted }: AdminLesso
             {isPending ? "Saving..." : "Save"}
           </button>
 
-          <label className="space-y-1 md:col-span-4">
-            <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Content JSON</span>
-            <textarea
-              value={contentJson}
-              onChange={(event) => setContentJson(event.target.value)}
-              className="min-h-24 w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 font-mono text-xs text-ink-900 outline-none sm:min-h-32"
-            />
-          </label>
+          {isTextLesson ? (
+            <div className="space-y-2 md:col-span-4">
+              <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Lesson body</span>
+              <RichTextComposer
+                value={textBodyInput}
+                onChange={(nextValue) => {
+                  setTextBodyInput(nextValue);
+                  const parsed = parseJsonObject(contentJson) ?? {};
+                  setContentJson(JSON.stringify({ ...parsed, body: nextValue }, null, 2));
+                }}
+                disabled={isPending || isDeletePending}
+              />
+              <button
+                type="button"
+                onClick={() => setIsAdvancedEditorOpen((prev) => !prev)}
+                className="rounded-lg border border-surface-200 bg-white px-2.5 py-1.5 text-xs font-medium text-ink-700 transition hover:bg-surface-100"
+              >
+                {isAdvancedEditorOpen ? "Hide advanced JSON" : "Advanced JSON"}
+              </button>
+              {isAdvancedEditorOpen && (
+                <textarea
+                  value={contentJson}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    setContentJson(next);
+                    const parsed = parseJsonObject(next);
+                    if (parsed) {
+                      setTextBodyInput(readTextLessonBody(parsed));
+                    }
+                  }}
+                  className="min-h-24 w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 font-mono text-xs text-ink-900 outline-none sm:min-h-32"
+                />
+              )}
+            </div>
+          ) : (
+            <label className="space-y-1 md:col-span-4">
+              <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Content JSON</span>
+              <textarea
+                value={contentJson}
+                onChange={(event) => setContentJson(event.target.value)}
+                className="min-h-24 w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 font-mono text-xs text-ink-900 outline-none sm:min-h-32"
+              />
+            </label>
+          )}
         </div>
       )}
 
@@ -685,10 +1032,14 @@ function AdminLessonRow({ lesson, onLessonUpdated, onLessonDeleted }: AdminLesso
 function toCreatePayload(state: CreateFormState): InternalAdminLessonCreateRequest | null {
   const sectionId = state.section_id.trim();
   const title = state.title.trim();
-  const orderIndex = Number.parseInt(state.order_index, 10);
+  const rawOrder = state.order_index.trim();
+  const orderIndex = rawOrder ? Number.parseInt(rawOrder, 10) : null;
   const content = parseJsonObject(state.content_json);
 
-  if (!sectionId || !title || !Number.isFinite(orderIndex) || orderIndex <= 0 || !content) {
+  if (!sectionId || !title || !content) {
+    return null;
+  }
+  if (orderIndex !== null && (!Number.isFinite(orderIndex) || orderIndex <= 0)) {
     return null;
   }
 
@@ -697,8 +1048,8 @@ function toCreatePayload(state: CreateFormState): InternalAdminLessonCreateReque
     title,
     lesson_type: state.lesson_type,
     content,
-    order_index: orderIndex,
-    is_required: state.is_required
+    is_required: state.is_required,
+    ...(orderIndex !== null ? { order_index: orderIndex } : {})
   };
 }
 
@@ -721,7 +1072,7 @@ function canonicalJson(value: Record<string, unknown>): string {
 function templateForLessonType(lessonType: InternalAdminLessonType): Record<string, unknown> {
   if (lessonType === "video") {
     return {
-      embed_url: "https://example.com/video.m3u8"
+      embed_url: VIDEO_DRAFT_PLACEHOLDER_URL
     };
   }
   if (lessonType === "quiz") {
@@ -739,7 +1090,7 @@ function templateForLessonType(lessonType: InternalAdminLessonType): Record<stri
     };
   }
   return {
-    body: "Lesson content"
+    body: "<p>Lesson content</p>"
   };
 }
 
