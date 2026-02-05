@@ -151,6 +151,19 @@ Target: next hours (execution-focused sprint).
    - Added script-level tests for redirect expectation behavior.
    - RC smoke executed with role matrix on active services.
    - RC UAT evidence documented in `docs/uat-rc-m2.md`.
+8. **P8 - Accelerated orchestration runner** (completed).
+   - Added one-command automation runner:
+     - `python -m app.scripts.p8_p10_automation`
+   - Runner executes seed + role smoke matrix + admin operational lifecycle in sequence.
+9. **P9 - Automated quality gates in orchestration** (completed).
+   - Runner now executes:
+     - `npm --prefix frontend run test:unit`
+     - `npm --prefix frontend run build`
+     - `pytest -q`
+   - Any failing gate marks the run as failed and stops release progression.
+10. **P10 - Evidence and traceability output** (completed).
+   - Runner emits a timestamped markdown report with step timings and outcomes.
+   - Latest evidence file: `docs/uat-p8-p10-automation.md`.
 
 ## Execution Order (Fast Track)
 
@@ -187,6 +200,22 @@ export P0_INSTRUCTOR_EMAIL=instructor@example.com
 export P0_INSTRUCTOR_PASSWORD='Secret123!'
 export P0_ADMIN_EMAIL=admin@example.com
 export P0_ADMIN_PASSWORD='Secret123!'
+```
+
+## P8-P10 Automation Command
+
+Run this command with backend/frontend services up:
+
+```bash
+python -m app.scripts.p8_p10_automation \
+  --backend-url http://127.0.0.1:8000 \
+  --frontend-url http://127.0.0.1:3000
+```
+
+Latest execution evidence is written to:
+
+```text
+docs/uat-p8-p10-automation.md
 ```
 
 ## QA Acceptance Checklist (P0)
@@ -247,4 +276,5 @@ export P0_ADMIN_PASSWORD='Secret123!'
 - P6.1 builder publication workflow completed on 2026-02-05.
 - P6.2 RC validation and smoke hardening completed on 2026-02-05.
 - RC UAT executed and signed off on 2026-02-05.
-- Milestone 2 completed on 2026-02-04.
+- P8-P10 accelerated automation completed on 2026-02-05.
+- Milestone 2 completed on 2026-02-05.
