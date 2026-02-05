@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { Card } from "@/components/Card";
+import { RichTextContent } from "@/components/editor/RichTextContent";
 import { PageState } from "@/components/PageState";
 import { PrimaryCTA } from "@/components/PrimaryCTA";
 import { WorkspaceHeader } from "@/components/WorkspaceHeader";
@@ -84,12 +85,20 @@ export default async function LessonPlayerPage({
       {screen === "video_player" && (
         <Card>
           {data.video ? (
-            <video
-              className="w-full rounded-xl"
-              controls
-              poster={data.video.poster_url}
-              src={data.video.playback.hls_url}
-            />
+            <div className="space-y-3">
+              <div className="aspect-video w-full overflow-hidden rounded-xl border border-surface-200 bg-black">
+                <iframe
+                  src={`https://iframe.videodelivery.net/${data.video.stream_id}`}
+                  title={data.title}
+                  className="h-full w-full border-0"
+                  allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
+                  allowFullScreen
+                />
+              </div>
+              <p className="text-xs text-ink-500">
+                If playback fails, verify Cloudflare stream status is ready and lesson metadata is attached.
+              </p>
+            </div>
           ) : (
             <p className="text-sm text-ink-500">Video unavailable.</p>
           )}
@@ -99,7 +108,7 @@ export default async function LessonPlayerPage({
       {screen === "text_reader" && (
         <Card>
           {data.text ? (
-            <p className="text-sm text-ink-700">{data.text.body}</p>
+            <RichTextContent body={data.text.body} />
           ) : (
             <p className="text-sm text-ink-500">Text unavailable.</p>
           )}

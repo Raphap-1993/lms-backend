@@ -4,6 +4,8 @@ import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { AdminCrudMeta, AdminCrudPager, AdminDeleteConfirmPanel, AdminRowsPerPage } from "@/components/admin/AdminCrudLayout";
+import { RichTextComposer } from "@/components/editor/RichTextComposer";
+import { readTextLessonBody } from "@/lib/lesson-rich-text";
 import type {
   AdminLessonVideoRead,
   InternalAdminCourseRead,
@@ -26,6 +28,7 @@ import type {
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
 const LESSON_TYPE_OPTIONS: readonly InternalAdminLessonType[] = ["video", "text"];
+const VIDEO_DRAFT_PLACEHOLDER_URL = "cloudflare://pending-upload";
 
 type BuilderTab = "sections" | "lessons" | "quizzes";
 
@@ -109,8 +112,9 @@ export function CourseBuilderWorkspace({
   const [lessonCreateMessage, setLessonCreateMessage] = useState<string | null>(null);
   const [lessonsActionMessage, setLessonsActionMessage] = useState<string | null>(null);
   const [isLessonAdvancedEditorOpen, setIsLessonAdvancedEditorOpen] = useState(false);
-  const [lessonTextBodyInput, setLessonTextBodyInput] = useState("Lesson content");
-  const [lessonVideoUrlInput, setLessonVideoUrlInput] = useState("https://example.com/video.m3u8");
+  const [lessonTextBodyInput, setLessonTextBodyInput] = useState(
+    readTextLessonBody(defaultLessonTemplate("text"))
+  );
 
   const [quizCreate, setQuizCreate] = useState<QuizCreateForm>({
     title: "",
@@ -399,8 +403,7 @@ export function CourseBuilderWorkspace({
         content_json: JSON.stringify(defaultLessonTemplate(lessonCreate.lesson_type), null, 2)
       });
       setIsLessonAdvancedEditorOpen(false);
-      setLessonTextBodyInput("Lesson content");
-      setLessonVideoUrlInput("https://example.com/video.m3u8");
+      setLessonTextBodyInput(readTextLessonBody(defaultLessonTemplate("text")));
       setLessonCreateMessage("Lesson created.");
 
       await loadLessons({
@@ -481,10 +484,11 @@ export function CourseBuilderWorkspace({
 
   function handleLessonTypeChange(nextType: InternalAdminLessonType) {
     if (nextType === "text") {
+      const body = lessonTextBodyInput.trim() ? lessonTextBodyInput : readTextLessonBody(defaultLessonTemplate("text"));
       setLessonCreate((prev) => ({
         ...prev,
         lesson_type: nextType,
-        content_json: JSON.stringify({ body: lessonTextBodyInput.trim() || "Lesson content" }, null, 2)
+        content_json: JSON.stringify({ body }, null, 2)
       }));
       return;
     }
@@ -492,7 +496,7 @@ export function CourseBuilderWorkspace({
     setLessonCreate((prev) => ({
       ...prev,
       lesson_type: nextType,
-      content_json: JSON.stringify({ embed_url: lessonVideoUrlInput.trim() || "https://example.com/video.m3u8" }, null, 2)
+      content_json: JSON.stringify(defaultLessonTemplate("video"), null, 2)
     }));
   }
 
@@ -925,44 +929,36 @@ export function CourseBuilderWorkspace({
             {lessonCreate.lesson_type === "text" && (
               <label className="md:col-span-2 space-y-1">
                 <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Lesson body</span>
-                <textarea
+                <RichTextComposer
                   value={lessonTextBodyInput}
-                  onChange={(event) => {
-                    const nextValue = event.target.value;
+                  onChange={(nextValue) => {
                     setLessonTextBodyInput(nextValue);
                     setLessonCreate((prev) => ({
                       ...prev,
-                      content_json: JSON.stringify({ body: nextValue.trim() || "Lesson content" }, null, 2)
+                      content_json: JSON.stringify({ body: nextValue }, null, 2)
                     }));
                   }}
-                  className="min-h-24 w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
                   disabled={!hasSections}
                 />
               </label>
             )}
 
             {lessonCreate.lesson_type === "video" && (
-              <label className="md:col-span-2 space-y-1">
-                <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Video URL</span>
-                <input
-                  type="url"
-                  value={lessonVideoUrlInput}
-                  onChange={(event) => {
-                    const nextValue = event.target.value;
-                    setLessonVideoUrlInput(nextValue);
-                    setLessonCreate((prev) => ({
-                      ...prev,
-                      content_json: JSON.stringify(
-                        { embed_url: nextValue.trim() || "https://example.com/video.m3u8" },
-                        null,
-                        2
-                      )
-                    }));
-                  }}
-                  className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-                  disabled={!hasSections}
-                />
-              </label>
+              <div className="md:col-span-2 space-y-2 rounded-xl border border-brand-200 bg-brand-50/60 p-3">
+                <p className="text-xs uppercase tracking-[0.1em] text-brand-700">Video workflow</p>
+                <p className="text-sm text-ink-700">
+                  Create the lesson first, then use the Cloudflare controls in each lesson row to generate upload URL,
+                  check stream status, and attach metadata.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Link
+                    href="/admin/settings/manual#cloudflare"
+                    className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100"
+                  >
+                    Cloudflare guide
+                  </Link>
+                </div>
+              </div>
             )}
 
             <label className="md:col-span-2 space-y-1">
@@ -977,7 +973,16 @@ export function CourseBuilderWorkspace({
               {isLessonAdvancedEditorOpen && (
                 <textarea
                   value={lessonCreate.content_json}
-                  onChange={(event) => setLessonCreate((prev) => ({ ...prev, content_json: event.target.value }))}
+                  onChange={(event) => {
+                    const nextValue = event.target.value;
+                    setLessonCreate((prev) => ({ ...prev, content_json: nextValue }));
+                    if (lessonCreate.lesson_type === "text") {
+                      const parsed = parseJsonObject(nextValue);
+                      if (parsed) {
+                        setLessonTextBodyInput(readTextLessonBody(parsed));
+                      }
+                    }
+                  }}
                   className="mt-2 min-h-24 w-full rounded-xl border border-surface-200 bg-white px-3 py-2 font-mono text-xs text-ink-900 outline-none sm:min-h-28"
                   disabled={!hasSections}
                 />
@@ -1560,10 +1565,13 @@ type LessonRowProps = {
 
 function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
   const isVideoLesson = lesson.lesson_type === "video";
+  const isTextLesson = lesson.lesson_type === "text";
   const [title, setTitle] = useState(lesson.title);
   const [orderIndex, setOrderIndex] = useState(String(lesson.order_index));
   const [isRequired, setIsRequired] = useState(lesson.is_required);
   const [contentJson, setContentJson] = useState(JSON.stringify(lesson.content, null, 2));
+  const [textBodyInput, setTextBodyInput] = useState(readTextLessonBody(lesson.content));
+  const [isAdvancedEditorOpen, setIsAdvancedEditorOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [isDeletePending, setIsDeletePending] = useState(false);
@@ -1631,6 +1639,9 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
       setOrderIndex(String(body.order_index));
       setIsRequired(body.is_required);
       setContentJson(JSON.stringify(body.content, null, 2));
+      if (isTextLesson) {
+        setTextBodyInput(readTextLessonBody(body.content));
+      }
       setSuccess("Saved.");
       await onRefresh();
     } catch {
@@ -1831,11 +1842,47 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
         />
       </div>
 
-      <textarea
-        value={contentJson}
-        onChange={(event) => setContentJson(event.target.value)}
-        className="min-h-20 w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 font-mono text-xs text-ink-900 outline-none md:col-span-4"
-      />
+      {isTextLesson ? (
+        <div className="space-y-2 md:col-span-4">
+          <p className="text-xs uppercase tracking-[0.1em] text-ink-500">Lesson body</p>
+          <RichTextComposer
+            value={textBodyInput}
+            onChange={(nextValue) => {
+              setTextBodyInput(nextValue);
+              const parsed = parseJsonObject(contentJson) ?? {};
+              setContentJson(JSON.stringify({ ...parsed, body: nextValue }, null, 2));
+            }}
+            disabled={isPending || isDeletePending}
+          />
+          <button
+            type="button"
+            onClick={() => setIsAdvancedEditorOpen((prev) => !prev)}
+            className="rounded-lg border border-surface-200 bg-white px-2.5 py-1.5 text-xs font-medium text-ink-700 transition hover:bg-surface-100"
+          >
+            {isAdvancedEditorOpen ? "Hide advanced JSON" : "Advanced JSON"}
+          </button>
+          {isAdvancedEditorOpen && (
+            <textarea
+              value={contentJson}
+              onChange={(event) => {
+                const next = event.target.value;
+                setContentJson(next);
+                const parsed = parseJsonObject(next);
+                if (parsed) {
+                  setTextBodyInput(readTextLessonBody(parsed));
+                }
+              }}
+              className="min-h-20 w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 font-mono text-xs text-ink-900 outline-none"
+            />
+          )}
+        </div>
+      ) : (
+        <textarea
+          value={contentJson}
+          onChange={(event) => setContentJson(event.target.value)}
+          className="min-h-20 w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 font-mono text-xs text-ink-900 outline-none md:col-span-4"
+        />
+      )}
 
       {isVideoLesson && (
         <div className="space-y-3 rounded-lg border border-surface-200 bg-white p-3 md:col-span-4">
@@ -2243,9 +2290,9 @@ function canonicalJson(value: Record<string, unknown>): string {
 
 function defaultLessonTemplate(type: InternalAdminLessonType): Record<string, unknown> {
   if (type === "video") {
-    return { embed_url: "https://example.com/video.m3u8" };
+    return { embed_url: VIDEO_DRAFT_PLACEHOLDER_URL };
   }
-  return { body: "Lesson content" };
+  return { body: "<p>Lesson content</p>" };
 }
 
 function defaultQuizTemplate(): Record<string, unknown> {
