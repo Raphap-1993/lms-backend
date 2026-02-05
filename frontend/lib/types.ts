@@ -163,6 +163,21 @@ export type LessonPlayerRead = {
   };
 };
 
+export type LessonCompleteRequest = {
+  enrollment_id: string;
+  lesson_id: string;
+  score?: number | null;
+};
+
+export type LessonProgressRead = {
+  enrollment_id: string;
+  lesson_id: string;
+  lesson_type: "video" | "text" | "quiz";
+  is_completed: boolean;
+  score: number | null;
+  completed_at: string | null;
+};
+
 export type AdminDashboardSummaryRead = {
   total_users: number;
   total_courses: number;
@@ -482,6 +497,32 @@ export type InternalAdminQuizUpdateRequest = {
   content?: Record<string, unknown>;
   order_index?: number;
   is_required?: boolean;
+};
+
+export type InternalAdminCloudflareSettingsRead = {
+  account_id: string | null;
+  max_duration_seconds: number;
+  upload_ttl_seconds: number;
+  token_configured: boolean;
+  token_masked: string | null;
+  updated_at: string | null;
+  updated_by: string | null;
+};
+
+export type InternalAdminIntegrationsSettingsRead = {
+  contract_version: "internal-v1";
+  cloudflare: InternalAdminCloudflareSettingsRead;
+};
+
+export type InternalAdminCloudflareSettingsUpdateRequest = {
+  account_id?: string | null;
+  stream_api_token?: string | null;
+  max_duration_seconds?: number | null;
+  upload_ttl_seconds?: number | null;
+};
+
+export type InternalAdminIntegrationsSettingsUpdateRequest = {
+  cloudflare?: InternalAdminCloudflareSettingsUpdateRequest;
 };
 
 export type CourseRead = {
