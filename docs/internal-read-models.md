@@ -47,6 +47,7 @@ Contract:
 
 Endpoints:
 - `GET /internal/admin/courses`
+- `GET /internal/admin/courses/{course_id}`
 - `POST /internal/admin/courses`
 - `PATCH /internal/admin/courses/{course_id}`
 - `DELETE /internal/admin/courses/{course_id}`
@@ -59,8 +60,46 @@ List query params:
 Role:
 - `admin`
 
+Behavior:
+- `is_published=true` is blocked until the course has at least:
+  - one section
+  - one non-quiz lesson
+  - one quiz
+- `GET /internal/admin/courses/{course_id}` includes readiness counters used by builder operations:
+  - `sections_count`
+  - `lessons_count`
+  - `quizzes_count`
+  - `is_publishable`
+
 Contract:
 - `AdminCoursesRead` / `AdminCourseRead` (`contract_version = "internal-v1"` for list response)
+
+## Internal Admin Enrollments (CORD)
+
+Endpoints:
+- `GET /internal/admin/enrollments`
+- `POST /internal/admin/enrollments`
+- `PATCH /internal/admin/enrollments/{enrollment_id}`
+- `DELETE /internal/admin/enrollments/{enrollment_id}`
+
+List query params:
+- `page` (default `1`)
+- `page_size` (default `20`, max `100`)
+- `q` (optional user email/course title filter)
+- `user_id` (optional)
+- `course_id` (optional)
+- `is_active` (optional)
+
+Role:
+- `admin`
+
+Behavior:
+- Create validates user and course existence.
+- Update is restricted to activation status (`is_active`) to preserve enrollment identity.
+- Delete removes enrollment record.
+
+Contract:
+- `AdminEnrollmentsRead` / `AdminEnrollmentRead` (`contract_version = "internal-v1"` for list response)
 
 ## Internal Admin Sections (CRUD)
 
@@ -78,6 +117,10 @@ List query params:
 
 Role:
 - `admin`
+
+Create behavior:
+- `order_index` is optional in create payloads.
+- When omitted, backend assigns the next order index within the target course.
 
 Contract:
 - `AdminSectionsRead` / `AdminSectionRead` (`contract_version = "internal-v1"` for list response)
@@ -101,6 +144,10 @@ List query params:
 Role:
 - `admin`
 
+Create behavior:
+- `order_index` is optional in create payloads.
+- When omitted, backend assigns the next order index within the target section.
+
 Contract:
 - `AdminLessonsRead` / `AdminLessonRead` (`contract_version = "internal-v1"` for list response)
 
@@ -121,6 +168,10 @@ List query params:
 
 Role:
 - `admin`
+
+Create behavior:
+- `order_index` is optional in create payloads.
+- When omitted, backend assigns the next order index within the target section.
 
 Contract:
 - `AdminQuizzesRead` / `AdminQuizRead` (`contract_version = "internal-v1"` for list response)

@@ -32,14 +32,17 @@ This repo is a monorepo for a production LMS with:
   - admin sections CRUD (paginated, with delete)
   - admin lessons CRUD (paginated, with delete)
   - admin quizzes CRUD (paginated, with delete)
+  - admin enrollments CORD (paginated list + create/update activation/delete)
   - instructor dashboard
 - Frontend organized by role route groups:
   - `(public)` login and forgot-password
   - `(student)` dashboard/courses/lessons
   - `(instructor)` dashboard/courses
-  - `(admin)` dashboard/users/courses
+  - `(admin)` dashboard/users/enrollments/courses
 - Admin now includes a guided course builder route:
   - `/admin/courses/[courseId]/builder` (section/lesson/quiz workflow in one context)
+  - builder now includes publication-readiness controls (draft/published) based on content completeness
+  - publish guardrail is enforced in backend (not only in frontend)
 - Frontend auth bridge uses `app/api/auth/route.ts` + httpOnly cookies.
 - Role workspaces now share a consistent shell (left sidebar + topbar user card).
 - Self profile pages are available by role:
@@ -55,3 +58,5 @@ This repo is a monorepo for a production LMS with:
   - P2: completed
   - P3.1/P3.2/P3.3/P3.4: completed
   - P4 (role security hardening): completed
+  - P4.2 (admin CORD quality gates): completed
+  - P5.1/P5.2/P5.3 (admin enrollments + UX hardening): completed

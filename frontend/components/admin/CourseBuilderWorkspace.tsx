@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
-import { AdminCrudMeta, AdminCrudPager, AdminRowsPerPage } from "@/components/admin/AdminCrudLayout";
+import { AdminCrudMeta, AdminCrudPager, AdminDeleteConfirmPanel, AdminRowsPerPage } from "@/components/admin/AdminCrudLayout";
 import type {
+  InternalAdminCourseRead,
   InternalAdminLessonCreateRequest,
   InternalAdminLessonRead,
   InternalAdminLessonType,
@@ -28,6 +29,7 @@ type BuilderTab = "sections" | "lessons" | "quizzes";
 type CourseBuilderWorkspaceProps = {
   courseId: string;
   courseTitle: string | null;
+  initialCourse: InternalAdminCourseRead;
   initialTab: BuilderTab;
   initialSections: InternalAdminSectionsRead;
   initialLessons: InternalAdminLessonsRead;
@@ -36,20 +38,17 @@ type CourseBuilderWorkspaceProps = {
 
 type SectionCreateForm = {
   title: string;
-  order_index: string;
 };
 
 type LessonCreateForm = {
   title: string;
   lesson_type: InternalAdminLessonType;
-  order_index: string;
   is_required: boolean;
   content_json: string;
 };
 
 type QuizCreateForm = {
   title: string;
-  order_index: string;
   is_required: boolean;
   content_json: string;
 };
@@ -57,6 +56,7 @@ type QuizCreateForm = {
 export function CourseBuilderWorkspace({
   courseId,
   courseTitle,
+  initialCourse,
   initialTab,
   initialSections,
   initialLessons,
@@ -67,6 +67,10 @@ export function CourseBuilderWorkspace({
   const [sectionsData, setSectionsData] = useState(initialSections);
   const [lessonsData, setLessonsData] = useState(initialLessons);
   const [quizzesData, setQuizzesData] = useState(initialQuizzes);
+  const [course, setCourse] = useState(initialCourse);
+  const [courseActionPending, setCourseActionPending] = useState(false);
+  const [courseActionError, setCourseActionError] = useState<string | null>(null);
+  const [courseActionMessage, setCourseActionMessage] = useState<string | null>(null);
 
   const [selectedSectionId, setSelectedSectionId] = useState(
     initialSections.sections[0]?.id ?? initialLessons.section_id ?? initialQuizzes.section_id ?? ""
@@ -87,33 +91,48 @@ export function CourseBuilderWorkspace({
   const [lessonsError, setLessonsError] = useState<string | null>(null);
   const [quizzesError, setQuizzesError] = useState<string | null>(null);
 
-  const [sectionCreate, setSectionCreate] = useState<SectionCreateForm>({ title: "", order_index: "1" });
+  const [sectionCreate, setSectionCreate] = useState<SectionCreateForm>({ title: "" });
   const [sectionCreatePending, setSectionCreatePending] = useState(false);
   const [sectionCreateMessage, setSectionCreateMessage] = useState<string | null>(null);
+  const [sectionsActionMessage, setSectionsActionMessage] = useState<string | null>(null);
 
   const [lessonCreate, setLessonCreate] = useState<LessonCreateForm>({
     title: "",
     lesson_type: "text",
-    order_index: "1",
     is_required: true,
     content_json: JSON.stringify(defaultLessonTemplate("text"), null, 2)
   });
   const [lessonCreatePending, setLessonCreatePending] = useState(false);
   const [lessonCreateMessage, setLessonCreateMessage] = useState<string | null>(null);
+  const [lessonsActionMessage, setLessonsActionMessage] = useState<string | null>(null);
+  const [isLessonAdvancedEditorOpen, setIsLessonAdvancedEditorOpen] = useState(false);
+  const [lessonTextBodyInput, setLessonTextBodyInput] = useState("Lesson content");
+  const [lessonVideoUrlInput, setLessonVideoUrlInput] = useState("https://example.com/video.m3u8");
 
   const [quizCreate, setQuizCreate] = useState<QuizCreateForm>({
     title: "",
-    order_index: "1",
     is_required: true,
     content_json: JSON.stringify(defaultQuizTemplate(), null, 2)
   });
   const [quizCreatePending, setQuizCreatePending] = useState(false);
   const [quizCreateMessage, setQuizCreateMessage] = useState<string | null>(null);
+  const [quizzesActionMessage, setQuizzesActionMessage] = useState<string | null>(null);
+  const [isQuizAdvancedEditorOpen, setIsQuizAdvancedEditorOpen] = useState(false);
+  const [quizQuestionInput, setQuizQuestionInput] = useState("Sample question?");
+  const [quizOptionAInput, setQuizOptionAInput] = useState("Option A");
+  const [quizOptionBInput, setQuizOptionBInput] = useState("Option B");
+  const [quizCorrectAnswerInput, setQuizCorrectAnswerInput] = useState("Option A");
+  const [quizPassingScoreInput, setQuizPassingScoreInput] = useState("70");
 
   const sectionOptions = sectionsData.sections;
-  const hasSections = sectionOptions.length > 0;
+  const hasSectionOptions = sectionOptions.length > 0;
+  const hasSections = course.sections_count > 0;
+  const hasLessons = course.lessons_count > 0;
+  const hasQuizzes = course.quizzes_count > 0;
+  const canPublishCourse = course.is_publishable;
 
-  const currentCourseLabel = courseTitle?.trim() || `Course ${courseId.slice(0, 8)}`;
+  const currentCourseLabel = course.title?.trim() || courseTitle?.trim() || `Course ${courseId.slice(0, 8)}`;
+  const courseStatusLabel = course.is_published ? "Published" : "Draft";
 
   const sectionsSummary = useMemo(() => {
     const query = sectionsData.query?.trim();
@@ -126,7 +145,7 @@ export function CourseBuilderWorkspace({
       pieces.push(`query "${lessonsData.query}"`);
     }
     if (lessonsData.section_id) {
-      pieces.push(`section ${lessonsData.section_id.slice(0, 8)}`);
+      pieces.push("section selected");
     }
     return pieces.join(" - ");
   }, [lessonsData]);
@@ -137,10 +156,52 @@ export function CourseBuilderWorkspace({
       pieces.push(`query "${quizzesData.query}"`);
     }
     if (quizzesData.section_id) {
-      pieces.push(`section ${quizzesData.section_id.slice(0, 8)}`);
+      pieces.push("section selected");
     }
     return pieces.join(" - ");
   }, [quizzesData]);
+
+  const stepItems = useMemo(
+    () => [
+      {
+        key: "sections" as const,
+        label: "1. Sections / modules",
+        done: hasSections,
+        locked: false
+      },
+      {
+        key: "lessons" as const,
+        label: "2. Lessons",
+        done: hasLessons,
+        locked: !hasSections
+      },
+      {
+        key: "quizzes" as const,
+        label: "3. Quizzes",
+        done: hasQuizzes,
+        locked: !hasSections
+      }
+    ],
+    [hasLessons, hasQuizzes, hasSections]
+  );
+
+  const completedSteps = stepItems.filter((step) => step.done).length;
+  const progressLabel = `${completedSteps}/3 complete`;
+  const nextStep = useMemo(() => {
+    if (activeTab === "sections") {
+      return hasSections ? ("lessons" as BuilderTab) : null;
+    }
+    if (activeTab === "lessons") {
+      return hasSections ? ("quizzes" as BuilderTab) : null;
+    }
+    return null;
+  }, [activeTab, hasSections]);
+
+  useEffect(() => {
+    if (!hasSections && activeTab !== "sections") {
+      setActiveTab("sections");
+    }
+  }, [activeTab, hasSections]);
 
   async function loadSections(options?: {
     page?: number;
@@ -252,16 +313,18 @@ export function CourseBuilderWorkspace({
     event.preventDefault();
     setSectionCreatePending(true);
     setSectionCreateMessage(null);
+    setSectionsActionMessage(null);
     setSectionsError(null);
 
     const payload = toSectionCreatePayload(courseId, sectionCreate);
     if (!payload) {
-      setSectionsError("Title and a valid order are required.");
+      setSectionsError("Title is required.");
       setSectionCreatePending(false);
       return;
     }
 
     try {
+      const shouldAdvanceToLessons = !hasSections;
       const response = await fetch("/api/admin/sections", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -273,7 +336,7 @@ export function CourseBuilderWorkspace({
         return;
       }
 
-      setSectionCreate({ title: "", order_index: "1" });
+      setSectionCreate({ title: "" });
       setSelectedSectionId(body.id);
       setSectionCreateMessage("Section created.");
 
@@ -282,6 +345,10 @@ export function CourseBuilderWorkspace({
         loadLessons({ page: 1, pageSize: lessonsData.page_size, query: lessonsData.query ?? null, sectionId: body.id }),
         loadQuizzes({ page: 1, pageSize: quizzesData.page_size, query: quizzesData.query ?? null, sectionId: body.id })
       ]);
+      await reloadCourseOperations();
+      if (shouldAdvanceToLessons) {
+        setActiveTab("lessons");
+      }
     } catch {
       setSectionsError("Unable to create section right now.");
     } finally {
@@ -293,22 +360,24 @@ export function CourseBuilderWorkspace({
     event.preventDefault();
     setLessonCreatePending(true);
     setLessonCreateMessage(null);
+    setLessonsActionMessage(null);
     setLessonsError(null);
 
     if (!selectedSectionId) {
-      setLessonsError("Create a section first.");
+      setLessonsError("Select an active section context first.");
       setLessonCreatePending(false);
       return;
     }
 
     const payload = toLessonCreatePayload(selectedSectionId, lessonCreate);
     if (!payload) {
-      setLessonsError("Title, order, and valid content JSON are required.");
+      setLessonsError("Title and valid content JSON are required.");
       setLessonCreatePending(false);
       return;
     }
 
     try {
+      const shouldAdvanceToQuizzes = !hasLessons;
       const response = await fetch("/api/admin/lessons", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -323,10 +392,12 @@ export function CourseBuilderWorkspace({
       setLessonCreate({
         title: "",
         lesson_type: lessonCreate.lesson_type,
-        order_index: "1",
         is_required: true,
         content_json: JSON.stringify(defaultLessonTemplate(lessonCreate.lesson_type), null, 2)
       });
+      setIsLessonAdvancedEditorOpen(false);
+      setLessonTextBodyInput("Lesson content");
+      setLessonVideoUrlInput("https://example.com/video.m3u8");
       setLessonCreateMessage("Lesson created.");
 
       await loadLessons({
@@ -335,6 +406,10 @@ export function CourseBuilderWorkspace({
         query: lessonsData.query ?? null,
         sectionId: lessonsSectionFilter || selectedSectionId
       });
+      await reloadCourseOperations();
+      if (shouldAdvanceToQuizzes) {
+        setActiveTab("quizzes");
+      }
     } catch {
       setLessonsError("Unable to create lesson right now.");
     } finally {
@@ -346,17 +421,18 @@ export function CourseBuilderWorkspace({
     event.preventDefault();
     setQuizCreatePending(true);
     setQuizCreateMessage(null);
+    setQuizzesActionMessage(null);
     setQuizzesError(null);
 
     if (!selectedSectionId) {
-      setQuizzesError("Create a section first.");
+      setQuizzesError("Select an active section context first.");
       setQuizCreatePending(false);
       return;
     }
 
     const payload = toQuizCreatePayload(selectedSectionId, quizCreate);
     if (!payload) {
-      setQuizzesError("Title, order, and valid quiz JSON are required.");
+      setQuizzesError("Title and valid quiz JSON are required.");
       setQuizCreatePending(false);
       return;
     }
@@ -375,10 +451,15 @@ export function CourseBuilderWorkspace({
 
       setQuizCreate({
         title: "",
-        order_index: "1",
         is_required: true,
         content_json: JSON.stringify(defaultQuizTemplate(), null, 2)
       });
+      setIsQuizAdvancedEditorOpen(false);
+      setQuizQuestionInput("Sample question?");
+      setQuizOptionAInput("Option A");
+      setQuizOptionBInput("Option B");
+      setQuizCorrectAnswerInput("Option A");
+      setQuizPassingScoreInput("70");
       setQuizCreateMessage("Quiz created.");
 
       await loadQuizzes({
@@ -387,6 +468,7 @@ export function CourseBuilderWorkspace({
         query: quizzesData.query ?? null,
         sectionId: quizzesSectionFilter || selectedSectionId
       });
+      await reloadCourseOperations();
     } catch {
       setQuizzesError("Unable to create quiz right now.");
     } finally {
@@ -394,10 +476,115 @@ export function CourseBuilderWorkspace({
     }
   }
 
+  function handleLessonTypeChange(nextType: InternalAdminLessonType) {
+    if (nextType === "text") {
+      setLessonCreate((prev) => ({
+        ...prev,
+        lesson_type: nextType,
+        content_json: JSON.stringify({ body: lessonTextBodyInput.trim() || "Lesson content" }, null, 2)
+      }));
+      return;
+    }
+
+    setLessonCreate((prev) => ({
+      ...prev,
+      lesson_type: nextType,
+      content_json: JSON.stringify({ embed_url: lessonVideoUrlInput.trim() || "https://example.com/video.m3u8" }, null, 2)
+    }));
+  }
+
+  function applyGuidedQuizToJson(next?: {
+    question?: string;
+    optionA?: string;
+    optionB?: string;
+    correctAnswer?: string;
+    passingScore?: string;
+  }) {
+    const question = (next?.question ?? quizQuestionInput).trim() || "Sample question?";
+    const optionA = (next?.optionA ?? quizOptionAInput).trim() || "Option A";
+    const optionB = (next?.optionB ?? quizOptionBInput).trim() || "Option B";
+    const correctAnswerRaw = (next?.correctAnswer ?? quizCorrectAnswerInput).trim();
+    const correctAnswer = correctAnswerRaw && [optionA, optionB].includes(correctAnswerRaw) ? correctAnswerRaw : optionA;
+    const passingScoreValue = Number.parseInt(next?.passingScore ?? quizPassingScoreInput, 10);
+    const passingScore = Number.isFinite(passingScoreValue) ? Math.min(Math.max(passingScoreValue, 0), 100) : 70;
+
+    setQuizCreate((prev) => ({
+      ...prev,
+      content_json: JSON.stringify(
+        {
+          questions: [
+            {
+              id: crypto.randomUUID(),
+              type: "multiple_choice",
+              question,
+              options: [optionA, optionB],
+              correct_answer: correctAnswer
+            }
+          ],
+          passing_score: passingScore
+        },
+        null,
+        2
+      )
+    }));
+  }
+
   function handleSectionContextChange(sectionId: string) {
     setSelectedSectionId(sectionId);
     setLessonsSectionFilter(sectionId);
     setQuizzesSectionFilter(sectionId);
+  }
+
+  function switchBuilderTab(tab: BuilderTab) {
+    if (!hasSections && tab !== "sections") {
+      setSectionsError("Create the first section to unlock this step.");
+      setActiveTab("sections");
+      return;
+    }
+    setActiveTab(tab);
+  }
+
+  async function reloadCourseOperations() {
+    try {
+      const response = await fetch(`/api/admin/courses/${courseId}`, { method: "GET" });
+      const body = (await response.json()) as InternalAdminCourseRead & { detail?: string };
+      if (!response.ok) {
+        return;
+      }
+      setCourse(body);
+    } catch {
+      // Keep current counters if refresh fails; CRUD errors are handled by each operation.
+    }
+  }
+
+  async function handleCoursePublicationToggle(nextPublished: boolean) {
+    if (nextPublished && !canPublishCourse) {
+      setCourseActionError("Complete sections, lessons, and quizzes before publishing.");
+      setCourseActionMessage(null);
+      return;
+    }
+
+    setCourseActionPending(true);
+    setCourseActionError(null);
+    setCourseActionMessage(null);
+    try {
+      const response = await fetch(`/api/admin/courses/${courseId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_published: nextPublished })
+      });
+      const body = (await response.json()) as InternalAdminCourseRead & { detail?: string };
+      if (!response.ok) {
+        setCourseActionError(body.detail ?? "Unable to update publication state.");
+        return;
+      }
+      setCourse(body);
+      setCourseActionMessage(nextPublished ? "Course published." : "Course moved to draft.");
+    } catch {
+      setCourseActionError("Unable to update publication state right now.");
+    } finally {
+      setCourseActionPending(false);
+    }
   }
 
   return (
@@ -407,7 +594,9 @@ export function CourseBuilderWorkspace({
           <div>
             <p className="text-xs uppercase tracking-[0.12em] text-ink-500">Course builder</p>
             <h2 className="text-2xl font-semibold text-ink-900">{currentCourseLabel}</h2>
-            <p className="text-sm text-ink-500">Course ID: {courseId}</p>
+            <p className="text-sm text-ink-500">
+              Status: <span className="font-medium text-ink-700">{courseStatusLabel}</span>
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Link
@@ -427,30 +616,90 @@ export function CourseBuilderWorkspace({
       </section>
 
       <section className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-xs uppercase tracking-[0.12em] text-ink-500">Course operations</p>
+            <h3 className="text-lg font-semibold text-ink-900">Publication readiness</h3>
+            <p className="text-sm text-ink-500">
+              Publish when the course has at least one section, lesson, and quiz.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleCoursePublicationToggle(!course.is_published)}
+            disabled={courseActionPending || (!course.is_published && !canPublishCourse)}
+            className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-semibold text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {courseActionPending
+              ? "Updating..."
+              : course.is_published
+              ? "Move to draft"
+              : canPublishCourse
+              ? "Publish course"
+              : "Complete content first"}
+          </button>
+        </div>
+
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          <div className="rounded-xl border border-surface-200 bg-surface-50 px-3 py-2">
+            <p className="text-xs uppercase tracking-[0.1em] text-ink-500">Sections</p>
+            <p className="text-sm font-semibold text-ink-900">{course.sections_count}</p>
+          </div>
+          <div className="rounded-xl border border-surface-200 bg-surface-50 px-3 py-2">
+            <p className="text-xs uppercase tracking-[0.1em] text-ink-500">Lessons</p>
+            <p className="text-sm font-semibold text-ink-900">{course.lessons_count}</p>
+          </div>
+          <div className="rounded-xl border border-surface-200 bg-surface-50 px-3 py-2">
+            <p className="text-xs uppercase tracking-[0.1em] text-ink-500">Quizzes</p>
+            <p className="text-sm font-semibold text-ink-900">{course.quizzes_count}</p>
+          </div>
+        </div>
+
+        <div className="mt-3 rounded-xl border border-surface-200 bg-surface-50 px-3 py-2">
+          <p className="text-xs uppercase tracking-[0.1em] text-ink-500">Publish checklist</p>
+          <ul className="mt-2 space-y-1 text-sm text-ink-700">
+            <li>{hasSections ? "Done" : "Pending"} - At least one section</li>
+            <li>{hasLessons ? "Done" : "Pending"} - At least one lesson</li>
+            <li>{hasQuizzes ? "Done" : "Pending"} - At least one quiz</li>
+          </ul>
+        </div>
+
+        {courseActionMessage && <p className="mt-2 text-sm text-brand-700">{courseActionMessage}</p>}
+        {courseActionError && <p className="mt-2 text-sm text-rose-700">{courseActionError}</p>}
+      </section>
+
+      <section className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs uppercase tracking-[0.12em] text-ink-500">Builder flow</p>
+            <p className="text-sm font-medium text-ink-700">{progressLabel}</p>
+          </div>
+          {nextStep && (
+            <button
+              type="button"
+              onClick={() => switchBuilderTab(nextStep)}
+              className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100"
+            >
+              Continue to {nextStep === "lessons" ? "Lessons" : "Quizzes"}
+            </button>
+          )}
+        </div>
+
         <div className="grid gap-3 md:grid-cols-3">
-          <button
-            type="button"
-            onClick={() => setActiveTab("sections")}
-            className={tabButtonClass(activeTab === "sections")}
-          >
-            1. Sections / modules
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("lessons")}
-            className={tabButtonClass(activeTab === "lessons")}
-            disabled={!hasSections}
-          >
-            2. Lessons
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("quizzes")}
-            className={tabButtonClass(activeTab === "quizzes")}
-            disabled={!hasSections}
-          >
-            3. Quizzes
-          </button>
+          {stepItems.map((step) => (
+            <button
+              key={step.key}
+              type="button"
+              onClick={() => switchBuilderTab(step.key)}
+              className={tabButtonClass(activeTab === step.key)}
+              disabled={step.locked}
+            >
+              <span>{step.label}</span>
+              <span className="mt-1 block text-xs font-normal text-ink-500">
+                {step.done ? "Completed" : step.locked ? "Locked" : "Pending"}
+              </span>
+            </button>
+          ))}
         </div>
 
         <div className="mt-3 grid gap-3 md:grid-cols-[240px_minmax(0,1fr)]">
@@ -460,9 +709,9 @@ export function CourseBuilderWorkspace({
               value={selectedSectionId}
               onChange={(event) => handleSectionContextChange(event.target.value)}
               className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-              disabled={!hasSections}
+              disabled={!hasSectionOptions}
             >
-              {!hasSections && <option value="">No sections yet</option>}
+              {!hasSectionOptions && <option value="">No sections in this view</option>}
               {sectionOptions.map((section) => (
                 <option key={section.id} value={section.id}>
                   {section.order_index}. {section.title}
@@ -476,27 +725,23 @@ export function CourseBuilderWorkspace({
             numbers stable to match learner navigation.
           </div>
         </div>
+        {!hasSections && (
+          <p className="mt-2 rounded-xl border border-surface-200 bg-surface-50 px-3 py-2 text-sm text-ink-600">
+            Start here: create your first section to unlock lessons and quizzes.
+          </p>
+        )}
       </section>
 
       {activeTab === "sections" && (
         <section className="space-y-3 rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur">
           <h3 className="text-lg font-semibold text-ink-900">Sections</h3>
 
-          <form className="grid gap-3 md:grid-cols-[minmax(0,1fr)_140px_auto]" onSubmit={handleCreateSection}>
+          <form className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]" onSubmit={handleCreateSection}>
             <input
               type="text"
               value={sectionCreate.title}
               onChange={(event) => setSectionCreate((prev) => ({ ...prev, title: event.target.value }))}
               placeholder="New section title"
-              className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-              required
-            />
-            <input
-              type="number"
-              min={1}
-              value={sectionCreate.order_index}
-              onChange={(event) => setSectionCreate((prev) => ({ ...prev, order_index: event.target.value }))}
-              placeholder="Order"
               className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
               required
             />
@@ -508,6 +753,7 @@ export function CourseBuilderWorkspace({
               {sectionCreatePending ? "Creating..." : "Create section"}
             </button>
           </form>
+          <p className="text-xs text-ink-500">Section order is assigned automatically.</p>
 
           <div className="flex flex-wrap items-center gap-2">
             <form
@@ -552,6 +798,7 @@ export function CourseBuilderWorkspace({
 
           <AdminCrudMeta summary={sectionsSummary} page={sectionsData.page} totalPages={sectionsData.total_pages} />
           {sectionCreateMessage && <p className="text-sm text-brand-700">{sectionCreateMessage}</p>}
+          {sectionsActionMessage && <p className="text-sm text-brand-700">{sectionsActionMessage}</p>}
           {sectionsError && <p className="text-sm text-rose-700">{sectionsError}</p>}
 
           <div className="space-y-3">
@@ -574,7 +821,8 @@ export function CourseBuilderWorkspace({
                     query: sectionsData.query ?? null
                   })
                 }
-                onDeleted={() => {
+                onDeleted={(deletedSection) => {
+                  setSectionsActionMessage(`Section "${deletedSection.title}" deleted.`);
                   void Promise.all([
                     loadSections({
                       page: sectionsData.page,
@@ -593,7 +841,9 @@ export function CourseBuilderWorkspace({
                       query: quizzesData.query ?? null,
                       sectionId: quizzesSectionFilter || null
                     })
-                  ]);
+                  ]).finally(() => {
+                    void reloadCourseOperations();
+                  });
                 }}
               />
             ))}
@@ -641,27 +891,13 @@ export function CourseBuilderWorkspace({
               required
               disabled={!hasSections}
             />
-            <input
-              type="number"
-              min={1}
-              value={lessonCreate.order_index}
-              onChange={(event) => setLessonCreate((prev) => ({ ...prev, order_index: event.target.value }))}
-              placeholder="Order"
-              className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-              required
-              disabled={!hasSections}
-            />
+            <p className="rounded-xl border border-surface-200 bg-surface-50 px-3 py-2 text-sm text-ink-600">
+              Lesson order is assigned automatically.
+            </p>
 
             <select
               value={lessonCreate.lesson_type}
-              onChange={(event) => {
-                const nextType = event.target.value as InternalAdminLessonType;
-                setLessonCreate((prev) => ({
-                  ...prev,
-                  lesson_type: nextType,
-                  content_json: JSON.stringify(defaultLessonTemplate(nextType), null, 2)
-                }));
-              }}
+              onChange={(event) => handleLessonTypeChange(event.target.value as InternalAdminLessonType)}
               className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
               disabled={!hasSections}
             >
@@ -683,14 +919,66 @@ export function CourseBuilderWorkspace({
               Required lesson
             </label>
 
+            {lessonCreate.lesson_type === "text" && (
+              <label className="md:col-span-2 space-y-1">
+                <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Lesson body</span>
+                <textarea
+                  value={lessonTextBodyInput}
+                  onChange={(event) => {
+                    const nextValue = event.target.value;
+                    setLessonTextBodyInput(nextValue);
+                    setLessonCreate((prev) => ({
+                      ...prev,
+                      content_json: JSON.stringify({ body: nextValue.trim() || "Lesson content" }, null, 2)
+                    }));
+                  }}
+                  className="min-h-24 w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+                  disabled={!hasSections}
+                />
+              </label>
+            )}
+
+            {lessonCreate.lesson_type === "video" && (
+              <label className="md:col-span-2 space-y-1">
+                <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Video URL</span>
+                <input
+                  type="url"
+                  value={lessonVideoUrlInput}
+                  onChange={(event) => {
+                    const nextValue = event.target.value;
+                    setLessonVideoUrlInput(nextValue);
+                    setLessonCreate((prev) => ({
+                      ...prev,
+                      content_json: JSON.stringify(
+                        { embed_url: nextValue.trim() || "https://example.com/video.m3u8" },
+                        null,
+                        2
+                      )
+                    }));
+                  }}
+                  className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+                  disabled={!hasSections}
+                />
+              </label>
+            )}
+
             <label className="md:col-span-2 space-y-1">
-              <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Content JSON</span>
-              <textarea
-                value={lessonCreate.content_json}
-                onChange={(event) => setLessonCreate((prev) => ({ ...prev, content_json: event.target.value }))}
-                className="min-h-24 w-full rounded-xl border border-surface-200 bg-white px-3 py-2 font-mono text-xs text-ink-900 outline-none sm:min-h-28"
+              <button
+                type="button"
+                onClick={() => setIsLessonAdvancedEditorOpen((prev) => !prev)}
+                className="rounded-lg border border-surface-200 bg-white px-2.5 py-1.5 text-xs font-medium text-ink-700 transition hover:bg-surface-100"
                 disabled={!hasSections}
-              />
+              >
+                {isLessonAdvancedEditorOpen ? "Hide advanced JSON" : "Advanced JSON"}
+              </button>
+              {isLessonAdvancedEditorOpen && (
+                <textarea
+                  value={lessonCreate.content_json}
+                  onChange={(event) => setLessonCreate((prev) => ({ ...prev, content_json: event.target.value }))}
+                  className="mt-2 min-h-24 w-full rounded-xl border border-surface-200 bg-white px-3 py-2 font-mono text-xs text-ink-900 outline-none sm:min-h-28"
+                  disabled={!hasSections}
+                />
+              )}
             </label>
 
             <div className="md:col-span-2">
@@ -771,6 +1059,7 @@ export function CourseBuilderWorkspace({
 
           <AdminCrudMeta summary={lessonsSummary} page={lessonsData.page} totalPages={lessonsData.total_pages} />
           {lessonCreateMessage && <p className="text-sm text-brand-700">{lessonCreateMessage}</p>}
+          {lessonsActionMessage && <p className="text-sm text-brand-700">{lessonsActionMessage}</p>}
           {lessonsError && <p className="text-sm text-rose-700">{lessonsError}</p>}
 
           <div className="space-y-3">
@@ -792,6 +1081,17 @@ export function CourseBuilderWorkspace({
                     sectionId: lessonsSectionFilter || null
                   })
                 }
+                onDeleted={(deletedLesson) => {
+                  setLessonsActionMessage(`Lesson "${deletedLesson.title}" deleted.`);
+                  void loadLessons({
+                    page: lessonsData.page,
+                    pageSize: lessonsData.page_size,
+                    query: lessonsData.query ?? null,
+                    sectionId: lessonsSectionFilter || null
+                  }).finally(() => {
+                    void reloadCourseOperations();
+                  });
+                }}
               />
             ))}
           </div>
@@ -840,16 +1140,9 @@ export function CourseBuilderWorkspace({
               required
               disabled={!hasSections}
             />
-            <input
-              type="number"
-              min={1}
-              value={quizCreate.order_index}
-              onChange={(event) => setQuizCreate((prev) => ({ ...prev, order_index: event.target.value }))}
-              placeholder="Order"
-              className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-              required
-              disabled={!hasSections}
-            />
+            <p className="rounded-xl border border-surface-200 bg-surface-50 px-3 py-2 text-sm text-ink-600">
+              Quiz order is assigned automatically.
+            </p>
 
             <label className="flex items-center gap-2 rounded-xl border border-surface-200 bg-surface-50 px-3 py-2 text-sm text-ink-700">
               <input
@@ -862,16 +1155,91 @@ export function CourseBuilderWorkspace({
               Required quiz
             </label>
 
-            <div />
+            <input
+              type="text"
+              value={quizQuestionInput}
+              onChange={(event) => {
+                const nextValue = event.target.value;
+                setQuizQuestionInput(nextValue);
+                applyGuidedQuizToJson({ question: nextValue });
+              }}
+              placeholder="Question"
+              className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+              disabled={!hasSections}
+            />
+
+            <input
+              type="text"
+              value={quizOptionAInput}
+              onChange={(event) => {
+                const nextValue = event.target.value;
+                setQuizOptionAInput(nextValue);
+                applyGuidedQuizToJson({ optionA: nextValue });
+              }}
+              placeholder="Option A"
+              className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+              disabled={!hasSections}
+            />
+
+            <input
+              type="text"
+              value={quizOptionBInput}
+              onChange={(event) => {
+                const nextValue = event.target.value;
+                setQuizOptionBInput(nextValue);
+                applyGuidedQuizToJson({ optionB: nextValue });
+              }}
+              placeholder="Option B"
+              className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+              disabled={!hasSections}
+            />
+
+            <select
+              value={quizCorrectAnswerInput}
+              onChange={(event) => {
+                const nextValue = event.target.value;
+                setQuizCorrectAnswerInput(nextValue);
+                applyGuidedQuizToJson({ correctAnswer: nextValue });
+              }}
+              className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+              disabled={!hasSections}
+            >
+              <option value={quizOptionAInput}>{quizOptionAInput || "Option A"}</option>
+              <option value={quizOptionBInput}>{quizOptionBInput || "Option B"}</option>
+            </select>
+
+            <input
+              type="number"
+              min={0}
+              max={100}
+              value={quizPassingScoreInput}
+              onChange={(event) => {
+                const nextValue = event.target.value;
+                setQuizPassingScoreInput(nextValue);
+                applyGuidedQuizToJson({ passingScore: nextValue });
+              }}
+              placeholder="Passing score 0-100"
+              className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+              disabled={!hasSections}
+            />
 
             <label className="md:col-span-2 space-y-1">
-              <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Quiz JSON</span>
-              <textarea
-                value={quizCreate.content_json}
-                onChange={(event) => setQuizCreate((prev) => ({ ...prev, content_json: event.target.value }))}
-                className="min-h-24 w-full rounded-xl border border-surface-200 bg-white px-3 py-2 font-mono text-xs text-ink-900 outline-none sm:min-h-28"
+              <button
+                type="button"
+                onClick={() => setIsQuizAdvancedEditorOpen((prev) => !prev)}
+                className="rounded-lg border border-surface-200 bg-white px-2.5 py-1.5 text-xs font-medium text-ink-700 transition hover:bg-surface-100"
                 disabled={!hasSections}
-              />
+              >
+                {isQuizAdvancedEditorOpen ? "Hide advanced JSON" : "Advanced JSON"}
+              </button>
+              {isQuizAdvancedEditorOpen && (
+                <textarea
+                  value={quizCreate.content_json}
+                  onChange={(event) => setQuizCreate((prev) => ({ ...prev, content_json: event.target.value }))}
+                  className="mt-2 min-h-24 w-full rounded-xl border border-surface-200 bg-white px-3 py-2 font-mono text-xs text-ink-900 outline-none sm:min-h-28"
+                  disabled={!hasSections}
+                />
+              )}
             </label>
 
             <div className="md:col-span-2">
@@ -952,6 +1320,7 @@ export function CourseBuilderWorkspace({
 
           <AdminCrudMeta summary={quizzesSummary} page={quizzesData.page} totalPages={quizzesData.total_pages} />
           {quizCreateMessage && <p className="text-sm text-brand-700">{quizCreateMessage}</p>}
+          {quizzesActionMessage && <p className="text-sm text-brand-700">{quizzesActionMessage}</p>}
           {quizzesError && <p className="text-sm text-rose-700">{quizzesError}</p>}
 
           <div className="space-y-3">
@@ -973,6 +1342,17 @@ export function CourseBuilderWorkspace({
                     sectionId: quizzesSectionFilter || null
                   })
                 }
+                onDeleted={(deletedQuiz) => {
+                  setQuizzesActionMessage(`Quiz "${deletedQuiz.title}" deleted.`);
+                  void loadQuizzes({
+                    page: quizzesData.page,
+                    pageSize: quizzesData.page_size,
+                    query: quizzesData.query ?? null,
+                    sectionId: quizzesSectionFilter || null
+                  }).finally(() => {
+                    void reloadCourseOperations();
+                  });
+                }}
               />
             ))}
           </div>
@@ -1009,12 +1389,13 @@ type SectionRowProps = {
   isFocused: boolean;
   onFocus: () => void;
   onUpdated: () => Promise<void> | void;
-  onDeleted: () => Promise<void> | void;
+  onDeleted: (deletedSection: { id: string; title: string }) => Promise<void> | void;
 };
 
 function SectionRow({ section, isFocused, onFocus, onUpdated, onDeleted }: SectionRowProps) {
   const [title, setTitle] = useState(section.title);
   const [orderIndex, setOrderIndex] = useState(String(section.order_index));
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [isDeletePending, setIsDeletePending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -1070,11 +1451,6 @@ function SectionRow({ section, isFocused, onFocus, onUpdated, onDeleted }: Secti
   }
 
   async function handleDelete() {
-    const confirmed = window.confirm(`Delete section "${section.title}" and all related content?`);
-    if (!confirmed) {
-      return;
-    }
-
     setIsDeletePending(true);
     setError(null);
     setSuccess(null);
@@ -1085,7 +1461,8 @@ function SectionRow({ section, isFocused, onFocus, onUpdated, onDeleted }: Secti
         setError(body?.detail ?? "Unable to delete section.");
         return;
       }
-      await onDeleted();
+      setIsDeleteConfirmOpen(false);
+      await onDeleted({ id: section.id, title: section.title });
     } catch {
       setError("Unable to delete section right now.");
     } finally {
@@ -1106,7 +1483,7 @@ function SectionRow({ section, isFocused, onFocus, onUpdated, onDeleted }: Secti
           className="w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 text-sm text-ink-900 outline-none"
           required
         />
-        <p className="truncate text-xs text-ink-500">Section ID: {section.id}</p>
+        <p className="truncate text-xs text-ink-500">Module in current course</p>
       </div>
 
       <input
@@ -1139,12 +1516,27 @@ function SectionRow({ section, isFocused, onFocus, onUpdated, onDeleted }: Secti
         </button>
         <button
           type="button"
-          onClick={() => void handleDelete()}
+          onClick={() => {
+            setIsDeleteConfirmOpen((prev) => !prev);
+            setError(null);
+            setSuccess(null);
+          }}
           disabled={isPending || isDeletePending}
           className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-70"
         >
-          {isDeletePending ? "Deleting..." : "Delete"}
+          Delete
         </button>
+      </div>
+
+      <div className="md:col-span-3">
+        <AdminDeleteConfirmPanel
+          isOpen={isDeleteConfirmOpen}
+          title="Confirm section deletion"
+          description={`Delete "${section.title}" and its related lessons/quizzes?`}
+          onCancel={() => setIsDeleteConfirmOpen(false)}
+          onConfirm={() => void handleDelete()}
+          isPending={isDeletePending}
+        />
       </div>
 
       {(error || success) && (
@@ -1160,13 +1552,15 @@ function SectionRow({ section, isFocused, onFocus, onUpdated, onDeleted }: Secti
 type LessonRowProps = {
   lesson: InternalAdminLessonRead;
   onRefresh: () => Promise<void> | void;
+  onDeleted: (deletedLesson: { id: string; title: string }) => Promise<void> | void;
 };
 
-function LessonRow({ lesson, onRefresh }: LessonRowProps) {
+function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
   const [title, setTitle] = useState(lesson.title);
   const [orderIndex, setOrderIndex] = useState(String(lesson.order_index));
   const [isRequired, setIsRequired] = useState(lesson.is_required);
   const [contentJson, setContentJson] = useState(JSON.stringify(lesson.content, null, 2));
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [isDeletePending, setIsDeletePending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -1231,11 +1625,6 @@ function LessonRow({ lesson, onRefresh }: LessonRowProps) {
   }
 
   async function handleDelete() {
-    const confirmed = window.confirm(`Delete lesson "${lesson.title}"?`);
-    if (!confirmed) {
-      return;
-    }
-
     setIsDeletePending(true);
     setError(null);
     setSuccess(null);
@@ -1246,7 +1635,8 @@ function LessonRow({ lesson, onRefresh }: LessonRowProps) {
         setError(body?.detail ?? "Unable to delete lesson.");
         return;
       }
-      await onRefresh();
+      setIsDeleteConfirmOpen(false);
+      await onDeleted({ id: lesson.id, title: lesson.title });
     } catch {
       setError("Unable to delete lesson right now.");
     } finally {
@@ -1267,9 +1657,7 @@ function LessonRow({ lesson, onRefresh }: LessonRowProps) {
           className="w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 text-sm text-ink-900 outline-none"
           required
         />
-        <p className="truncate text-xs text-ink-500">
-          {lesson.lesson_type.toUpperCase()} - Lesson ID: {lesson.id}
-        </p>
+        <p className="truncate text-xs text-ink-500">{lesson.lesson_type.toUpperCase()} lesson</p>
       </div>
 
       <input
@@ -1300,12 +1688,27 @@ function LessonRow({ lesson, onRefresh }: LessonRowProps) {
         </button>
         <button
           type="button"
-          onClick={() => void handleDelete()}
+          onClick={() => {
+            setIsDeleteConfirmOpen((prev) => !prev);
+            setError(null);
+            setSuccess(null);
+          }}
           disabled={isPending || isDeletePending}
           className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-70"
         >
-          {isDeletePending ? "Deleting..." : "Delete"}
+          Delete
         </button>
+      </div>
+
+      <div className="md:col-span-4">
+        <AdminDeleteConfirmPanel
+          isOpen={isDeleteConfirmOpen}
+          title="Confirm lesson deletion"
+          description={`Delete "${lesson.title}" permanently?`}
+          onCancel={() => setIsDeleteConfirmOpen(false)}
+          onConfirm={() => void handleDelete()}
+          isPending={isDeletePending}
+        />
       </div>
 
       <textarea
@@ -1327,13 +1730,15 @@ function LessonRow({ lesson, onRefresh }: LessonRowProps) {
 type QuizRowProps = {
   quiz: InternalAdminQuizRead;
   onRefresh: () => Promise<void> | void;
+  onDeleted: (deletedQuiz: { id: string; title: string }) => Promise<void> | void;
 };
 
-function QuizRow({ quiz, onRefresh }: QuizRowProps) {
+function QuizRow({ quiz, onRefresh, onDeleted }: QuizRowProps) {
   const [title, setTitle] = useState(quiz.title);
   const [orderIndex, setOrderIndex] = useState(String(quiz.order_index));
   const [isRequired, setIsRequired] = useState(quiz.is_required);
   const [contentJson, setContentJson] = useState(JSON.stringify(quiz.content, null, 2));
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [isDeletePending, setIsDeletePending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -1398,11 +1803,6 @@ function QuizRow({ quiz, onRefresh }: QuizRowProps) {
   }
 
   async function handleDelete() {
-    const confirmed = window.confirm(`Delete quiz "${quiz.title}"?`);
-    if (!confirmed) {
-      return;
-    }
-
     setIsDeletePending(true);
     setError(null);
     setSuccess(null);
@@ -1413,7 +1813,8 @@ function QuizRow({ quiz, onRefresh }: QuizRowProps) {
         setError(body?.detail ?? "Unable to delete quiz.");
         return;
       }
-      await onRefresh();
+      setIsDeleteConfirmOpen(false);
+      await onDeleted({ id: quiz.id, title: quiz.title });
     } catch {
       setError("Unable to delete quiz right now.");
     } finally {
@@ -1434,7 +1835,7 @@ function QuizRow({ quiz, onRefresh }: QuizRowProps) {
           className="w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 text-sm text-ink-900 outline-none"
           required
         />
-        <p className="truncate text-xs text-ink-500">Quiz ID: {quiz.id}</p>
+        <p className="truncate text-xs text-ink-500">Quiz item</p>
       </div>
 
       <input
@@ -1465,12 +1866,27 @@ function QuizRow({ quiz, onRefresh }: QuizRowProps) {
         </button>
         <button
           type="button"
-          onClick={() => void handleDelete()}
+          onClick={() => {
+            setIsDeleteConfirmOpen((prev) => !prev);
+            setError(null);
+            setSuccess(null);
+          }}
           disabled={isPending || isDeletePending}
           className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-70"
         >
-          {isDeletePending ? "Deleting..." : "Delete"}
+          Delete
         </button>
+      </div>
+
+      <div className="md:col-span-4">
+        <AdminDeleteConfirmPanel
+          isOpen={isDeleteConfirmOpen}
+          title="Confirm quiz deletion"
+          description={`Delete "${quiz.title}" permanently?`}
+          onCancel={() => setIsDeleteConfirmOpen(false)}
+          onConfirm={() => void handleDelete()}
+          isPending={isDeletePending}
+        />
       </div>
 
       <textarea
@@ -1549,29 +1965,25 @@ function buildQuizzesUrl(
 
 function toSectionCreatePayload(courseId: string, state: SectionCreateForm): InternalAdminSectionCreateRequest | null {
   const title = state.title.trim();
-  const orderIndex = Number.parseInt(state.order_index, 10);
-  if (!title || !Number.isFinite(orderIndex) || orderIndex <= 0) {
+  if (!title) {
     return null;
   }
   return {
     course_id: courseId,
-    title,
-    order_index: orderIndex
+    title
   };
 }
 
 function toLessonCreatePayload(sectionId: string, state: LessonCreateForm): InternalAdminLessonCreateRequest | null {
   const title = state.title.trim();
-  const orderIndex = Number.parseInt(state.order_index, 10);
   const content = parseJsonObject(state.content_json);
-  if (!title || !Number.isFinite(orderIndex) || orderIndex <= 0 || !content) {
+  if (!title || !content) {
     return null;
   }
   return {
     section_id: sectionId,
     title,
     lesson_type: state.lesson_type,
-    order_index: orderIndex,
     is_required: state.is_required,
     content
   };
@@ -1579,15 +1991,13 @@ function toLessonCreatePayload(sectionId: string, state: LessonCreateForm): Inte
 
 function toQuizCreatePayload(sectionId: string, state: QuizCreateForm): InternalAdminQuizCreateRequest | null {
   const title = state.title.trim();
-  const orderIndex = Number.parseInt(state.order_index, 10);
   const content = parseJsonObject(state.content_json);
-  if (!title || !Number.isFinite(orderIndex) || orderIndex <= 0 || !content) {
+  if (!title || !content) {
     return null;
   }
   return {
     section_id: sectionId,
     title,
-    order_index: orderIndex,
     is_required: state.is_required,
     content
   };

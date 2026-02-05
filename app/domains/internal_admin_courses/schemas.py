@@ -16,6 +16,10 @@ class AdminCourseRead(BaseModel):
     title: str
     description: str | None = None
     is_published: bool
+    sections_count: int = 0
+    lessons_count: int = 0
+    quizzes_count: int = 0
+    is_publishable: bool = False
     created_at: datetime
     updated_at: datetime | None = None
 

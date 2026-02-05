@@ -4,6 +4,7 @@ import { PageState } from "@/components/PageState";
 import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import {
   BackendApiError,
+  getInternalAdminCourse,
   listInternalAdminLessons,
   listInternalAdminQuizzes,
   listInternalAdminSections
@@ -25,10 +26,11 @@ export default async function AdminCourseBuilderPage({
 
   const courseId = params.courseId;
   const initialTab = toInitialTab(searchParams?.tab);
-  const courseTitle = searchParams?.title?.trim() || null;
+  const fallbackCourseTitle = searchParams?.title?.trim() || null;
 
   try {
-    const [sectionsResult, lessonsResult, quizzesResult] = await Promise.allSettled([
+    const [courseResult, sectionsResult, lessonsResult, quizzesResult] = await Promise.allSettled([
+      getInternalAdminCourse(courseId),
       listInternalAdminSections({
         page: 1,
         pageSize: 10,
@@ -46,9 +48,11 @@ export default async function AdminCourseBuilderPage({
       })
     ]);
 
+    const course = resolveCourseResult(courseResult);
     const sections = resolveSectionsResult(sectionsResult, courseId);
     const lessons = resolveLessonsResult(lessonsResult, courseId);
     const quizzes = resolveQuizzesResult(quizzesResult, courseId);
+    const courseTitle = course.title || fallbackCourseTitle;
 
     return (
       <div className="space-y-6">
@@ -57,6 +61,7 @@ export default async function AdminCourseBuilderPage({
           <CourseBuilderWorkspace
             courseId={courseId}
             courseTitle={courseTitle}
+            initialCourse={course}
             initialTab={initialTab}
             initialSections={sections}
             initialLessons={lessons}
@@ -80,6 +85,15 @@ export default async function AdminCourseBuilderPage({
       />
     );
   }
+}
+
+function resolveCourseResult(
+  result: PromiseSettledResult<Awaited<ReturnType<typeof getInternalAdminCourse>>>
+) {
+  if (result.status === "fulfilled") {
+    return result.value;
+  }
+  throw result.reason;
 }
 
 function toInitialTab(value?: string): BuilderTab {

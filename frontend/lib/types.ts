@@ -277,6 +277,10 @@ export type InternalAdminCourseRead = {
   title: string;
   description: string | null;
   is_published: boolean;
+  sections_count: number;
+  lessons_count: number;
+  quizzes_count: number;
+  is_publishable: boolean;
   created_at: string;
   updated_at: string | null;
 };
@@ -303,6 +307,39 @@ export type InternalAdminCourseUpdateRequest = {
   is_published?: boolean;
 };
 
+export type InternalAdminEnrollmentRead = {
+  id: string;
+  user_id: string;
+  course_id: string;
+  enrolled_at: string;
+  is_active: boolean;
+  user_email?: string | null;
+  course_title?: string | null;
+};
+
+export type InternalAdminEnrollmentsRead = {
+  contract_version: "internal-v1";
+  page: number;
+  page_size: number;
+  total_items: number;
+  total_pages: number;
+  query?: string | null;
+  user_id?: string | null;
+  course_id?: string | null;
+  is_active?: boolean | null;
+  enrollments: InternalAdminEnrollmentRead[];
+};
+
+export type InternalAdminEnrollmentCreateRequest = {
+  user_id: string;
+  course_id: string;
+  is_active: boolean;
+};
+
+export type InternalAdminEnrollmentUpdateRequest = {
+  is_active?: boolean;
+};
+
 export type InternalAdminSectionRead = {
   id: string;
   course_id: string;
@@ -326,7 +363,7 @@ export type InternalAdminSectionsRead = {
 export type InternalAdminSectionCreateRequest = {
   course_id: string;
   title: string;
-  order_index: number;
+  order_index?: number;
 };
 
 export type InternalAdminSectionUpdateRequest = {
@@ -366,7 +403,7 @@ export type InternalAdminLessonCreateRequest = {
   title: string;
   lesson_type: InternalAdminLessonType;
   content: Record<string, unknown>;
-  order_index: number;
+  order_index?: number;
   is_required: boolean;
 };
 
@@ -404,7 +441,7 @@ export type InternalAdminQuizCreateRequest = {
   section_id: string;
   title: string;
   content: Record<string, unknown>;
-  order_index: number;
+  order_index?: number;
   is_required: boolean;
 };
 

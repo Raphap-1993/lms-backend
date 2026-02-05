@@ -36,6 +36,24 @@ def list_courses(
     return AdminCoursesRead.model_validate(result)
 
 
+@router.get(
+    "/courses/{course_id}",
+    response_model=AdminCourseRead,
+    status_code=status.HTTP_200_OK,
+    summary="Get one course for admin management",
+)
+def get_course(
+    course_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    _auth=Depends(require_roles(Role.ADMIN)),
+) -> AdminCourseRead:
+    """Return one course by ID for internal admin operations."""
+    course = service.get_course(db, course_id)
+    if course is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Course not found")
+    return _build_admin_course_read(db, course)
+
+
 @router.post(
     "/courses",
     response_model=AdminCourseRead,
@@ -61,9 +79,11 @@ def create_course(
 
     try:
         course = service.create_course(db, payload, owner_id=owner_id)
+    except service.AdminCoursePublishValidationError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
     except service.AdminCoursePersistenceError:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Course could not be persisted")
-    return AdminCourseRead.model_validate(course)
+    return _build_admin_course_read(db, course)
 
 
 @router.patch(
@@ -86,12 +106,14 @@ def update_course(
 
     try:
         course = service.update_course(db, course_id, payload)
+    except service.AdminCoursePublishValidationError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
     except service.AdminCoursePersistenceError:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Course could not be persisted")
 
     if course is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Course not found")
-    return AdminCourseRead.model_validate(course)
+    return _build_admin_course_read(db, course)
 
 
 @router.delete(
@@ -114,3 +136,20 @@ def delete_course(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Course not found")
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def _build_admin_course_read(db: Session, course) -> AdminCourseRead:
+    readiness = service.get_course_readiness(db, course.id)
+    payload = {
+        "id": course.id,
+        "title": course.title,
+        "description": course.description,
+        "is_published": course.is_published,
+        "sections_count": readiness["sections_count"],
+        "lessons_count": readiness["lessons_count"],
+        "quizzes_count": readiness["quizzes_count"],
+        "is_publishable": readiness["is_publishable"],
+        "created_at": course.created_at,
+        "updated_at": course.updated_at,
+    }
+    return AdminCourseRead.model_validate(payload)
