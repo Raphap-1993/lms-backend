@@ -143,3 +143,10 @@ Each role group has its own `layout.tsx` and session guard.
   - `GET /api/videos/{streamId}/status`
   - `PUT /api/admin/lessons/{lessonId}/video`
 - This removes manual curl dependency for normal admin authoring operations.
+
+## P11.2 Integration Settings
+
+- Admin route: `/admin/settings`.
+- Exposes Cloudflare integration settings with masked secret indicators.
+- Uses internal admin settings bridge:
+  - `GET/PATCH /api/admin/settings/integrations`

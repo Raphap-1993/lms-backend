@@ -5,6 +5,10 @@ Usage:
       --backend-url http://127.0.0.1:8000 \
       --frontend-url http://127.0.0.1:3000
 
+Seeded student mode (recommended for production):
+    export P0_STUDENT_EMAIL=...
+    export P0_STUDENT_PASSWORD=...
+
 Optional role checks:
     export P0_INSTRUCTOR_EMAIL=...
     export P0_INSTRUCTOR_PASSWORD=...
@@ -86,7 +90,15 @@ def _expect_redirect_to(response: httpx.Response, expected_path_prefix: str, con
     )
 
 
-def run_smoke(backend_url: str, frontend_url: str) -> None:
+def _load_creds(env_prefix: str) -> Credentials | None:
+    email = os.getenv(f"{env_prefix}_EMAIL", "").strip()
+    password = os.getenv(f"{env_prefix}_PASSWORD", "").strip()
+    if not email or not password:
+        return None
+    return Credentials(email=email, password=password)
+
+
+def run_smoke(backend_url: str, frontend_url: str, *, student_creds: Credentials | None = None) -> None:
     print("[P0] Starting auth + role smoke checks")
 
     anon_client = httpx.Client(base_url=frontend_url, timeout=20.0, follow_redirects=False)
@@ -100,16 +112,24 @@ def run_smoke(backend_url: str, frontend_url: str) -> None:
     login_page = anon_client.get("/login")
     _expect_status(login_page, {200}, "GET /login")
 
-    student = Credentials(
-        email=f"p0-student-{uuid.uuid4().hex[:10]}@example.com",
-        password="Secret123!",
-    )
+    seeded_student = student_creds
+    if seeded_student is None:
+        seeded_student = _load_creds("P0_STUDENT")
 
-    create_user = backend_client.post("/users", json={"email": student.email, "password": student.password})
-    _expect_status(create_user, {201}, "POST /users (student)")
+    if seeded_student is None:
+        student = Credentials(
+            email=f"p0-student-{uuid.uuid4().hex[:10]}@example.com",
+            password="Secret123!",
+        )
 
-    invalid_login = anon_client.post("/api/auth", json={"email": student.email, "password": "invalid-password"})
-    _expect_status(invalid_login, {401}, "POST /api/auth invalid credentials")
+        create_user = backend_client.post("/users", json={"email": student.email, "password": student.password})
+        _expect_status(create_user, {201}, "POST /users (student)")
+
+        invalid_login = anon_client.post("/api/auth", json={"email": student.email, "password": "invalid-password"})
+        _expect_status(invalid_login, {401}, "POST /api/auth invalid credentials")
+    else:
+        student = seeded_student
+        print("[P0] Using seeded student credentials (skipping user creation + invalid login)")
 
     student_client, student_body, student_login = _login(frontend_url, student)
     _expect_status(student_login, {200}, "POST /api/auth valid credentials")
@@ -178,10 +198,22 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Run Milestone 2 P0 smoke checks")
     parser.add_argument("--backend-url", default=os.getenv("P0_BACKEND_URL", "http://127.0.0.1:8000"))
     parser.add_argument("--frontend-url", default=os.getenv("P0_FRONTEND_URL", "http://127.0.0.1:3000"))
+    parser.add_argument("--student-email", default=os.getenv("P0_STUDENT_EMAIL", ""))
+    parser.add_argument("--student-password", default=os.getenv("P0_STUDENT_PASSWORD", ""))
     args = parser.parse_args()
 
     try:
-        run_smoke(backend_url=args.backend_url.rstrip("/"), frontend_url=args.frontend_url.rstrip("/"))
+        student_email = args.student_email.strip()
+        student_password = args.student_password.strip()
+        seeded_student = None
+        if student_email and student_password:
+            seeded_student = Credentials(email=student_email, password=student_password)
+
+        run_smoke(
+            backend_url=args.backend_url.rstrip("/"),
+            frontend_url=args.frontend_url.rstrip("/"),
+            student_creds=seeded_student,
+        )
     except (httpx.HTTPError, SmokeError) as exc:
         print(f"[P0] FAILED: {exc}", file=sys.stderr)
         return 1

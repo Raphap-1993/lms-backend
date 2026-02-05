@@ -125,6 +125,7 @@ class LessonPlayerQuizQuestionRead(BaseModel):
     type: Literal["multiple_choice"]
     question: str
     options: list[str]
+    allow_multiple: bool | None = None
 
 
 class LessonPlayerQuizRead(BaseModel):
@@ -132,6 +133,7 @@ class LessonPlayerQuizRead(BaseModel):
 
     passing_score: int
     questions: list[LessonPlayerQuizQuestionRead]
+    time_limit_seconds: int | None = None
 
 
 class PlayerUIActionRead(BaseModel):

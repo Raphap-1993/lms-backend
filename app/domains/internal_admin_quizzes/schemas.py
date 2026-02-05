@@ -44,7 +44,7 @@ class AdminQuizCreate(BaseModel):
     section_id: uuid.UUID
     title: str
     content: dict[str, Any]
-    order_index: int
+    order_index: int | None = None
     is_required: bool = True
 
     @model_validator(mode="after")
@@ -55,7 +55,7 @@ class AdminQuizCreate(BaseModel):
                 "title": self.title,
                 "lesson_type": "quiz",
                 "content": self.content,
-                "order_index": self.order_index,
+                "order_index": self.order_index if self.order_index is not None else 1,
                 "is_required": self.is_required,
             }
         )

@@ -59,10 +59,10 @@ def create_lesson(
     db: Session = Depends(get_db),
     _auth=Depends(require_roles(Role.ADMIN)),
 ) -> AdminLessonRead:
-    """Create a lesson inside a section."""
+    """Create a lesson inside a section with optional explicit order index."""
     if not payload.title.strip():
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Title is required")
-    if payload.order_index <= 0:
+    if payload.order_index is not None and payload.order_index <= 0:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Order index must be positive")
 
     try:

@@ -1,11 +1,14 @@
 """Instructor video upload services using Cloudflare Stream."""
 
 import json
-import os
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.domains.internal_admin_settings import service as admin_settings_service
 from app.domains.instructor_videos.schemas import UploadUrlRequest
 
 
@@ -26,15 +29,22 @@ class CloudflareAPIError(Exception):
 
 
 def _get_cf_config() -> tuple[str, str, int, int]:
-    account_id = os.getenv("CLOUDFLARE_ACCOUNT_ID")
-    api_token = os.getenv("CLOUDFLARE_STREAM_API_TOKEN")
-    max_duration = int(os.getenv("CLOUDFLARE_STREAM_MAX_DURATION_SECONDS", "3600"))
-    upload_ttl = int(os.getenv("CLOUDFLARE_STREAM_UPLOAD_TTL_SECONDS", "3600"))
+    account_id = settings.cloudflare_account_id
+    api_token = settings.cloudflare_stream_api_token
+    max_duration = settings.cloudflare_stream_max_duration_seconds
+    upload_ttl = settings.cloudflare_stream_upload_ttl_seconds
 
     if not account_id or not api_token:
         raise CloudflareConfigError("Missing Cloudflare credentials")
 
     return account_id, api_token, max_duration, upload_ttl
+
+
+def _get_cf_config_from_db(db: Session) -> tuple[str, str, int, int]:
+    try:
+        return admin_settings_service.resolve_cloudflare_runtime_config(db)
+    except admin_settings_service.AdminIntegrationsSecretError as exc:
+        raise CloudflareConfigError("Missing Cloudflare credentials") from exc
 
 
 def _call_cloudflare(
@@ -57,12 +67,15 @@ def _call_cloudflare(
         raise CloudflareAPIError("Cloudflare API unreachable") from exc
 
 
-def create_upload_url(payload: UploadUrlRequest) -> dict[str, object]:
+def create_upload_url(payload: UploadUrlRequest, db: Session | None = None) -> dict[str, object]:
     """Create a direct upload URL in Cloudflare Stream."""
     if payload.provider != "cloudflare_stream":
         raise InvalidProviderError
 
-    account_id, api_token, max_duration, upload_ttl = _get_cf_config()
+    if db is None:
+        account_id, api_token, max_duration, upload_ttl = _get_cf_config()
+    else:
+        account_id, api_token, max_duration, upload_ttl = _get_cf_config_from_db(db)
 
     expiry = datetime.now(timezone.utc) + timedelta(seconds=upload_ttl)
     expiry_str = expiry.isoformat().replace("+00:00", "Z")
@@ -96,14 +109,17 @@ def create_upload_url(payload: UploadUrlRequest) -> dict[str, object]:
     }
 
 
-def get_video_status(stream_id: str, provider: str) -> dict[str, object]:
+def get_video_status(stream_id: str, provider: str, db: Session | None = None) -> dict[str, object]:
     """Fetch minimal status info for a Stream video."""
     if provider != "cloudflare_stream":
         raise InvalidProviderError
     if not stream_id:
         raise CloudflareAPIError("stream_id is required")
 
-    account_id, api_token, _max_duration, _upload_ttl = _get_cf_config()
+    if db is None:
+        account_id, api_token, _max_duration, _upload_ttl = _get_cf_config()
+    else:
+        account_id, api_token, _max_duration, _upload_ttl = _get_cf_config_from_db(db)
     url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/stream/{stream_id}"
     headers = {
         "Authorization": f"Bearer {api_token}",

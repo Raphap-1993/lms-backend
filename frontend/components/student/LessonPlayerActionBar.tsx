@@ -1,18 +1,27 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { MouseEvent, useMemo, useState } from "react";
+import { MouseEvent, useCallback, useEffect, useMemo, useState } from "react";
 
 import { PrimaryCTA } from "@/components/PrimaryCTA";
-import type { LessonPlayerRead } from "@/lib/types";
+import type { LessonPlayerRead, LessonProgressRead } from "@/lib/types";
+
+type QuizSubmissionState = {
+  questionIds: string[];
+  getAnswers: () => Record<string, string[]>;
+};
 
 type LessonPlayerActionBarProps = {
   lessonId: string;
   courseId: string;
   enrollmentId: string;
   nextLessonId: string | null;
+  nextLessonLocked?: boolean;
   primaryCta: LessonPlayerRead["ui_state"]["primary_cta"];
   secondaryCta: LessonPlayerRead["ui_state"]["secondary_cta"];
+  quizSubmission?: QuizSubmissionState;
+  onQuizSubmitReady?: (submit: (options?: { allowIncomplete?: boolean }) => void) => void;
+  onQuizSubmitted?: (nextHref: string | null, courseHref: string) => void;
 };
 
 export function LessonPlayerActionBar({
@@ -20,8 +29,12 @@ export function LessonPlayerActionBar({
   courseId,
   enrollmentId,
   nextLessonId,
+  nextLessonLocked = false,
   primaryCta,
-  secondaryCta
+  secondaryCta,
+  quizSubmission,
+  onQuizSubmitReady,
+  onQuizSubmitted
 }: LessonPlayerActionBarProps) {
   const router = useRouter();
   const [isPending, setIsPending] = useState(false);
@@ -32,6 +45,10 @@ export function LessonPlayerActionBar({
     [courseId, enrollmentId]
   );
   const nextLessonHref = useMemo(
+    () => (nextLessonId && !nextLessonLocked ? `/lessons/${nextLessonId}?enrollment_id=${enrollmentId}` : null),
+    [enrollmentId, nextLessonId, nextLessonLocked]
+  );
+  const nextLessonSubmitHref = useMemo(
     () => (nextLessonId ? `/lessons/${nextLessonId}?enrollment_id=${enrollmentId}` : null),
     [enrollmentId, nextLessonId]
   );
@@ -61,7 +78,10 @@ export function LessonPlayerActionBar({
     media.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  async function handleProgressCompletion(action: "mark_complete"): Promise<void> {
+  async function handleProgressCompletion(payload?: {
+    quiz_answers?: Record<string, string[]>;
+    score?: number;
+  }): Promise<void> {
     setIsPending(true);
     setError(null);
     try {
@@ -70,12 +90,20 @@ export function LessonPlayerActionBar({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           enrollment_id: enrollmentId,
-          lesson_id: lessonId
+          lesson_id: lessonId,
+          ...(payload ?? {})
         })
       });
-      const body = (await response.json()) as { detail?: string };
+      const body = (await response.json()) as LessonProgressRead | { detail?: string };
       if (!response.ok) {
-        setError(body.detail ?? "Unable to complete lesson.");
+        setError("detail" in body ? body.detail ?? "Unable to complete lesson." : "Unable to complete lesson.");
+        return;
+      }
+
+      const result = body as LessonProgressRead;
+      if (!result.is_completed) {
+        const scoreLabel = typeof result.score === "number" ? `${result.score}%` : "0%";
+        setError(`Quiz not passed yet. Score: ${scoreLabel}.`);
         return;
       }
 
@@ -92,6 +120,71 @@ export function LessonPlayerActionBar({
     }
   }
 
+  async function handleQuizSubmission(answers: Record<string, string[]> | null): Promise<void> {
+    setIsPending(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/quiz/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          enrollment_id: enrollmentId,
+          lesson_id: lessonId,
+          ...(answers ? { quiz_answers: answers } : {})
+        })
+      });
+      const body = (await response.json()) as { detail?: string };
+      if (!response.ok) {
+        setError(body.detail ?? "Unable to submit quiz.");
+        return;
+      }
+
+      if (onQuizSubmitted) {
+        onQuizSubmitted(nextLessonSubmitHref ?? null, courseHref);
+        return;
+      }
+
+      if (nextLessonSubmitHref) {
+        router.push(nextLessonSubmitHref);
+        return;
+      }
+      router.push(courseHref);
+      router.refresh();
+    } catch {
+      setError("Unable to submit quiz right now.");
+    } finally {
+      setIsPending(false);
+    }
+  }
+
+  const submitQuiz = useCallback(
+    async (options?: { allowIncomplete?: boolean }) => {
+      if (isPending) {
+        return;
+      }
+      if (!quizSubmission) {
+        setError("Quiz answers are not available.");
+        return;
+      }
+      const answers = quizSubmission.getAnswers();
+      const hasAnswers = Object.keys(answers).length > 0;
+      const unanswered = quizSubmission.questionIds.filter((questionId) => !answers[questionId]?.length);
+      if (unanswered.length > 0 && !options?.allowIncomplete) {
+        setError("Please answer every question before submitting.");
+        return;
+      }
+      await handleQuizSubmission(hasAnswers ? answers : null);
+    },
+    [quizSubmission, handleQuizSubmission, isPending]
+  );
+
+  useEffect(() => {
+    if (!onQuizSubmitReady) {
+      return;
+    }
+    onQuizSubmitReady(submitQuiz);
+  }, [onQuizSubmitReady, submitQuiz]);
+
   function handleActionClick(event: MouseEvent<HTMLAnchorElement | HTMLButtonElement>, action: string) {
     if (action === "play" || action === "resume") {
       event.preventDefault();
@@ -100,12 +193,12 @@ export function LessonPlayerActionBar({
     }
     if (action === "mark_complete") {
       event.preventDefault();
-      void handleProgressCompletion("mark_complete");
+      void handleProgressCompletion();
       return;
     }
     if (action === "submit_quiz") {
       event.preventDefault();
-      setError("Quiz submission flow will be enabled in the next milestone step.");
+      void submitQuiz();
     }
   }
 
@@ -115,12 +208,12 @@ export function LessonPlayerActionBar({
     }
 
     const href = resolveNavigationHref(cta.action);
-    const isActionPending = isPending && cta.action === "mark_complete";
+    const isActionPending = isPending && (cta.action === "mark_complete" || cta.action === "submit_quiz");
 
     if (variant === "primary") {
       return (
         <PrimaryCTA
-          label={isActionPending ? "Completing..." : cta.label}
+          label={isActionPending ? "Saving..." : cta.label}
           href={href}
           onClick={(event) => handleActionClick(event, cta.action)}
           disabled={isActionPending}
@@ -141,7 +234,7 @@ export function LessonPlayerActionBar({
         disabled={isActionPending}
         className="inline-flex items-center justify-center rounded-xl border border-surface-200 bg-white px-4 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-70"
       >
-        {isActionPending ? "Completing..." : cta.label}
+        {isActionPending ? "Saving..." : cta.label}
       </button>
     );
   }

@@ -33,16 +33,16 @@ Debe responder `201` con:
 - `upload_url`
 - `expires_at`
 
-## 3) Subida de videos (30 GB desde Mega)
+## 3) Subida de videos (Cloudflare-only)
 
-Para lotes grandes, usa flujo operativo en dos fases:
+Para lotes grandes, usa un flujo cloud-first:
 
-1. Descargar desde Mega a una carpeta local (por lotes).
-2. Subir a Cloudflare Stream (Dashboard o API de tu flujo interno).
+1. Subida directa en Cloudflare Dashboard.
+2. O carga remota por API (`stream/copy`) desde URL publica.
 
 Recomendacion PM para este proyecto:
-- **Fase inmediata (segura y rapida):** subida en Cloudflare Dashboard para el lote inicial.
-- **Fase siguiente:** automatizar import masivo desde storage intermedio.
+- **Fase inmediata (segura y rapida):** subir lote inicial por Cloudflare Dashboard.
+- **Fase siguiente:** automatizar import masivo por API con mapeo `nombre -> stream_id`.
 
 ## 4) Vincular video subido a una leccion LMS
 
@@ -78,5 +78,4 @@ Checklist:
 - `Invalid video payload` al adjuntar:
   - `stream_id` vacio, `thumbnail_url` vacia o `duration_seconds <= 0`.
 - Alumno no reproduce video:
-  - la leccion sigue con `embed_url` viejo y no tiene metadata Cloudflare adjunta.
-
+  - la leccion no tiene metadata Cloudflare adjunta (`stream_id`, `thumbnail_url`, `duration_seconds`).

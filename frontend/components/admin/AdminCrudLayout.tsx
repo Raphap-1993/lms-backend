@@ -1,3 +1,6 @@
+"use client";
+
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 type AdminCrudHeaderCardProps = {
@@ -39,6 +42,26 @@ type AdminActionIconButtonProps = {
   onClick: () => void;
   disabled?: boolean;
   children: ReactNode;
+};
+
+type AdminActionIconLinkProps = {
+  title: string;
+  href: string;
+  tone?: "neutral" | "danger" | "brand";
+  children: ReactNode;
+};
+
+type AdminDeleteConfirmPanelProps = {
+  isOpen: boolean;
+  title: string;
+  description: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  isPending?: boolean;
+  disabled?: boolean;
+  extraActions?: ReactNode;
 };
 
 export function AdminCrudHeaderCard({
@@ -157,6 +180,69 @@ export function AdminActionIconButton({
   );
 }
 
+export function AdminActionIconLink({ title, href, tone = "neutral", children }: AdminActionIconLinkProps) {
+  const toneClass =
+    tone === "danger"
+      ? "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+      : tone === "brand"
+      ? "border-brand-300 bg-brand-100 text-brand-700 hover:bg-brand-50"
+      : "border-surface-200 bg-white text-ink-700 hover:bg-surface-100";
+
+  return (
+    <Link
+      href={href}
+      title={title}
+      aria-label={title}
+      className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition ${toneClass}`}
+    >
+      {children}
+    </Link>
+  );
+}
+
+export function AdminDeleteConfirmPanel({
+  isOpen,
+  title,
+  description,
+  onCancel,
+  onConfirm,
+  confirmLabel = "Confirm delete",
+  cancelLabel = "Cancel",
+  isPending = false,
+  disabled = false,
+  extraActions
+}: AdminDeleteConfirmPanelProps) {
+  if (!isOpen) {
+    return null;
+  }
+
+  return (
+    <div className="mt-2 rounded-lg border border-rose-200 bg-rose-50/80 px-3 py-2">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-rose-700">{title}</p>
+      <p className="mt-1 text-xs text-rose-700/90">{description}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {extraActions}
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={isPending || disabled}
+          className="inline-flex items-center rounded-lg border border-surface-200 bg-white px-2.5 py-1.5 text-xs font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {cancelLabel}
+        </button>
+        <button
+          type="button"
+          onClick={onConfirm}
+          disabled={isPending || disabled}
+          className="inline-flex items-center rounded-lg border border-rose-300 bg-rose-100 px-2.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-200 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isPending ? "Deleting..." : confirmLabel}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function IconPencil() {
   return (
     <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4" aria-hidden="true">
@@ -193,6 +279,16 @@ export function IconChevron({ expanded }: { expanded: boolean }) {
       ) : (
         <path d="m5.5 7.8 4.5 4.4 4.5-4.4" stroke="currentColor" strokeWidth="1.4" />
       )}
+    </svg>
+  );
+}
+
+export function IconBookOpen() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4" aria-hidden="true">
+      <path d="M3.8 4.8a2 2 0 0 1 2-2h10.4v12.4H5.8a2 2 0 0 0-2 2V4.8Z" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M7 6.6h6.4M7 9.2h6.4M7 11.8h4.4" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M3.8 17.2c0-1.1.9-2 2-2h10.4" stroke="currentColor" strokeWidth="1.4" />
     </svg>
   );
 }

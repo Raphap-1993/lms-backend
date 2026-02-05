@@ -21,18 +21,20 @@ def map_player_state_to_ui(player_read_model: Mapping[str, Any]) -> dict[str, ob
     show_retry = bool(allowed_actions.get("can_retry"))
     show_completion_badge = completion_state == "completed"
 
+    is_completed = completion_state == "completed" or player_state == "completed"
+
     if player_state == "error":
         screen = "error"
     elif lesson_state == "locked":
         screen = "locked"
-    elif completion_state == "completed" or player_state == "completed":
-        screen = "completed"
     elif lesson_type == "video":
         screen = "video_player"
     elif lesson_type == "text":
         screen = "text_reader"
-    else:
+    elif lesson_type == "quiz":
         screen = "quiz_player"
+    else:
+        screen = "completed" if is_completed else "error"
 
     show_progress_bar = screen in {"video_player", "text_reader", "quiz_player", "completed"}
 
@@ -45,9 +47,8 @@ def map_player_state_to_ui(player_read_model: Mapping[str, Any]) -> dict[str, ob
         headline = "Leccion bloqueada"
         description = gating.get("message") or "Esta leccion esta bloqueada"
         primary_cta = _cta("Volver al curso", "go_back_to_course")
-    elif screen == "completed":
-        headline = "Leccion completada"
-        description = "Puedes continuar con la siguiente leccion"
+    elif is_completed and screen in {"video_player", "text_reader", "quiz_player", "completed"}:
+        description = "Leccion completada. Puedes continuar con la siguiente o revisar este contenido."
         primary_cta = _cta("Siguiente leccion", "go_to_next")
         secondary_cta = _cta("Volver al curso", "go_back_to_course")
     elif screen == "error":

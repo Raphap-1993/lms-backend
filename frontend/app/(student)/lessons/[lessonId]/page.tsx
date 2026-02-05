@@ -4,6 +4,7 @@ import { Card } from "@/components/Card";
 import { RichTextContent } from "@/components/editor/RichTextContent";
 import { PageState } from "@/components/PageState";
 import { LessonPlayerActionBar } from "@/components/student/LessonPlayerActionBar";
+import { LessonQuizPlayer } from "@/components/student/LessonQuizPlayer";
 import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import { getLessonPlayer } from "@/lib/api";
 import { resolvePageErrorCopy } from "@/lib/error-copy";
@@ -49,6 +50,7 @@ export default async function LessonPlayerPage({
   const lockedMessage = data.gating.message ?? "This lesson is locked.";
 
   const courseHref = `/courses/${data.course_id}?enrollment_id=${enrollmentId}`;
+  const nextLessonLocked = data.next_hint?.is_locked ?? false;
 
   return (
     <div className="space-y-6">
@@ -98,25 +100,17 @@ export default async function LessonPlayerPage({
       )}
 
       {screen === "quiz_player" && (
-        <Card>
-          <h3 className="text-lg font-semibold text-ink-900">Quiz</h3>
-          {data.quiz ? (
-            <div className="mt-4 space-y-4">
-              {data.quiz.questions.map((question) => (
-                <div key={question.id} className="rounded-xl border border-surface-200 p-4">
-                  <p className="text-sm font-medium text-ink-900">{question.question}</p>
-                  <ul className="mt-2 text-sm text-ink-500">
-                    {question.options.map((option) => (
-                      <li key={option}>{option}</li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-2 text-sm text-ink-500">Quiz unavailable.</p>
-          )}
-        </Card>
+        <LessonQuizPlayer
+          lessonId={params.lessonId}
+          courseId={data.course_id}
+          enrollmentId={enrollmentId}
+          nextLessonId={data.next_hint?.lesson_id ?? null}
+          nextLessonLocked={nextLessonLocked}
+          quiz={data.quiz}
+          canSubmitQuiz={data.allowed_actions.can_submit_quiz}
+          primaryCta={data.ui_state.primary_cta}
+          secondaryCta={data.ui_state.secondary_cta}
+        />
       )}
 
       {screen === "locked" && (
@@ -140,16 +134,19 @@ export default async function LessonPlayerPage({
         </Card>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
-        <LessonPlayerActionBar
-          lessonId={params.lessonId}
-          courseId={data.course_id}
-          enrollmentId={enrollmentId}
-          nextLessonId={data.next_hint?.lesson_id ?? null}
-          primaryCta={data.ui_state.primary_cta}
-          secondaryCta={data.ui_state.secondary_cta}
-        />
-      </div>
+      {screen !== "quiz_player" && (
+        <div className="flex flex-wrap items-center gap-3">
+          <LessonPlayerActionBar
+            lessonId={params.lessonId}
+            courseId={data.course_id}
+            enrollmentId={enrollmentId}
+            nextLessonId={data.next_hint?.lesson_id ?? null}
+            nextLessonLocked={nextLessonLocked}
+            primaryCta={data.ui_state.primary_cta}
+            secondaryCta={data.ui_state.secondary_cta}
+          />
+        </div>
+      )}
     </div>
   );
 }

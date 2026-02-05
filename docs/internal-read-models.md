@@ -176,6 +176,22 @@ Create behavior:
 Contract:
 - `AdminQuizzesRead` / `AdminQuizRead` (`contract_version = "internal-v1"` for list response)
 
+## Internal Admin Integration Settings
+
+Endpoints:
+- `GET /internal/admin/settings/integrations`
+- `PATCH /internal/admin/settings/integrations`
+
+Role:
+- `admin`
+
+Behavior:
+- Returns masked secrets only (`token_masked`, `*_configured` flags).
+- Supports dynamic Cloudflare settings used by video upload/status services.
+
+Contract:
+- `AdminIntegrationsSettingsRead` (`contract_version = "internal-v1"`)
+
 ## Internal Instructor Dashboard
 
 Endpoint:

@@ -12,6 +12,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       currentUserId={session.userId}
       currentRole={session.role}
       profileHref="/admin/profile"
+      settingsHref="/admin/settings"
       searchPlaceholder="Search users or courses..."
       primaryAction={{ href: "/admin/users", label: "Manage users" }}
       roleDescription="Operate users and course catalog with clear governance controls."
@@ -25,6 +26,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           href: "/admin/users",
           label: "Users",
           description: "Directory and account status"
+        },
+        {
+          href: "/admin/enrollments",
+          label: "Enrollments",
+          description: "Learner access and activation"
         },
         {
           href: "/admin/courses",
@@ -45,6 +51,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           href: "/admin/quizzes",
           label: "Quizzes",
           description: "Assessment authoring and scoring"
+        },
+        {
+          href: "/admin/settings",
+          label: "Settings",
+          description: "Integrations and secure credentials"
         }
       ]}
     >

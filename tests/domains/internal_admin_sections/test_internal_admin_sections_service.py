@@ -135,6 +135,26 @@ def test_create_section_normalizes_title_and_persists() -> None:
     assert db.refresh_called is True
 
 
+def test_create_section_assigns_next_order_when_missing() -> None:
+    db = FakeSession(execute_queue=[[(4,)]])
+    course_id = uuid.uuid4()
+
+    created = service.create_section(
+        db,
+        AdminSectionCreate(
+            course_id=course_id,
+            title="  Auto order section  ",
+        ),
+    )
+
+    assert created in db.added
+    assert created.title == "Auto order section"
+    assert created.course_id == course_id
+    assert created.order_index == 5
+    assert db.commit_called is True
+    assert db.refresh_called is True
+
+
 def test_create_section_raises_order_conflict() -> None:
     db = FakeSession(
         commit_side_effect=IntegrityError("conflict", None, Exception("uq_sections_course_id_order_index"))

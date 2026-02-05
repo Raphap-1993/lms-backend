@@ -13,6 +13,8 @@ class ProgressCreate(BaseModel):
     enrollment_id: uuid.UUID
     lesson_id: uuid.UUID
     score: int | None = None
+    quiz_answers: dict[uuid.UUID, list[str]] | None = None
+    manual_review: bool | None = None
 
 
 class ProgressRead(BaseModel):
@@ -38,6 +40,8 @@ class LessonCompleteRequest(BaseModel):
     enrollment_id: uuid.UUID
     lesson_id: uuid.UUID
     score: int | None = None
+    quiz_answers: dict[uuid.UUID, list[str]] | None = None
+    manual_review: bool | None = None
 
 
 class LessonProgressRead(BaseModel):

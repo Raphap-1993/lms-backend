@@ -157,6 +157,36 @@ def test_valid_event_persisted() -> None:
     assert stored.lesson_id == lesson.id
 
 
+def test_quiz_submitted_with_answers_payload_valid(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("disable_learning_events_effects", "true")
+    user_id = uuid.uuid4()
+    enrollment_id = uuid.uuid4()
+    course_id = uuid.uuid4()
+    user = _user(user_id)
+    enrollment = _enrollment(enrollment_id, user_id, course_id)
+    section = _section(course_id)
+    lesson = _lesson(section.id)
+    event_store: dict[str, LearningEvent] = {}
+
+    db = FakeSession(
+        scalar_queue=[[user], [enrollment], [lesson], [section]],
+        event_store=event_store,
+    )
+    event_in = LearningEventCreate(
+        event_type="quiz_submitted",
+        user_id=user_id,
+        enrollment_id=enrollment_id,
+        lesson_id=lesson.id,
+        payload={"answers": {"q1": ["Option A"]}},
+        occurred_at=datetime(2026, 1, 30, tzinfo=timezone.utc),
+    )
+
+    result = service.capture_event(db, event_in)
+
+    assert result["accepted"] is True
+    assert len(event_store) == 1
+
+
 def test_effects_applied_once_for_duplicate_event(monkeypatch: pytest.MonkeyPatch) -> None:
     user_id = uuid.uuid4()
     enrollment_id = uuid.uuid4()

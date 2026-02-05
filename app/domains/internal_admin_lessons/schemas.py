@@ -47,12 +47,21 @@ class AdminLessonCreate(BaseModel):
     title: str
     lesson_type: LessonType
     content: dict[str, Any]
-    order_index: int
+    order_index: int | None = None
     is_required: bool = True
 
     @model_validator(mode="after")
     def validate_payload(self) -> "AdminLessonCreate":
-        LessonCreate.model_validate(self.model_dump())
+        LessonCreate.model_validate(
+            {
+                "section_id": self.section_id,
+                "title": self.title,
+                "lesson_type": self.lesson_type,
+                "content": self.content,
+                "order_index": self.order_index if self.order_index is not None else 1,
+                "is_required": self.is_required,
+            }
+        )
         return self
 
 
@@ -63,4 +72,3 @@ class AdminLessonUpdate(BaseModel):
     content: dict[str, Any] | None = None
     order_index: int | None = None
     is_required: bool | None = None
-

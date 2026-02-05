@@ -5,7 +5,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { AdminCrudMeta, AdminCrudPager, AdminDeleteConfirmPanel, AdminRowsPerPage } from "@/components/admin/AdminCrudLayout";
 import { RichTextComposer } from "@/components/editor/RichTextComposer";
-import { readTextLessonBody } from "@/lib/lesson-rich-text";
+import { readTextLessonBody, readVideoLessonDescription } from "@/lib/lesson-rich-text";
 import type {
   AdminLessonVideoRead,
   InternalAdminCourseRead,
@@ -29,6 +29,7 @@ import type {
 const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
 const LESSON_TYPE_OPTIONS: readonly InternalAdminLessonType[] = ["video", "text"];
 const VIDEO_DRAFT_PLACEHOLDER_URL = "cloudflare://pending-upload";
+const UUID_LIKE_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type BuilderTab = "sections" | "lessons" | "quizzes";
 
@@ -57,6 +58,14 @@ type QuizCreateForm = {
   title: string;
   is_required: boolean;
   content_json: string;
+};
+
+type QuizDraftQuestion = {
+  id: string;
+  prompt: string;
+  allowMultiple: boolean;
+  options: string[];
+  correctAnswers: string[];
 };
 
 export function CourseBuilderWorkspace({
@@ -115,6 +124,9 @@ export function CourseBuilderWorkspace({
   const [lessonTextBodyInput, setLessonTextBodyInput] = useState(
     readTextLessonBody(defaultLessonTemplate("text"))
   );
+  const [lessonVideoDescriptionInput, setLessonVideoDescriptionInput] = useState(
+    readVideoLessonDescription(defaultLessonTemplate("video"))
+  );
 
   const [quizCreate, setQuizCreate] = useState<QuizCreateForm>({
     title: "",
@@ -125,11 +137,11 @@ export function CourseBuilderWorkspace({
   const [quizCreateMessage, setQuizCreateMessage] = useState<string | null>(null);
   const [quizzesActionMessage, setQuizzesActionMessage] = useState<string | null>(null);
   const [isQuizAdvancedEditorOpen, setIsQuizAdvancedEditorOpen] = useState(false);
-  const [quizQuestionInput, setQuizQuestionInput] = useState("Sample question?");
-  const [quizOptionAInput, setQuizOptionAInput] = useState("Option A");
-  const [quizOptionBInput, setQuizOptionBInput] = useState("Option B");
-  const [quizCorrectAnswerInput, setQuizCorrectAnswerInput] = useState("Option A");
+  const [quizDraftQuestions, setQuizDraftQuestions] = useState<QuizDraftQuestion[]>(
+    () => parseQuizDraftQuestions(defaultQuizTemplate()) ?? [createEmptyQuizDraftQuestion()]
+  );
   const [quizPassingScoreInput, setQuizPassingScoreInput] = useState("70");
+  const [quizTimeLimitInput, setQuizTimeLimitInput] = useState("");
 
   const sectionOptions = sectionsData.sections;
   const hasSectionOptions = sectionOptions.length > 0;
@@ -400,10 +412,20 @@ export function CourseBuilderWorkspace({
         title: "",
         lesson_type: lessonCreate.lesson_type,
         is_required: true,
-        content_json: JSON.stringify(defaultLessonTemplate(lessonCreate.lesson_type), null, 2)
+        content_json: JSON.stringify(
+          lessonCreate.lesson_type === "video"
+            ? {
+                ...defaultLessonTemplate("video"),
+                description_html: readVideoLessonDescription(defaultLessonTemplate("video"))
+              }
+            : defaultLessonTemplate("text"),
+          null,
+          2
+        )
       });
       setIsLessonAdvancedEditorOpen(false);
       setLessonTextBodyInput(readTextLessonBody(defaultLessonTemplate("text")));
+      setLessonVideoDescriptionInput(readVideoLessonDescription(defaultLessonTemplate("video")));
       setLessonCreateMessage("Lesson created.");
 
       await loadLessons({
@@ -461,11 +483,9 @@ export function CourseBuilderWorkspace({
         content_json: JSON.stringify(defaultQuizTemplate(), null, 2)
       });
       setIsQuizAdvancedEditorOpen(false);
-      setQuizQuestionInput("Sample question?");
-      setQuizOptionAInput("Option A");
-      setQuizOptionBInput("Option B");
-      setQuizCorrectAnswerInput("Option A");
+      setQuizDraftQuestions(parseQuizDraftQuestions(defaultQuizTemplate()) ?? [createEmptyQuizDraftQuestion()]);
       setQuizPassingScoreInput("70");
+      setQuizTimeLimitInput("");
       setQuizCreateMessage("Quiz created.");
 
       await loadQuizzes({
@@ -496,44 +516,159 @@ export function CourseBuilderWorkspace({
     setLessonCreate((prev) => ({
       ...prev,
       lesson_type: nextType,
-      content_json: JSON.stringify(defaultLessonTemplate("video"), null, 2)
-    }));
-  }
-
-  function applyGuidedQuizToJson(next?: {
-    question?: string;
-    optionA?: string;
-    optionB?: string;
-    correctAnswer?: string;
-    passingScore?: string;
-  }) {
-    const question = (next?.question ?? quizQuestionInput).trim() || "Sample question?";
-    const optionA = (next?.optionA ?? quizOptionAInput).trim() || "Option A";
-    const optionB = (next?.optionB ?? quizOptionBInput).trim() || "Option B";
-    const correctAnswerRaw = (next?.correctAnswer ?? quizCorrectAnswerInput).trim();
-    const correctAnswer = correctAnswerRaw && [optionA, optionB].includes(correctAnswerRaw) ? correctAnswerRaw : optionA;
-    const passingScoreValue = Number.parseInt(next?.passingScore ?? quizPassingScoreInput, 10);
-    const passingScore = Number.isFinite(passingScoreValue) ? Math.min(Math.max(passingScoreValue, 0), 100) : 70;
-
-    setQuizCreate((prev) => ({
-      ...prev,
       content_json: JSON.stringify(
-        {
-          questions: [
-            {
-              id: crypto.randomUUID(),
-              type: "multiple_choice",
-              question,
-              options: [optionA, optionB],
-              correct_answer: correctAnswer
-            }
-          ],
-          passing_score: passingScore
-        },
+        { ...defaultLessonTemplate("video"), description_html: lessonVideoDescriptionInput },
         null,
         2
       )
     }));
+  }
+
+  function syncQuizContentJson(
+    nextQuestions: QuizDraftQuestion[],
+    nextPassingScoreInput?: string,
+    nextTimeLimitInput?: string
+  ) {
+    const nextContent = buildQuizContent(
+      nextQuestions,
+      nextPassingScoreInput ?? quizPassingScoreInput,
+      nextTimeLimitInput ?? quizTimeLimitInput
+    );
+    setQuizCreate((prev) => ({
+      ...prev,
+      content_json: JSON.stringify(nextContent, null, 2)
+    }));
+  }
+
+  function applyQuizQuestionsUpdate(
+    updater: (prev: QuizDraftQuestion[]) => QuizDraftQuestion[]
+  ) {
+    setQuizDraftQuestions((prev) => {
+      const next = updater(prev);
+      syncQuizContentJson(next);
+      return next;
+    });
+  }
+
+  function handleQuizPromptChange(questionId: string, nextPrompt: string) {
+    applyQuizQuestionsUpdate((prev) =>
+      prev.map((question) =>
+        question.id === questionId ? { ...question, prompt: nextPrompt } : question
+      )
+    );
+  }
+
+  function handleQuizModeChange(questionId: string, mode: "single" | "multiple") {
+    const allowMultiple = mode === "multiple";
+    applyQuizQuestionsUpdate((prev) =>
+      prev.map((question) => {
+        if (question.id !== questionId) {
+          return question;
+        }
+
+        const normalized = normalizeQuizDraftQuestion({
+          ...question,
+          allowMultiple,
+        });
+        return {
+          ...normalized,
+          correctAnswers: allowMultiple
+            ? normalized.correctAnswers
+            : [normalized.correctAnswers[0]],
+        };
+      })
+    );
+  }
+
+  function handleQuizOptionChange(questionId: string, optionIndex: number, nextValue: string) {
+    applyQuizQuestionsUpdate((prev) =>
+      prev.map((question) => {
+        if (question.id !== questionId) {
+          return question;
+        }
+
+        const nextOptions = [...question.options];
+        if (optionIndex < 0 || optionIndex >= nextOptions.length) {
+          return question;
+        }
+        nextOptions[optionIndex] = nextValue;
+
+        return normalizeQuizDraftQuestion({
+          ...question,
+          options: nextOptions,
+        });
+      })
+    );
+  }
+
+  function handleQuizOptionAdd(questionId: string) {
+    applyQuizQuestionsUpdate((prev) =>
+      prev.map((question) => {
+        if (question.id !== questionId) {
+          return question;
+        }
+        const nextOptions = [...question.options, ""];
+        return normalizeQuizDraftQuestion({
+          ...question,
+          options: nextOptions,
+        });
+      })
+    );
+  }
+
+  function handleQuizOptionRemove(questionId: string, optionIndex: number) {
+    applyQuizQuestionsUpdate((prev) =>
+      prev.map((question) => {
+        if (question.id !== questionId || question.options.length <= 2) {
+          return question;
+        }
+
+        const nextOptions = question.options.filter((_, index) => index !== optionIndex);
+        return normalizeQuizDraftQuestion({
+          ...question,
+          options: nextOptions,
+        });
+      })
+    );
+  }
+
+  function handleQuizCorrectAnswerToggle(questionId: string, optionValue: string, selected: boolean) {
+    applyQuizQuestionsUpdate((prev) =>
+      prev.map((question) => {
+        if (question.id !== questionId) {
+          return question;
+        }
+
+        if (question.allowMultiple) {
+          const nextCorrectAnswers = selected
+            ? Array.from(new Set([...question.correctAnswers, optionValue]))
+            : question.correctAnswers.filter((answer) => answer !== optionValue);
+          return normalizeQuizDraftQuestion({
+            ...question,
+            correctAnswers: nextCorrectAnswers,
+          });
+        }
+
+        return normalizeQuizDraftQuestion({
+          ...question,
+          correctAnswers: [optionValue],
+        });
+      })
+    );
+  }
+
+  function handleQuizQuestionAdd() {
+    applyQuizQuestionsUpdate((prev) => [...prev, createEmptyQuizDraftQuestion()]);
+  }
+
+  function handleQuizQuestionRemove(questionId: string) {
+    applyQuizQuestionsUpdate((prev) => {
+      if (prev.length <= 1) {
+        return prev;
+      }
+      const next = prev.filter((question) => question.id !== questionId);
+      return next.length > 0 ? next : [createEmptyQuizDraftQuestion()];
+    });
   }
 
   function handleSectionContextChange(sectionId: string) {
@@ -938,6 +1073,7 @@ export function CourseBuilderWorkspace({
                       content_json: JSON.stringify({ body: nextValue }, null, 2)
                     }));
                   }}
+                  helperText="Rich text mode for text lessons. Use Advanced JSON only for complex manual edits."
                   disabled={!hasSections}
                 />
               </label>
@@ -945,6 +1081,25 @@ export function CourseBuilderWorkspace({
 
             {lessonCreate.lesson_type === "video" && (
               <div className="md:col-span-2 space-y-2 rounded-xl border border-brand-200 bg-brand-50/60 p-3">
+                <p className="text-xs uppercase tracking-[0.1em] text-ink-500">Video description</p>
+                <RichTextComposer
+                  value={lessonVideoDescriptionInput}
+                  onChange={(nextValue) => {
+                    setLessonVideoDescriptionInput(nextValue);
+                    const parsed = parseJsonObject(lessonCreate.content_json) ?? {};
+                    const hasVideoSource =
+                      typeof parsed.embed_url === "string" ||
+                      typeof parsed.stream_id === "string";
+                    const base = hasVideoSource ? parsed : { ...defaultLessonTemplate("video"), ...parsed };
+                    setLessonCreate((prev) => ({
+                      ...prev,
+                      content_json: JSON.stringify({ ...base, description_html: nextValue }, null, 2)
+                    }));
+                  }}
+                  helperText="Description shown under the video player for students."
+                  disabled={!hasSections}
+                />
+
                 <p className="text-xs uppercase tracking-[0.1em] text-brand-700">Video workflow</p>
                 <p className="text-sm text-ink-700">
                   Create the lesson first, then use the Cloudflare controls in each lesson row to generate upload URL,
@@ -980,6 +1135,12 @@ export function CourseBuilderWorkspace({
                       const parsed = parseJsonObject(nextValue);
                       if (parsed) {
                         setLessonTextBodyInput(readTextLessonBody(parsed));
+                      }
+                    }
+                    if (lessonCreate.lesson_type === "video") {
+                      const parsed = parseJsonObject(nextValue);
+                      if (parsed) {
+                        setLessonVideoDescriptionInput(readVideoLessonDescription(parsed));
                       }
                     }
                   }}
@@ -1164,59 +1325,6 @@ export function CourseBuilderWorkspace({
             </label>
 
             <input
-              type="text"
-              value={quizQuestionInput}
-              onChange={(event) => {
-                const nextValue = event.target.value;
-                setQuizQuestionInput(nextValue);
-                applyGuidedQuizToJson({ question: nextValue });
-              }}
-              placeholder="Question"
-              className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-              disabled={!hasSections}
-            />
-
-            <input
-              type="text"
-              value={quizOptionAInput}
-              onChange={(event) => {
-                const nextValue = event.target.value;
-                setQuizOptionAInput(nextValue);
-                applyGuidedQuizToJson({ optionA: nextValue });
-              }}
-              placeholder="Option A"
-              className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-              disabled={!hasSections}
-            />
-
-            <input
-              type="text"
-              value={quizOptionBInput}
-              onChange={(event) => {
-                const nextValue = event.target.value;
-                setQuizOptionBInput(nextValue);
-                applyGuidedQuizToJson({ optionB: nextValue });
-              }}
-              placeholder="Option B"
-              className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-              disabled={!hasSections}
-            />
-
-            <select
-              value={quizCorrectAnswerInput}
-              onChange={(event) => {
-                const nextValue = event.target.value;
-                setQuizCorrectAnswerInput(nextValue);
-                applyGuidedQuizToJson({ correctAnswer: nextValue });
-              }}
-              className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-              disabled={!hasSections}
-            >
-              <option value={quizOptionAInput}>{quizOptionAInput || "Option A"}</option>
-              <option value={quizOptionBInput}>{quizOptionBInput || "Option B"}</option>
-            </select>
-
-            <input
               type="number"
               min={0}
               max={100}
@@ -1224,12 +1332,135 @@ export function CourseBuilderWorkspace({
               onChange={(event) => {
                 const nextValue = event.target.value;
                 setQuizPassingScoreInput(nextValue);
-                applyGuidedQuizToJson({ passingScore: nextValue });
+                syncQuizContentJson(quizDraftQuestions, nextValue);
               }}
               placeholder="Passing score 0-100"
               className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
               disabled={!hasSections}
             />
+
+            <input
+              type="number"
+              min={1}
+              value={quizTimeLimitInput}
+              onChange={(event) => {
+                const nextValue = event.target.value;
+                setQuizTimeLimitInput(nextValue);
+                syncQuizContentJson(quizDraftQuestions, quizPassingScoreInput, nextValue);
+              }}
+              placeholder="Time limit in seconds (optional)"
+              className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+              disabled={!hasSections}
+            />
+
+            <div className="md:col-span-2 space-y-3 rounded-xl border border-surface-200 bg-white p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.1em] text-ink-500">Questions builder</p>
+                  <p className="text-sm text-ink-600">
+                    Add one or more questions. Choose single-answer or multi-answer per question.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleQuizQuestionAdd}
+                  disabled={!hasSections}
+                  className="rounded-lg border border-surface-200 bg-surface-50 px-3 py-1.5 text-xs font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  Add question
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                {quizDraftQuestions.map((question, questionIndex) => (
+                  <div key={question.id} className="space-y-3 rounded-xl border border-surface-200 bg-surface-50 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-ink-800">Question {questionIndex + 1}</p>
+                      <button
+                        type="button"
+                        onClick={() => handleQuizQuestionRemove(question.id)}
+                        disabled={!hasSections || quizDraftQuestions.length <= 1}
+                        className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-70"
+                      >
+                        Remove
+                      </button>
+                    </div>
+
+                    <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_220px]">
+                      <input
+                        type="text"
+                        value={question.prompt}
+                        onChange={(event) => handleQuizPromptChange(question.id, event.target.value)}
+                        placeholder="Write the question prompt"
+                        className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+                        disabled={!hasSections}
+                      />
+                      <select
+                        value={question.allowMultiple ? "multiple" : "single"}
+                        onChange={(event) => handleQuizModeChange(question.id, event.target.value as "single" | "multiple")}
+                        className="rounded-lg border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+                        disabled={!hasSections}
+                      >
+                        <option value="single">Single correct answer</option>
+                        <option value="multiple">Multiple correct answers</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-2">
+                      {question.options.map((option, optionIndex) => {
+                        const fallbackOption = quizOptionLabel(optionIndex);
+                        const optionValue = option.trim() || fallbackOption;
+                        const isSelected = question.correctAnswers.includes(optionValue);
+                        const selectionType = question.allowMultiple ? "checkbox" : "radio";
+
+                        return (
+                          <div key={`${question.id}-${optionIndex}`} className="grid gap-2 md:grid-cols-[auto_minmax(0,1fr)_auto]">
+                            <label className="inline-flex items-center gap-2 rounded-lg border border-surface-200 bg-white px-3 py-2 text-xs text-ink-700">
+                              <input
+                                type={selectionType}
+                                name={`quiz-answer-${question.id}`}
+                                checked={isSelected}
+                                onChange={(event) =>
+                                  handleQuizCorrectAnswerToggle(question.id, optionValue, event.target.checked)
+                                }
+                                className="h-4 w-4 rounded border-surface-300"
+                                disabled={!hasSections}
+                              />
+                              Correct
+                            </label>
+                            <input
+                              type="text"
+                              value={option}
+                              onChange={(event) => handleQuizOptionChange(question.id, optionIndex, event.target.value)}
+                              placeholder={fallbackOption}
+                              className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+                              disabled={!hasSections}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleQuizOptionRemove(question.id, optionIndex)}
+                              disabled={!hasSections || question.options.length <= 2}
+                              className="rounded-lg border border-surface-200 bg-white px-2.5 py-2 text-xs font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-70"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleQuizOptionAdd(question.id)}
+                      disabled={!hasSections}
+                      className="rounded-lg border border-surface-200 bg-white px-3 py-1.5 text-xs font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-70"
+                    >
+                      Add option
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
 
             <label className="md:col-span-2 space-y-1">
               <button
@@ -1243,7 +1474,24 @@ export function CourseBuilderWorkspace({
               {isQuizAdvancedEditorOpen && (
                 <textarea
                   value={quizCreate.content_json}
-                  onChange={(event) => setQuizCreate((prev) => ({ ...prev, content_json: event.target.value }))}
+                  onChange={(event) => {
+                    const nextValue = event.target.value;
+                    setQuizCreate((prev) => ({ ...prev, content_json: nextValue }));
+                    const parsed = parseJsonObject(nextValue);
+                    if (!parsed) {
+                      return;
+                    }
+                    const parsedQuestions = parseQuizDraftQuestions(parsed);
+                  if (parsedQuestions) {
+                    setQuizDraftQuestions(parsedQuestions);
+                  }
+                  const parsedPassingScore = parsed.passing_score;
+                  if (typeof parsedPassingScore === "number" && Number.isFinite(parsedPassingScore)) {
+                    setQuizPassingScoreInput(String(clampPassingScore(parsedPassingScore)));
+                  }
+                  const parsedTimeLimit = readContentNumber(parsed, "time_limit_seconds");
+                  setQuizTimeLimitInput(parsedTimeLimit ? String(parsedTimeLimit) : "");
+                }}
                   className="mt-2 min-h-24 w-full rounded-xl border border-surface-200 bg-white px-3 py-2 font-mono text-xs text-ink-900 outline-none sm:min-h-28"
                   disabled={!hasSections}
                 />
@@ -1571,6 +1819,7 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
   const [isRequired, setIsRequired] = useState(lesson.is_required);
   const [contentJson, setContentJson] = useState(JSON.stringify(lesson.content, null, 2));
   const [textBodyInput, setTextBodyInput] = useState(readTextLessonBody(lesson.content));
+  const [videoDescriptionInput, setVideoDescriptionInput] = useState(readVideoLessonDescription(lesson.content));
   const [isAdvancedEditorOpen, setIsAdvancedEditorOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isPending, setIsPending] = useState(false);
@@ -1641,6 +1890,9 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
       setContentJson(JSON.stringify(body.content, null, 2));
       if (isTextLesson) {
         setTextBodyInput(readTextLessonBody(body.content));
+      }
+      if (isVideoLesson) {
+        setVideoDescriptionInput(readVideoLessonDescription(body.content));
       }
       setSuccess("Saved.");
       await onRefresh();
@@ -1765,6 +2017,7 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
       }
 
       setContentJson(JSON.stringify(body.content, null, 2));
+      setVideoDescriptionInput(readVideoLessonDescription(body.content));
       setVideoSuccess("Video metadata attached to lesson.");
       setSuccess("Saved.");
       await onRefresh();
@@ -1842,7 +2095,7 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
         />
       </div>
 
-      {isTextLesson ? (
+      {isTextLesson && (
         <div className="space-y-2 md:col-span-4">
           <p className="text-xs uppercase tracking-[0.1em] text-ink-500">Lesson body</p>
           <RichTextComposer
@@ -1852,6 +2105,7 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
               const parsed = parseJsonObject(contentJson) ?? {};
               setContentJson(JSON.stringify({ ...parsed, body: nextValue }, null, 2));
             }}
+            helperText="Rich text mode for text lessons. Use Advanced JSON only for complex manual edits."
             disabled={isPending || isDeletePending}
           />
           <button
@@ -1876,7 +2130,50 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
             />
           )}
         </div>
-      ) : (
+      )}
+
+      {isVideoLesson && (
+        <div className="space-y-2 md:col-span-4">
+          <p className="text-xs uppercase tracking-[0.1em] text-ink-500">Video description</p>
+          <RichTextComposer
+            value={videoDescriptionInput}
+            onChange={(nextValue) => {
+              setVideoDescriptionInput(nextValue);
+              const parsed = parseJsonObject(contentJson) ?? {};
+              const hasVideoSource =
+                typeof parsed.embed_url === "string" ||
+                typeof parsed.stream_id === "string";
+              const base = hasVideoSource ? parsed : { ...defaultLessonTemplate("video"), ...parsed };
+              setContentJson(JSON.stringify({ ...base, description_html: nextValue }, null, 2));
+            }}
+            helperText="Description shown under the video player for students."
+            disabled={isPending || isDeletePending}
+          />
+          <button
+            type="button"
+            onClick={() => setIsAdvancedEditorOpen((prev) => !prev)}
+            className="rounded-lg border border-surface-200 bg-white px-2.5 py-1.5 text-xs font-medium text-ink-700 transition hover:bg-surface-100"
+          >
+            {isAdvancedEditorOpen ? "Hide advanced JSON" : "Advanced JSON"}
+          </button>
+          {isAdvancedEditorOpen && (
+            <textarea
+              value={contentJson}
+              onChange={(event) => {
+                const next = event.target.value;
+                setContentJson(next);
+                const parsed = parseJsonObject(next);
+                if (parsed) {
+                  setVideoDescriptionInput(readVideoLessonDescription(parsed));
+                }
+              }}
+              className="min-h-20 w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 font-mono text-xs text-ink-900 outline-none"
+            />
+          )}
+        </div>
+      )}
+
+      {!isTextLesson && !isVideoLesson && (
         <textarea
           value={contentJson}
           onChange={(event) => setContentJson(event.target.value)}
@@ -2303,11 +2600,163 @@ function defaultQuizTemplate(): Record<string, unknown> {
         type: "multiple_choice",
         question: "Sample question?",
         options: ["Option A", "Option B"],
+        allow_multiple: false,
         correct_answer: "Option A"
       }
     ],
     passing_score: 70
   };
+}
+
+function createEmptyQuizDraftQuestion(): QuizDraftQuestion {
+  return {
+    id: crypto.randomUUID(),
+    prompt: "",
+    allowMultiple: false,
+    options: ["Option A", "Option B"],
+    correctAnswers: ["Option A"],
+  };
+}
+
+function normalizeQuizQuestionId(rawId: string): string {
+  const candidate = rawId.trim();
+  return UUID_LIKE_PATTERN.test(candidate) ? candidate : crypto.randomUUID();
+}
+
+function clampPassingScore(value: number): number {
+  return Math.min(Math.max(Math.trunc(value), 0), 100);
+}
+
+function parsePassingScoreInput(value: string): number {
+  const parsed = Number.parseInt(value, 10);
+  if (!Number.isFinite(parsed)) {
+    return 70;
+  }
+  return clampPassingScore(parsed);
+}
+
+function parseTimeLimitInput(value: string): number | null {
+  const parsed = Number.parseInt(value, 10);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return null;
+  }
+  return parsed;
+}
+
+function quizOptionLabel(index: number): string {
+  const ascii = 65 + index;
+  if (ascii <= 90) {
+    return `Option ${String.fromCharCode(ascii)}`;
+  }
+  return `Option ${index + 1}`;
+}
+
+function normalizeQuizOption(rawOption: string, index: number): string {
+  const normalized = rawOption.trim();
+  return normalized || quizOptionLabel(index);
+}
+
+function normalizeQuizDraftQuestion(question: QuizDraftQuestion): QuizDraftQuestion {
+  const rawOptions = [...question.options];
+  while (rawOptions.length < 2) {
+    rawOptions.push("");
+  }
+
+  const normalizedOptions = rawOptions.map((option, index) => normalizeQuizOption(option, index));
+
+  const dedupedAnswers = Array.from(
+    new Set(
+      question.correctAnswers
+        .map((answer) => answer.trim())
+        .filter((answer) => normalizedOptions.includes(answer))
+    )
+  );
+
+  const nextCorrectAnswers =
+    dedupedAnswers.length > 0 ? dedupedAnswers : [normalizedOptions[0]];
+  const finalCorrectAnswers = question.allowMultiple
+    ? nextCorrectAnswers
+    : [nextCorrectAnswers[0]];
+
+  return {
+    ...question,
+    options: rawOptions,
+    correctAnswers: finalCorrectAnswers,
+  };
+}
+
+function serializeQuizQuestion(question: QuizDraftQuestion, index: number): Record<string, unknown> {
+  const normalized = normalizeQuizDraftQuestion(question);
+  const options = normalized.options.map((option, optionIndex) => normalizeQuizOption(option, optionIndex));
+  const prompt = normalized.prompt.trim() || `Question ${index + 1}`;
+  const correctAnswer = normalized.allowMultiple ? normalized.correctAnswers : normalized.correctAnswers[0];
+
+  return {
+    id: normalized.id,
+    type: "multiple_choice",
+    question: prompt,
+    options,
+    allow_multiple: normalized.allowMultiple,
+    correct_answer: correctAnswer,
+  };
+}
+
+function buildQuizContent(
+  questions: QuizDraftQuestion[],
+  passingScoreInput: string,
+  timeLimitInput: string
+): Record<string, unknown> {
+  const normalizedQuestions = questions.length > 0 ? questions : [createEmptyQuizDraftQuestion()];
+  const timeLimitSeconds = parseTimeLimitInput(timeLimitInput);
+  const payload: Record<string, unknown> = {
+    questions: normalizedQuestions.map(serializeQuizQuestion),
+    passing_score: parsePassingScoreInput(passingScoreInput),
+  };
+  if (timeLimitSeconds) {
+    payload.time_limit_seconds = timeLimitSeconds;
+  }
+  return payload;
+}
+
+function parseQuizDraftQuestions(content: Record<string, unknown>): QuizDraftQuestion[] | null {
+  const questions = content.questions;
+  if (!Array.isArray(questions) || questions.length === 0) {
+    return null;
+  }
+
+  const parsed: QuizDraftQuestion[] = [];
+  for (const question of questions) {
+    if (typeof question !== "object" || question === null || Array.isArray(question)) {
+      continue;
+    }
+    const entry = question as Record<string, unknown>;
+    const id = typeof entry.id === "string" ? normalizeQuizQuestionId(entry.id) : crypto.randomUUID();
+    const prompt = typeof entry.question === "string" ? entry.question : "";
+    const allowMultiple = entry.allow_multiple === true;
+    const rawOptions = Array.isArray(entry.options)
+      ? entry.options.filter((option): option is string => typeof option === "string")
+      : [];
+    const options = rawOptions.length > 0 ? rawOptions : ["Option A", "Option B"];
+
+    const rawCorrect = entry.correct_answer;
+    const correctAnswers = Array.isArray(rawCorrect)
+      ? rawCorrect.filter((answer): answer is string => typeof answer === "string")
+      : typeof rawCorrect === "string"
+      ? [rawCorrect]
+      : [];
+
+    parsed.push(
+      normalizeQuizDraftQuestion({
+        id,
+        prompt,
+        allowMultiple,
+        options,
+        correctAnswers,
+      })
+    );
+  }
+
+  return parsed.length > 0 ? parsed : null;
 }
 
 function readContentString(content: Record<string, unknown>, key: string): string {

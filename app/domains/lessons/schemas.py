@@ -68,10 +68,39 @@ def _require_non_empty_str(value: Any, field_name: str) -> None:
         raise ValueError(f"{field_name} must be a non-empty string")
 
 
+def _validate_optional_description_html(content: dict[str, Any]) -> None:
+    description_html = content.get("description_html")
+    if description_html is None:
+        return
+    if not isinstance(description_html, str):
+        raise ValueError("description_html must be a string")
+
+
 def _validate_video_content(content: dict[str, Any]) -> None:
-    if "embed_url" not in content:
-        raise ValueError("video content must include embed_url")
-    _require_non_empty_str(content.get("embed_url"), "embed_url")
+    _validate_optional_description_html(content)
+
+    # Legacy draft shape kept for backward compatibility.
+    if "provider" not in content and "stream_id" not in content:
+        if "embed_url" not in content:
+            raise ValueError("video content must include embed_url")
+        _require_non_empty_str(content.get("embed_url"), "embed_url")
+        return
+
+    # Attached Cloudflare Stream shape used by production playback.
+    provider = content.get("provider")
+    if provider != "cloudflare_stream":
+        raise ValueError("video provider must be cloudflare_stream")
+
+    _require_non_empty_str(content.get("stream_id"), "stream_id")
+    _require_non_empty_str(content.get("thumbnail_url"), "thumbnail_url")
+
+    duration_seconds = content.get("duration_seconds")
+    if not isinstance(duration_seconds, int) or duration_seconds <= 0:
+        raise ValueError("duration_seconds must be a positive integer")
+
+    allow_resume = content.get("allow_resume")
+    if allow_resume is not None and not isinstance(allow_resume, bool):
+        raise ValueError("allow_resume must be a boolean")
 
 
 def _validate_text_content(content: dict[str, Any]) -> None:
@@ -83,6 +112,7 @@ def _validate_text_content(content: dict[str, Any]) -> None:
 def _validate_quiz_content(content: dict[str, Any]) -> None:
     questions = content.get("questions")
     passing_score = content.get("passing_score")
+    time_limit_seconds = content.get("time_limit_seconds")
 
     if not isinstance(questions, list) or not questions:
         raise ValueError("quiz content must include questions")
@@ -90,6 +120,9 @@ def _validate_quiz_content(content: dict[str, Any]) -> None:
         raise ValueError("quiz content must include passing_score as int")
     if passing_score < 0 or passing_score > 100:
         raise ValueError("passing_score must be between 0 and 100")
+    if time_limit_seconds is not None:
+        if not isinstance(time_limit_seconds, int) or time_limit_seconds <= 0:
+            raise ValueError("time_limit_seconds must be a positive integer")
 
     for idx, question in enumerate(questions):
         if not isinstance(question, dict):
@@ -112,7 +145,26 @@ def _validate_quiz_content(content: dict[str, Any]) -> None:
         for option in options:
             _require_non_empty_str(option, "option")
 
+        allow_multiple = question.get("allow_multiple")
+        if allow_multiple is not None and not isinstance(allow_multiple, bool):
+            raise ValueError("allow_multiple must be a boolean")
+
         correct_answer = question.get("correct_answer")
-        _require_non_empty_str(correct_answer, "correct_answer")
-        if correct_answer not in options:
-            raise ValueError("correct_answer must be one of the options")
+        if isinstance(correct_answer, str):
+            _require_non_empty_str(correct_answer, "correct_answer")
+            if correct_answer not in options:
+                raise ValueError("correct_answer must be one of the options")
+            continue
+
+        if isinstance(correct_answer, list):
+            if len(correct_answer) == 0:
+                raise ValueError("correct_answer list must include at least one option")
+            if allow_multiple is False and len(correct_answer) > 1:
+                raise ValueError("correct_answer list supports one option when allow_multiple is false")
+            for answer in correct_answer:
+                _require_non_empty_str(answer, "correct_answer")
+                if answer not in options:
+                    raise ValueError("correct_answer must contain only valid options")
+            continue
+
+        raise ValueError("correct_answer must be a string or a list of strings")

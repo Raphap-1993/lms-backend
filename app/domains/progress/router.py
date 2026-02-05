@@ -58,6 +58,11 @@ def mark_progress(progress_in: ProgressCreate, db: Session = Depends(get_db)) ->
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Quiz lesson content is invalid",
         )
+    except service.InvalidQuizAnswersError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Quiz answers payload is invalid",
+        )
     return ProgressRead.model_validate(progress)
 
 
@@ -78,6 +83,8 @@ def complete_lesson(
             enrollment_id=payload.enrollment_id,
             lesson_id=payload.lesson_id,
             score=payload.score,
+            quiz_answers=payload.quiz_answers,
+            manual_review=payload.manual_review,
         )
     except service.EnrollmentNotFoundError:
         raise HTTPException(
@@ -108,6 +115,11 @@ def complete_lesson(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Quiz lesson content is invalid",
+        )
+    except service.InvalidQuizAnswersError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Quiz answers payload is invalid",
         )
     return LessonProgressRead.model_validate(result)
 

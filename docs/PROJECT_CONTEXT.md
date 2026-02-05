@@ -49,6 +49,8 @@ This repo is a monorepo for a production LMS with:
   - `student` -> `/dashboard/profile`
   - `instructor` -> `/instructor/profile`
   - `admin` -> `/admin/profile`
+- Admin settings page available:
+  - `/admin/settings` for Cloudflare integration configuration (masked secrets)
 - Cloudflare Stream onboarding and lesson attachment runbook:
   - `docs/cloudflare-stream-runbook.md`
 - Admin builder now includes Cloudflare stream operations for video lessons (upload link, status, attach).

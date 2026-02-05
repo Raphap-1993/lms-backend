@@ -61,19 +61,22 @@ async function parseCreatePayload(request: NextRequest): Promise<InternalAdminSe
 
   const courseId = typeof payload.course_id === "string" ? payload.course_id.trim() : "";
   const title = typeof payload.title === "string" ? payload.title.trim() : "";
-  const orderIndex =
-    typeof payload.order_index === "number" && Number.isInteger(payload.order_index)
-      ? payload.order_index
-      : Number.NaN;
+  const hasOrderIndex = typeof payload.order_index !== "undefined" && payload.order_index !== null;
+  const orderIndex = hasOrderIndex && typeof payload.order_index === "number" && Number.isInteger(payload.order_index)
+    ? payload.order_index
+    : null;
 
-  if (!courseId || !title || !Number.isFinite(orderIndex) || orderIndex <= 0) {
+  if (!courseId || !title) {
+    return null;
+  }
+  if (hasOrderIndex && (orderIndex === null || orderIndex <= 0)) {
     return null;
   }
 
   return {
     course_id: courseId,
     title,
-    order_index: orderIndex
+    ...(orderIndex !== null ? { order_index: orderIndex } : {})
   };
 }
 
@@ -106,4 +109,3 @@ function handleAdminSectionsError(action: "list" | "create", error: unknown): Ne
   logTelemetry(`admin.sections.${action}.unexpected_error`);
   return NextResponse.json({ detail: "Admin sections request failed" }, { status: 500 });
 }
-

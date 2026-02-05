@@ -9,6 +9,17 @@ This file is the operational guide for Codex working in this repo. Keep it short
 
 If any instruction conflicts, the docs above win. Do not delete existing docs; update only if strictly needed.
 
+## Deployment (prod + pre-prod)
+- Runbooks live in `docs/deploy/`:
+  - `docs/deploy/production-runbook.md`
+  - `docs/deploy/preprod-runbook.md`
+  - `docs/deploy/release-process.md`
+  - `docs/deploy/migrations.md`
+- Use seeded credentials for smoke checks in production:
+  - `P0_STUDENT_EMAIL/PASSWORD`, `P0_INSTRUCTOR_EMAIL/PASSWORD`, `P0_ADMIN_EMAIL/PASSWORD`
+- Keep release traceability:
+  - create a log entry under `docs/deploy/logs/` using `docs/deploy/templates/deployment-log.md`
+
 ## Non-negotiables
 - Clean architecture; explicit imports only (no magic).
 - SQLAlchemy 2.x style: use Mapped + mapped_column, modern ORM patterns.

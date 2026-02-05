@@ -8,11 +8,13 @@ import {
   AdminCrudListTopBar,
   AdminCrudMeta,
   AdminCrudPager,
+  AdminDeleteConfirmPanel,
   AdminRowsPerPage,
   IconChevron,
   IconPencil,
   IconTrash
 } from "@/components/admin/AdminCrudLayout";
+import { buildUserRowSubtitle } from "@/lib/admin-display";
 import { AUTH_ROLES } from "@/lib/auth";
 import type {
   InternalAdminUserCreateRequest,
@@ -46,6 +48,7 @@ export function AdminUsersManager({ initialData }: AdminUsersManagerProps) {
 
   const [isListPending, setIsListPending] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
+  const [listSuccess, setListSuccess] = useState<string | null>(null);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [createState, setCreateState] = useState<CreateFormState>({
@@ -99,6 +102,7 @@ export function AdminUsersManager({ initialData }: AdminUsersManagerProps) {
     setCreatePending(true);
     setCreateError(null);
     setCreateSuccess(null);
+    setListSuccess(null);
 
     try {
       const response = await fetch("/api/admin/users", {
@@ -138,17 +142,19 @@ export function AdminUsersManager({ initialData }: AdminUsersManagerProps) {
     setUsers((prev) => prev.map((user) => (user.id === updatedUser.id ? updatedUser : user)));
   }
 
-  async function handleUserDeleted(_userId: string) {
+  async function handleUserDeleted(deletedUser: { id: string; email: string }) {
     const shouldGoPreviousPage = users.length === 1 && page > 1;
     await loadUsers({
       page: shouldGoPreviousPage ? page - 1 : page,
       pageSize,
       query: appliedQuery || null
     });
+    setListSuccess(`User "${deletedUser.email}" deleted.`);
   }
 
   async function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setListSuccess(null);
     await loadUsers({
       page: 1,
       pageSize,
@@ -161,6 +167,7 @@ export function AdminUsersManager({ initialData }: AdminUsersManagerProps) {
       return;
     }
 
+    setListSuccess(null);
     await loadUsers({
       page: 1,
       pageSize,
@@ -169,6 +176,7 @@ export function AdminUsersManager({ initialData }: AdminUsersManagerProps) {
   }
 
   async function handlePageSizeChange(value: number) {
+    setListSuccess(null);
     await loadUsers({
       page: 1,
       pageSize: value,
@@ -177,6 +185,7 @@ export function AdminUsersManager({ initialData }: AdminUsersManagerProps) {
   }
 
   async function goToPage(targetPage: number) {
+    setListSuccess(null);
     await loadUsers({
       page: targetPage,
       pageSize,
@@ -305,6 +314,7 @@ export function AdminUsersManager({ initialData }: AdminUsersManagerProps) {
           totalPages={totalPages}
         />
 
+        {listSuccess && <p className="mt-2 text-sm text-brand-700">{listSuccess}</p>}
         {listError && <p className="mt-2 text-sm text-rose-700">{listError}</p>}
 
         <div className="mt-3 space-y-3">
@@ -319,7 +329,7 @@ export function AdminUsersManager({ initialData }: AdminUsersManagerProps) {
               key={user.id}
               user={user}
               onUserUpdated={handleUserUpdated}
-              onUserDeleted={(userId) => void handleUserDeleted(userId)}
+              onUserDeleted={(deletedUser) => void handleUserDeleted(deletedUser)}
             />
           ))}
         </div>
@@ -339,7 +349,7 @@ export function AdminUsersManager({ initialData }: AdminUsersManagerProps) {
 type AdminUserRowProps = {
   user: InternalAdminUserRead;
   onUserUpdated: (user: InternalAdminUserRead) => void;
-  onUserDeleted: (userId: string) => Promise<void> | void;
+  onUserDeleted: (deletedUser: { id: string; email: string }) => Promise<void> | void;
 };
 
 function AdminUserRow({ user, onUserUpdated, onUserDeleted }: AdminUserRowProps) {
@@ -348,7 +358,9 @@ function AdminUserRow({ user, onUserUpdated, onUserDeleted }: AdminUserRowProps)
   const [isActive, setIsActive] = useState(user.is_active);
   const [password, setPassword] = useState("");
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isPending, setIsPending] = useState(false);
+  const [isDeactivatePending, setIsDeactivatePending] = useState(false);
   const [isDeletePending, setIsDeletePending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -408,12 +420,42 @@ function AdminUserRow({ user, onUserUpdated, onUserDeleted }: AdminUserRowProps)
     }
   }
 
-  async function handleDelete() {
-    const confirmed = window.confirm(`Delete user ${user.email}? This action cannot be undone.`);
-    if (!confirmed) {
+  async function handleDeactivate() {
+    if (!isActive) {
+      setSuccess("User is already inactive.");
       return;
     }
 
+    setIsDeactivatePending(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const response = await fetch(`/api/admin/users/${user.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_active: false })
+      });
+      const body = (await response.json()) as InternalAdminUserRead & { detail?: string };
+      if (!response.ok) {
+        setError(body.detail ?? "Unable to deactivate user.");
+        return;
+      }
+
+      onUserUpdated(body);
+      setEmail(body.email);
+      setRole(body.role);
+      setIsActive(body.is_active);
+      setIsDeleteConfirmOpen(false);
+      setSuccess("Account deactivated. You can still restore it later.");
+    } catch {
+      setError("Unable to deactivate user right now.");
+    } finally {
+      setIsDeactivatePending(false);
+    }
+  }
+
+  async function handleDeletePermanently() {
     setIsDeletePending(true);
     setError(null);
     setSuccess(null);
@@ -428,7 +470,8 @@ function AdminUserRow({ user, onUserUpdated, onUserDeleted }: AdminUserRowProps)
         return;
       }
 
-      await onUserDeleted(user.id);
+      setIsDeleteConfirmOpen(false);
+      await onUserDeleted({ id: user.id, email: user.email });
     } catch {
       setError("Unable to delete user right now.");
     } finally {
@@ -442,27 +485,52 @@ function AdminUserRow({ user, onUserUpdated, onUserDeleted }: AdminUserRowProps)
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-ink-900">{email}</p>
           <p className="mt-0.5 text-xs text-ink-500">
-            {role} · {isActive ? "active" : "inactive"} · {user.id.slice(0, 8)}
+            {buildUserRowSubtitle(role, isActive, user.created_at)}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <AdminActionIconButton
             title={isExpanded ? "Hide edit" : "Edit user"}
             onClick={() => setIsExpanded((prev) => !prev)}
-            disabled={isPending || isDeletePending}
+            disabled={isPending || isDeletePending || isDeactivatePending}
           >
             {isExpanded ? <IconChevron expanded /> : <IconPencil />}
           </AdminActionIconButton>
           <AdminActionIconButton
             title="Delete user"
             tone="danger"
-            onClick={() => void handleDelete()}
-            disabled={isPending || isDeletePending}
+            onClick={() => {
+              setIsDeleteConfirmOpen((prev) => !prev);
+              setError(null);
+              setSuccess(null);
+            }}
+            disabled={isPending || isDeletePending || isDeactivatePending}
           >
             <IconTrash />
           </AdminActionIconButton>
         </div>
       </div>
+
+      <AdminDeleteConfirmPanel
+        isOpen={isDeleteConfirmOpen}
+        title="Choose delete strategy"
+        description={`For business continuity, deactivate "${user.email}" first. Permanent delete removes access and audit linkage.`}
+        confirmLabel="Delete permanently"
+        onCancel={() => setIsDeleteConfirmOpen(false)}
+        onConfirm={() => void handleDeletePermanently()}
+        isPending={isDeletePending}
+        disabled={isPending || isDeactivatePending}
+        extraActions={
+          <button
+            type="button"
+            onClick={() => void handleDeactivate()}
+            disabled={isPending || isDeletePending || isDeactivatePending}
+            className="inline-flex items-center rounded-lg border border-brand-300 bg-brand-100 px-2.5 py-1.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isDeactivatePending ? "Deactivating..." : "Deactivate first"}
+          </button>
+        }
+      />
 
       {isExpanded && (
         <div className="mt-3 grid gap-3 rounded-xl border border-surface-200 bg-white/80 p-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_160px_150px_minmax(0,1fr)_120px]">
@@ -520,7 +588,7 @@ function AdminUserRow({ user, onUserUpdated, onUserDeleted }: AdminUserRowProps)
             <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Actions</span>
             <button
               type="submit"
-              disabled={isPending || isDeletePending}
+              disabled={isPending || isDeletePending || isDeactivatePending}
               className="w-full rounded-lg border border-brand-300 bg-brand-100 px-3 py-2 text-sm font-medium text-brand-700 transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-70"
             >
               {isPending ? "Saving..." : "Save"}

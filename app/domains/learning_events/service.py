@@ -97,12 +97,55 @@ def _validate_payload(event_type: str, payload: dict[str, Any] | None) -> None:
             raise InvalidPayloadError
     elif event_type == "quiz_submitted":
         score = payload.get("score")
-        if not isinstance(score, int) or score < 0 or score > 100:
+        answers = payload.get("answers")
+        if score is None and answers is None:
             raise InvalidPayloadError
+        if score is not None and (not isinstance(score, int) or score < 0 or score > 100):
+            raise InvalidPayloadError
+        if answers is not None:
+            _validate_quiz_answers(answers)
     elif event_type == "lesson_resumed":
         position = payload.get("position_seconds")
         if position is not None and (not isinstance(position, int) or position < 0):
             raise InvalidPayloadError
+
+
+def _normalize_answer_values(raw_answers: object) -> list[str]:
+    if isinstance(raw_answers, str):
+        if not raw_answers.strip():
+            raise InvalidPayloadError
+        return [raw_answers]
+    if isinstance(raw_answers, list) and raw_answers:
+        normalized: list[str] = []
+        for option in raw_answers:
+            if not isinstance(option, str) or not option.strip():
+                raise InvalidPayloadError
+            normalized.append(option)
+        return normalized
+    raise InvalidPayloadError
+
+
+def _validate_quiz_answers(answers: object) -> None:
+    if isinstance(answers, dict):
+        if not answers:
+            raise InvalidPayloadError
+        for key, value in answers.items():
+            if not isinstance(key, str) or not key.strip():
+                raise InvalidPayloadError
+            _normalize_answer_values(value)
+        return
+    if isinstance(answers, list):
+        if not answers:
+            raise InvalidPayloadError
+        for entry in answers:
+            if not isinstance(entry, dict):
+                raise InvalidPayloadError
+            question_id = entry.get("question_id") or entry.get("id")
+            if not isinstance(question_id, str) or not question_id.strip():
+                raise InvalidPayloadError
+            _normalize_answer_values(entry.get("answers") or entry.get("answer"))
+        return
+    raise InvalidPayloadError
 
 
 def _event_hash(event_in: LearningEventCreate) -> str:

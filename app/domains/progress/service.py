@@ -50,6 +50,10 @@ class InvalidQuizContentError(Exception):
     """Raised when quiz content is missing passing_score."""
 
 
+class InvalidQuizAnswersError(Exception):
+    """Raised when submitted quiz answers are malformed."""
+
+
 def _constraint_name_from_integrity_error(exc: IntegrityError) -> str | None:
     orig: Any = getattr(exc, "orig", None)
     if orig is None:
@@ -115,6 +119,115 @@ def _validate_quiz_score(score: int | None, passing_score: int | None) -> tuple[
     return score >= passing_score, score
 
 
+def _parse_question_id(raw_id: object) -> uuid.UUID:
+    if isinstance(raw_id, uuid.UUID):
+        return raw_id
+    try:
+        return uuid.UUID(str(raw_id))
+    except (ValueError, TypeError) as exc:
+        raise InvalidQuizContentError from exc
+
+
+def _normalize_option_list(raw_options: object) -> list[str]:
+    if not isinstance(raw_options, list) or not raw_options:
+        raise InvalidQuizContentError
+
+    normalized_options: list[str] = []
+    for option in raw_options:
+        if not isinstance(option, str) or not option.strip():
+            raise InvalidQuizContentError
+        normalized_options.append(option)
+    return normalized_options
+
+
+def _normalize_correct_answers(raw_correct_answer: object) -> set[str]:
+    if isinstance(raw_correct_answer, str):
+        if not raw_correct_answer.strip():
+            raise InvalidQuizContentError
+        return {raw_correct_answer}
+    if isinstance(raw_correct_answer, list) and raw_correct_answer:
+        normalized: set[str] = set()
+        for answer in raw_correct_answer:
+            if not isinstance(answer, str) or not answer.strip():
+                raise InvalidQuizContentError
+            normalized.add(answer)
+        return normalized
+    raise InvalidQuizContentError
+
+
+def _normalize_submitted_answers(
+    raw_answers: dict[uuid.UUID, list[str]] | None,
+) -> dict[uuid.UUID, set[str]]:
+    if raw_answers is None:
+        raise InvalidQuizAnswersError
+
+    normalized_answers: dict[uuid.UUID, set[str]] = {}
+    for question_id, values in raw_answers.items():
+        if not isinstance(question_id, uuid.UUID):
+            raise InvalidQuizAnswersError
+        if not isinstance(values, list):
+            raise InvalidQuizAnswersError
+
+        normalized_values: set[str] = set()
+        for value in values:
+            if not isinstance(value, str) or not value.strip():
+                raise InvalidQuizAnswersError
+            normalized_values.add(value)
+        normalized_answers[question_id] = normalized_values
+    return normalized_answers
+
+
+def _score_quiz_with_answers(
+    lesson_content: dict[str, Any] | None,
+    submitted_answers: dict[uuid.UUID, list[str]] | None,
+) -> tuple[bool, int]:
+    if not isinstance(lesson_content, dict):
+        raise InvalidQuizContentError
+
+    passing_score = lesson_content.get("passing_score")
+    questions = lesson_content.get("questions")
+    if not isinstance(passing_score, int) or passing_score < 0 or passing_score > 100:
+        raise InvalidQuizContentError
+    if not isinstance(questions, list) or not questions:
+        raise InvalidQuizContentError
+
+    normalized_answers = _normalize_submitted_answers(submitted_answers)
+
+    total_questions = 0
+    correct_questions = 0
+    for question in questions:
+        if not isinstance(question, dict):
+            raise InvalidQuizContentError
+        if question.get("type") != "multiple_choice":
+            raise InvalidQuizContentError
+
+        question_id = _parse_question_id(question.get("id"))
+        options = _normalize_option_list(question.get("options"))
+        options_set = set(options)
+
+        correct_answers = _normalize_correct_answers(question.get("correct_answer"))
+        if not correct_answers.issubset(options_set):
+            raise InvalidQuizContentError
+
+        allow_multiple_raw = question.get("allow_multiple")
+        if allow_multiple_raw is not None and not isinstance(allow_multiple_raw, bool):
+            raise InvalidQuizContentError
+        allow_multiple = bool(allow_multiple_raw) or len(correct_answers) > 1
+
+        selected_answers = normalized_answers.get(question_id, set())
+        if not selected_answers.issubset(options_set):
+            raise InvalidQuizAnswersError
+        if not allow_multiple and len(selected_answers) > 1:
+            raise InvalidQuizAnswersError
+
+        if selected_answers == correct_answers:
+            correct_questions += 1
+        total_questions += 1
+
+    score = int(round((correct_questions / total_questions) * 100))
+    return score >= passing_score, score
+
+
 def mark_lesson_completed(db: Session, progress_in: ProgressCreate) -> Progress:
     """Mark lesson progress for an enrollment."""
     enrollment = _get_enrollment(db, progress_in.enrollment_id)
@@ -134,13 +247,23 @@ def mark_lesson_completed(db: Session, progress_in: ProgressCreate) -> Progress:
     score: int | None = None
 
     if lesson.lesson_type == "quiz":
-        passing_score = None
-        if isinstance(lesson.content, dict):
-            passing_score = lesson.content.get("passing_score")
-        passed, score = _validate_quiz_score(progress_in.score, passing_score)
-        if not passed:
-            is_completed = False
-            completed_at = None
+        if progress_in.manual_review:
+            is_completed = True
+            completed_at = datetime.now(timezone.utc)
+            score = None
+        elif progress_in.quiz_answers is not None:
+            passed, score = _score_quiz_with_answers(lesson.content, progress_in.quiz_answers)
+            if not passed:
+                is_completed = False
+                completed_at = None
+        else:
+            passing_score = None
+            if isinstance(lesson.content, dict):
+                passing_score = lesson.content.get("passing_score")
+            passed, score = _validate_quiz_score(progress_in.score, passing_score)
+            if not passed:
+                is_completed = False
+                completed_at = None
     else:
         is_completed = True
         completed_at = datetime.now(timezone.utc)
@@ -189,6 +312,8 @@ def complete_lesson(
     enrollment_id: uuid.UUID,
     lesson_id: uuid.UUID,
     score: int | None = None,
+    quiz_answers: dict[uuid.UUID, list[str]] | None = None,
+    manual_review: bool | None = None,
 ) -> dict[str, uuid.UUID | str | bool | int | datetime | None]:
     """Complete a lesson for an enrollment (idempotent)."""
     enrollment = _get_enrollment(db, enrollment_id)
@@ -207,6 +332,24 @@ def complete_lesson(
 
     existing = _get_progress(db, enrollment_id, lesson_id)
     if existing is not None:
+        if lesson.lesson_type == "quiz" and manual_review and not existing.is_completed:
+            existing.is_completed = True
+            existing.completed_at = datetime.now(timezone.utc)
+            existing.score = None
+            db.add(existing)
+            db.commit()
+            db.refresh(existing)
+            payload = _build_completion_payload(enrollment_id, lesson, existing)
+            log_structured(
+                "info",
+                "progress_completed",
+                correlation_id=get_correlation_id(),
+                enrollment_id=str(enrollment_id),
+                lesson_id=str(lesson_id),
+                is_completed=payload["is_completed"],
+                score=payload["score"],
+            )
+            return payload
         payload = _build_completion_payload(enrollment_id, lesson, existing)
         log_structured(
             "info",
@@ -224,13 +367,23 @@ def complete_lesson(
     final_score: int | None = None
 
     if lesson.lesson_type == "quiz":
-        passing_score = None
-        if isinstance(lesson.content, dict):
-            passing_score = lesson.content.get("passing_score")
-        passed, final_score = _validate_quiz_score(score, passing_score)
-        if not passed:
-            is_completed = False
-            completed_at = None
+        if manual_review:
+            is_completed = True
+            completed_at = datetime.now(timezone.utc)
+            final_score = None
+        elif quiz_answers is not None:
+            passed, final_score = _score_quiz_with_answers(lesson.content, quiz_answers)
+            if not passed:
+                is_completed = False
+                completed_at = None
+        else:
+            passing_score = None
+            if isinstance(lesson.content, dict):
+                passing_score = lesson.content.get("passing_score")
+            passed, final_score = _validate_quiz_score(score, passing_score)
+            if not passed:
+                is_completed = False
+                completed_at = None
     else:
         is_completed = True
         completed_at = datetime.now(timezone.utc)
