@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { Card } from "@/components/Card";
 import { PageState } from "@/components/PageState";
 import { PrimaryCTA } from "@/components/PrimaryCTA";
@@ -90,12 +92,9 @@ export default async function CourseCurriculumPage({
             <div className="mt-6 space-y-3">
               {section.lessons.map((lesson) => {
                 const isLocked = lesson.lesson_state === "locked" || lesson.is_locked;
-
-                return (
-                  <div
-                    key={lesson.id}
-                    className="flex items-center justify-between rounded-xl border border-surface-200 px-4 py-3"
-                  >
+                const lessonHref = `/lessons/${lesson.id}?enrollment_id=${enrollmentId}`;
+                const lessonRowContent = (
+                  <>
                     <div className="flex items-center gap-3">
                       <span className="text-xs font-semibold text-ink-500">{lessonIcons[lesson.lesson_type]}</span>
                       <div>
@@ -105,9 +104,32 @@ export default async function CourseCurriculumPage({
                     </div>
                     <div className="flex items-center gap-3">
                       <StatusBadge status={lesson.lesson_state} />
-                      {isLocked && <span className="text-xs text-ink-500">Locked</span>}
+                      {isLocked ? (
+                        <span className="text-xs text-ink-500">Locked</span>
+                      ) : (
+                        <span className="text-xs font-medium text-brand-700">Open lesson</span>
+                      )}
                     </div>
-                  </div>
+                  </>
+                );
+
+                return (
+                  isLocked ? (
+                    <div
+                      key={lesson.id}
+                      className="flex items-center justify-between rounded-xl border border-surface-200 px-4 py-3"
+                    >
+                      {lessonRowContent}
+                    </div>
+                  ) : (
+                    <Link
+                      key={lesson.id}
+                      href={lessonHref}
+                      className="flex items-center justify-between rounded-xl border border-surface-200 px-4 py-3 transition hover:bg-surface-50"
+                    >
+                      {lessonRowContent}
+                    </Link>
+                  )
                 );
               })}
             </div>
