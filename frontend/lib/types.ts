@@ -373,6 +373,38 @@ export type InternalAdminSectionUpdateRequest = {
 
 export type InternalAdminLessonType = "video" | "text" | "quiz";
 
+export type InstructorVideoUploadUrlRequest = {
+  provider: "cloudflare_stream";
+};
+
+export type InstructorVideoUploadUrlRead = {
+  provider: "cloudflare_stream";
+  stream_id: string;
+  upload_url: string;
+  expires_at: string;
+};
+
+export type InstructorVideoStatusRead = {
+  provider: "cloudflare_stream";
+  stream_id: string;
+  ready_to_stream: boolean | null;
+  state: string | null;
+  percent_complete: number | null;
+};
+
+export type AdminLessonVideoAttachRequest = {
+  provider: "cloudflare_stream";
+  stream_id: string;
+  thumbnail_url: string;
+  duration_seconds: number;
+  allow_resume: boolean;
+};
+
+export type AdminLessonVideoRead = {
+  lesson_id: string;
+  content: Record<string, unknown>;
+};
+
 export type InternalAdminLessonRead = {
   id: string;
   section_id: string;

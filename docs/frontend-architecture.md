@@ -131,3 +131,15 @@ Each role group has its own `layout.tsx` and session guard.
 - Lesson and quiz create flows now include guided editors (text/video fields, quiz question/options/score) with optional advanced JSON mode.
 - Standalone admin forms now support entity picker modals (course/section selectors) to reduce manual UUID entry.
 - Section/lesson/quiz create flows default to backend auto-order assignment (manual correlatives are not required on create).
+
+## P11.1 Video Ops (Admin Builder)
+
+- Video lessons now expose a guided Cloudflare stream panel in builder rows:
+  - generate upload link
+  - check stream processing status
+  - attach stream metadata (`stream_id`, `thumbnail_url`, `duration_seconds`, `allow_resume`)
+- New Next API bridges for secure token-forwarding:
+  - `POST /api/videos/upload-url`
+  - `GET /api/videos/{streamId}/status`
+  - `PUT /api/admin/lessons/{lessonId}/video`
+- This removes manual curl dependency for normal admin authoring operations.

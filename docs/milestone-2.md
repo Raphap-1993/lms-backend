@@ -168,7 +168,15 @@ Target: next hours (execution-focused sprint).
    - Added operational runbook for Cloudflare Stream setup + upload + lesson attachment:
      - `docs/cloudflare-stream-runbook.md`
    - Added Cloudflare variables to `.env.example`.
-   - Next implementation step: admin UI flow to attach Stream metadata from builder (no manual API call).
+12. **P11.1 - Admin builder stream attachment flow** (completed).
+   - Added Next API bridges:
+     - `PUT /api/admin/lessons/{lessonId}/video`
+     - `POST /api/videos/upload-url`
+     - `GET /api/videos/{streamId}/status`
+   - Added guided "Cloudflare stream" panel on video lesson rows in course builder:
+     - generate upload link
+     - check stream processing status
+     - attach stream metadata to lesson
 
 ## Execution Order (Fast Track)
 
@@ -283,4 +291,5 @@ docs/uat-p8-p10-automation.md
 - RC UAT executed and signed off on 2026-02-05.
 - P8-P10 accelerated automation completed on 2026-02-05.
 - P11.0 Cloudflare onboarding runbook started on 2026-02-05.
+- P11.1 admin builder stream-attachment flow completed on 2026-02-05.
 - Milestone 2 completed on 2026-02-05.
