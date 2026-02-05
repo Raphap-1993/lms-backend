@@ -12,6 +12,8 @@ import type {
   LessonPlayerRead,
   LoginRequest,
   LogoutRead,
+  LessonCompleteRequest,
+  LessonProgressRead,
   NavigationDecisionRead,
   StudentEntryRead,
   UserRead,
@@ -46,6 +48,8 @@ import type {
   InternalAdminQuizCreateRequest,
   InternalAdminQuizUpdateRequest,
   InternalAdminQuizzesRead,
+  InternalAdminIntegrationsSettingsRead,
+  InternalAdminIntegrationsSettingsUpdateRequest,
   UserUpdateRequest
 } from "@/lib/types";
 
@@ -209,6 +213,17 @@ export function decideNavigation(payload: {
   return backendFetch<NavigationDecisionRead>("/navigation/decide", {
     method: "POST",
     body: payload
+  });
+}
+
+export function completeLessonProgress(
+  payload: LessonCompleteRequest,
+  accessToken?: string | null
+): Promise<LessonProgressRead> {
+  return backendFetch<LessonProgressRead>("/progress/complete", {
+    method: "POST",
+    body: payload,
+    accessToken
   });
 }
 
@@ -676,6 +691,25 @@ export function deleteInternalAdminQuiz(quizId: string, accessToken?: string | n
   const encodedQuizId = encodeURIComponent(quizId);
   return backendFetch<void>(`/internal/admin/quizzes/${encodedQuizId}`, {
     method: "DELETE",
+    accessToken
+  });
+}
+
+export function getInternalAdminIntegrationsSettings(
+  accessToken?: string | null
+): Promise<InternalAdminIntegrationsSettingsRead> {
+  return backendFetch<InternalAdminIntegrationsSettingsRead>("/internal/admin/settings/integrations", {
+    accessToken
+  });
+}
+
+export function updateInternalAdminIntegrationsSettings(
+  payload: InternalAdminIntegrationsSettingsUpdateRequest,
+  accessToken?: string | null
+): Promise<InternalAdminIntegrationsSettingsRead> {
+  return backendFetch<InternalAdminIntegrationsSettingsRead>("/internal/admin/settings/integrations", {
+    method: "PATCH",
+    body: payload,
     accessToken
   });
 }

@@ -3,19 +3,10 @@ import Link from "next/link";
 import { Card } from "@/components/Card";
 import { RichTextContent } from "@/components/editor/RichTextContent";
 import { PageState } from "@/components/PageState";
-import { PrimaryCTA } from "@/components/PrimaryCTA";
+import { LessonPlayerActionBar } from "@/components/student/LessonPlayerActionBar";
 import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import { getLessonPlayer } from "@/lib/api";
 import { resolvePageErrorCopy } from "@/lib/error-copy";
-
-const ctaRoutes: Record<string, (lessonId: string, courseId: string, enrollmentId: string, nextLessonId: string | null) => string | null> = {
-  go_to_next: (_lessonId, _courseId, enrollmentId, nextLessonId) =>
-    nextLessonId ? `/lessons/${nextLessonId}?enrollment_id=${enrollmentId}` : null,
-  go_back_to_course: (_lessonId, courseId, enrollmentId) =>
-    `/courses/${courseId}?enrollment_id=${enrollmentId}`,
-  retry: (lessonId, _courseId, enrollmentId) =>
-    `/lessons/${lessonId}?enrollment_id=${enrollmentId}`
-};
 
 export default async function LessonPlayerPage({
   params,
@@ -55,16 +46,6 @@ export default async function LessonPlayerPage({
     );
   }
   const screen = data.ui_state.screen;
-  const primary = data.ui_state.primary_cta;
-  const primaryHref =
-    primary?.action
-      ? ctaRoutes[primary.action]?.(
-          params.lessonId,
-          data.course_id,
-          enrollmentId,
-          data.next_hint && !data.next_hint.is_locked ? data.next_hint.lesson_id : null
-        ) ?? null
-      : null;
   const lockedMessage = data.gating.message ?? "This lesson is locked.";
 
   const courseHref = `/courses/${data.course_id}?enrollment_id=${enrollmentId}`;
@@ -84,6 +65,7 @@ export default async function LessonPlayerPage({
 
       {screen === "video_player" && (
         <Card>
+          <div id="lesson-media" />
           {data.video ? (
             <div className="space-y-3">
               <div className="aspect-video w-full overflow-hidden rounded-xl border border-surface-200 bg-black">
@@ -159,13 +141,14 @@ export default async function LessonPlayerPage({
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        {primary && (
-          <PrimaryCTA
-            label={primary.label}
-            href={primaryHref}
-            disabled={!primaryHref}
-          />
-        )}
+        <LessonPlayerActionBar
+          lessonId={params.lessonId}
+          courseId={data.course_id}
+          enrollmentId={enrollmentId}
+          nextLessonId={data.next_hint?.lesson_id ?? null}
+          primaryCta={data.ui_state.primary_cta}
+          secondaryCta={data.ui_state.secondary_cta}
+        />
       </div>
     </div>
   );
