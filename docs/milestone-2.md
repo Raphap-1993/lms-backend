@@ -164,6 +164,11 @@ Target: next hours (execution-focused sprint).
 10. **P10 - Evidence and traceability output** (completed).
    - Runner emits a timestamped markdown report with step timings and outcomes.
    - Latest evidence file: `docs/uat-p8-p10-automation.md`.
+11. **P11.0 - Cloudflare video operations onboarding** (in progress).
+   - Added operational runbook for Cloudflare Stream setup + upload + lesson attachment:
+     - `docs/cloudflare-stream-runbook.md`
+   - Added Cloudflare variables to `.env.example`.
+   - Next implementation step: admin UI flow to attach Stream metadata from builder (no manual API call).
 
 ## Execution Order (Fast Track)
 
@@ -277,4 +282,5 @@ docs/uat-p8-p10-automation.md
 - P6.2 RC validation and smoke hardening completed on 2026-02-05.
 - RC UAT executed and signed off on 2026-02-05.
 - P8-P10 accelerated automation completed on 2026-02-05.
+- P11.0 Cloudflare onboarding runbook started on 2026-02-05.
 - Milestone 2 completed on 2026-02-05.
