@@ -60,3 +60,4 @@ This repo is a monorepo for a production LMS with:
   - P4 (role security hardening): completed
   - P4.2 (admin CORD quality gates): completed
   - P5.1/P5.2/P5.3 (admin enrollments + UX hardening): completed
+  - P6.1/P6.2 (builder publish workflow + RC validation): completed

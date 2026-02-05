@@ -19,6 +19,7 @@ import os
 import sys
 import uuid
 from dataclasses import dataclass
+from urllib.parse import urlparse
 
 import httpx
 
@@ -77,8 +78,10 @@ def _expect_redirect_to(response: httpx.Response, expected_path_prefix: str, con
     _expect_status(response, {301, 302, 303, 307, 308}, context)
     location = response.headers.get("location")
     _assert(location is not None, f"{context}: missing location header")
+    parsed = urlparse(location)
+    path = parsed.path or location
     _assert(
-        location.startswith(expected_path_prefix),
+        path.startswith(expected_path_prefix),
         f"{context}: expected redirect to {expected_path_prefix}, got {location}",
     )
 
