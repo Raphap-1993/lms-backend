@@ -146,6 +146,11 @@ Target: next hours (execution-focused sprint).
    - Builder now resolves course identity from backend (not query-only title).
    - Builder includes publication-readiness controls (sections/lessons/quizzes counters + draft/publish toggle).
    - Publish guardrail enforces minimum content completeness before publish action.
+7. **P6.2 - RC validation and smoke hardening** (completed).
+   - Smoke checker now accepts absolute redirect `Location` headers (`http://host/path`) and relative paths.
+   - Added script-level tests for redirect expectation behavior.
+   - RC smoke executed with role matrix on active services.
+   - RC UAT evidence documented in `docs/uat-rc-m2.md`.
 
 ## Execution Order (Fast Track)
 
@@ -240,4 +245,6 @@ export P0_ADMIN_PASSWORD='Secret123!'
 - P5.3 admin UX hardening + frontend unit baseline completed on 2026-02-05.
 - P5.3 UX UAT executed and signed off on 2026-02-05.
 - P6.1 builder publication workflow completed on 2026-02-05.
+- P6.2 RC validation and smoke hardening completed on 2026-02-05.
+- RC UAT executed and signed off on 2026-02-05.
 - Milestone 2 completed on 2026-02-04.
