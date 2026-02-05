@@ -154,6 +154,61 @@ def test_complete_quiz_when_passed() -> None:
     assert progress.score == 85
 
 
+def test_complete_quiz_with_answers() -> None:
+    enrollment = _enrollment()
+    section = _section(enrollment.course_id)
+    lesson = _quiz_lesson(section.id)
+    db = FakeSession(scalar_queue=[[enrollment], [lesson], [section]])
+
+    question_id = uuid.UUID(lesson.content["questions"][0]["id"])
+    progress_in = ProgressCreate(
+        enrollment_id=enrollment.id,
+        lesson_id=lesson.id,
+        quiz_answers={question_id: ["B"]},
+    )
+
+    progress = service.mark_lesson_completed(db, progress_in)
+
+    assert progress.is_completed is True
+    assert progress.score == 100
+
+
+def test_quiz_invalid_answers_raise() -> None:
+    enrollment = _enrollment()
+    section = _section(enrollment.course_id)
+    lesson = _quiz_lesson(section.id)
+    db = FakeSession(scalar_queue=[[enrollment], [lesson], [section]])
+
+    question_id = uuid.UUID(lesson.content["questions"][0]["id"])
+    progress_in = ProgressCreate(
+        enrollment_id=enrollment.id,
+        lesson_id=lesson.id,
+        quiz_answers={question_id: ["Z"]},
+    )
+
+    with pytest.raises(service.InvalidQuizAnswersError):
+        service.mark_lesson_completed(db, progress_in)
+
+
+def test_quiz_manual_review_marks_completed() -> None:
+    enrollment = _enrollment()
+    section = _section(enrollment.course_id)
+    lesson = _quiz_lesson(section.id)
+    db = FakeSession(scalar_queue=[[enrollment], [lesson], [section]])
+
+    progress_in = ProgressCreate(
+        enrollment_id=enrollment.id,
+        lesson_id=lesson.id,
+        manual_review=True,
+    )
+
+    progress = service.mark_lesson_completed(db, progress_in)
+
+    assert progress.is_completed is True
+    assert progress.completed_at is not None
+    assert progress.score is None
+
+
 def test_quiz_not_passed_is_not_completed() -> None:
     enrollment = _enrollment()
     section = _section(enrollment.course_id)

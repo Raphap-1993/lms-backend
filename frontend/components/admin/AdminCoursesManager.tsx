@@ -1,15 +1,17 @@
 "use client";
 
-import Link from "next/link";
 import { FormEvent, useState } from "react";
 
 import {
+  AdminActionIconLink,
   AdminActionIconButton,
   AdminCrudHeaderCard,
   AdminCrudListTopBar,
   AdminCrudMeta,
   AdminCrudPager,
+  AdminDeleteConfirmPanel,
   AdminRowsPerPage,
+  IconBookOpen,
   IconChevron,
   IconPencil,
   IconTrash
@@ -40,6 +42,7 @@ export function AdminCoursesManager({ initialData }: AdminCoursesManagerProps) {
 
   const [isListPending, setIsListPending] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
+  const [listSuccess, setListSuccess] = useState<string | null>(null);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [createState, setCreateState] = useState<CreateFormState>({
@@ -92,6 +95,7 @@ export function AdminCoursesManager({ initialData }: AdminCoursesManagerProps) {
     setCreatePending(true);
     setCreateError(null);
     setCreateSuccess(null);
+    setListSuccess(null);
 
     try {
       const response = await fetch("/api/admin/courses", {
@@ -130,17 +134,19 @@ export function AdminCoursesManager({ initialData }: AdminCoursesManagerProps) {
     setCourses((prev) => prev.map((course) => (course.id === updatedCourse.id ? updatedCourse : course)));
   }
 
-  async function handleCourseDeleted(_courseId: string) {
+  async function handleCourseDeleted(deletedCourse: { id: string; title: string }) {
     const shouldGoPreviousPage = courses.length === 1 && page > 1;
     await loadCourses({
       page: shouldGoPreviousPage ? page - 1 : page,
       pageSize,
       query: appliedQuery || null
     });
+    setListSuccess(`Course "${deletedCourse.title}" deleted.`);
   }
 
   async function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setListSuccess(null);
     await loadCourses({
       page: 1,
       pageSize,
@@ -153,6 +159,7 @@ export function AdminCoursesManager({ initialData }: AdminCoursesManagerProps) {
       return;
     }
 
+    setListSuccess(null);
     await loadCourses({
       page: 1,
       pageSize,
@@ -161,6 +168,7 @@ export function AdminCoursesManager({ initialData }: AdminCoursesManagerProps) {
   }
 
   async function handlePageSizeChange(value: number) {
+    setListSuccess(null);
     await loadCourses({
       page: 1,
       pageSize: value,
@@ -169,6 +177,7 @@ export function AdminCoursesManager({ initialData }: AdminCoursesManagerProps) {
   }
 
   async function goToPage(targetPage: number) {
+    setListSuccess(null);
     await loadCourses({
       page: targetPage,
       pageSize,
@@ -278,6 +287,7 @@ export function AdminCoursesManager({ initialData }: AdminCoursesManagerProps) {
           totalPages={totalPages}
         />
 
+        {listSuccess && <p className="mt-2 text-sm text-brand-700">{listSuccess}</p>}
         {listError && <p className="mt-2 text-sm text-rose-700">{listError}</p>}
 
         <div className="mt-3 space-y-3">
@@ -292,7 +302,7 @@ export function AdminCoursesManager({ initialData }: AdminCoursesManagerProps) {
               key={course.id}
               course={course}
               onCourseUpdated={handleCourseUpdated}
-              onCourseDeleted={(courseId) => void handleCourseDeleted(courseId)}
+              onCourseDeleted={(deletedCourse) => void handleCourseDeleted(deletedCourse)}
             />
           ))}
         </div>
@@ -312,7 +322,7 @@ export function AdminCoursesManager({ initialData }: AdminCoursesManagerProps) {
 type AdminCourseRowProps = {
   course: InternalAdminCourseRead;
   onCourseUpdated: (course: InternalAdminCourseRead) => void;
-  onCourseDeleted: (courseId: string) => Promise<void> | void;
+  onCourseDeleted: (deletedCourse: { id: string; title: string }) => Promise<void> | void;
 };
 
 function AdminCourseRow({ course, onCourseUpdated, onCourseDeleted }: AdminCourseRowProps) {
@@ -320,6 +330,7 @@ function AdminCourseRow({ course, onCourseUpdated, onCourseDeleted }: AdminCours
   const [description, setDescription] = useState(course.description ?? "");
   const [isPublished, setIsPublished] = useState(course.is_published);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [isDeletePending, setIsDeletePending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -385,13 +396,6 @@ function AdminCourseRow({ course, onCourseUpdated, onCourseDeleted }: AdminCours
   }
 
   async function handleDelete() {
-    const confirmed = window.confirm(
-      `Delete course "${course.title}"? Sections, lessons, quizzes, and enrollments will be removed.`
-    );
-    if (!confirmed) {
-      return;
-    }
-
     setIsDeletePending(true);
     setError(null);
     setSuccess(null);
@@ -406,7 +410,8 @@ function AdminCourseRow({ course, onCourseUpdated, onCourseDeleted }: AdminCours
         return;
       }
 
-      await onCourseDeleted(course.id);
+      setIsDeleteConfirmOpen(false);
+      await onCourseDeleted({ id: course.id, title: course.title });
     } catch {
       setError("Unable to delete course right now.");
     } finally {
@@ -420,16 +425,17 @@ function AdminCourseRow({ course, onCourseUpdated, onCourseDeleted }: AdminCours
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-ink-900">{title}</p>
           <p className="mt-0.5 text-xs text-ink-500">
-            {isPublished ? "published" : "draft"} · {course.id.slice(0, 8)}
+            {isPublished ? "published" : "draft"}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Link
+          <AdminActionIconLink
+            title="Open curriculum builder"
             href={`/admin/courses/${course.id}/builder?title=${encodeURIComponent(course.title)}`}
-            className="inline-flex h-8 items-center rounded-lg border border-surface-200 bg-white px-2.5 text-xs font-medium text-ink-700 transition hover:bg-surface-100"
+            tone="brand"
           >
-            Curriculum
-          </Link>
+            <IconBookOpen />
+          </AdminActionIconLink>
           <AdminActionIconButton
             title={isExpanded ? "Hide edit" : "Edit course"}
             onClick={() => setIsExpanded((prev) => !prev)}
@@ -440,13 +446,26 @@ function AdminCourseRow({ course, onCourseUpdated, onCourseDeleted }: AdminCours
           <AdminActionIconButton
             title="Delete course"
             tone="danger"
-            onClick={() => void handleDelete()}
+            onClick={() => {
+              setIsDeleteConfirmOpen((prev) => !prev);
+              setError(null);
+              setSuccess(null);
+            }}
             disabled={isPending || isDeletePending}
           >
             <IconTrash />
           </AdminActionIconButton>
         </div>
       </div>
+
+      <AdminDeleteConfirmPanel
+        isOpen={isDeleteConfirmOpen}
+        title="Confirm course deletion"
+        description={`This permanently removes "${course.title}" with all sections, lessons, quizzes, and enrollments.`}
+        onCancel={() => setIsDeleteConfirmOpen(false)}
+        onConfirm={() => void handleDelete()}
+        isPending={isDeletePending}
+      />
 
       {isExpanded && (
         <div className="mt-3 grid gap-3 rounded-xl border border-surface-200 bg-white/80 p-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_180px]">

@@ -232,11 +232,15 @@ def _parse_question_id(raw_id: object) -> uuid.UUID:
 def _build_quiz_payload(content: dict) -> dict[str, object]:
     questions = content.get("questions")
     passing_score = content.get("passing_score")
+    time_limit_seconds = content.get("time_limit_seconds")
 
     if not isinstance(passing_score, int) or passing_score < 0 or passing_score > 100:
         raise InvalidQuizContentError
     if not isinstance(questions, list) or not questions:
         raise InvalidQuizContentError
+    if time_limit_seconds is not None:
+        if not isinstance(time_limit_seconds, int) or time_limit_seconds <= 0:
+            raise InvalidQuizContentError
 
     sanitized_questions: list[dict[str, object]] = []
     for question in questions:
@@ -255,18 +259,24 @@ def _build_quiz_payload(content: dict) -> dict[str, object]:
         if any(not isinstance(option, str) or not option.strip() for option in options):
             raise InvalidQuizContentError
 
+        allow_multiple = question.get("allow_multiple")
+        if allow_multiple is not None and not isinstance(allow_multiple, bool):
+            raise InvalidQuizContentError
+
         sanitized_questions.append(
             {
                 "id": _parse_question_id(question.get("id")),
                 "type": "multiple_choice",
                 "question": question_text,
                 "options": options,
+                "allow_multiple": allow_multiple,
             }
         )
 
     return {
         "passing_score": passing_score,
         "questions": sanitized_questions,
+        "time_limit_seconds": time_limit_seconds,
     }
 
 

@@ -38,7 +38,7 @@ class AdminSectionCreate(BaseModel):
 
     course_id: uuid.UUID
     title: str
-    order_index: int
+    order_index: int | None = None
 
 
 class AdminSectionUpdate(BaseModel):
@@ -46,4 +46,3 @@ class AdminSectionUpdate(BaseModel):
 
     title: str | None = None
     order_index: int | None = None
-

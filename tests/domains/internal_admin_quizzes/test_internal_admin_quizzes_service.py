@@ -26,6 +26,22 @@ def _quiz_content() -> dict:
     }
 
 
+def _quiz_multi_answer_content() -> dict:
+    return {
+        "questions": [
+            {
+                "id": str(uuid.uuid4()),
+                "type": "multiple_choice",
+                "question": "Select all valid options",
+                "options": ["A", "B", "C"],
+                "allow_multiple": True,
+                "correct_answer": ["A", "C"],
+            }
+        ],
+        "passing_score": 70,
+    }
+
+
 def _quiz_lesson() -> Lesson:
     return Lesson(
         id=uuid.uuid4(),
@@ -103,6 +119,58 @@ def test_create_quiz_forces_quiz_type(monkeypatch) -> None:
     assert isinstance(payload, AdminLessonCreate)
     assert payload.lesson_type == "quiz"
     assert payload.title == "  New quiz  "
+
+
+def test_create_quiz_allows_missing_order_index(monkeypatch) -> None:
+    created_quiz = _quiz_lesson()
+    captured = {}
+
+    def fake_create_lesson(db, payload: AdminLessonCreate):
+        captured["payload"] = payload
+        return created_quiz
+
+    monkeypatch.setattr(service.lesson_service, "create_lesson", fake_create_lesson)
+
+    result = service.create_quiz(
+        FakeSession(),
+        AdminQuizCreate(
+            section_id=created_quiz.section_id,
+            title="Quiz without explicit order",
+            content=_quiz_content(),
+            is_required=True,
+        ),
+    )
+
+    assert result is created_quiz
+    payload = captured["payload"]
+    assert isinstance(payload, AdminLessonCreate)
+    assert payload.lesson_type == "quiz"
+    assert payload.order_index is None
+
+
+def test_create_quiz_accepts_multiple_correct_answers(monkeypatch) -> None:
+    created_quiz = _quiz_lesson()
+    captured = {}
+
+    def fake_create_lesson(db, payload: AdminLessonCreate):
+        captured["payload"] = payload
+        return created_quiz
+
+    monkeypatch.setattr(service.lesson_service, "create_lesson", fake_create_lesson)
+
+    result = service.create_quiz(
+        FakeSession(),
+        AdminQuizCreate(
+            section_id=created_quiz.section_id,
+            title="Quiz multi",
+            content=_quiz_multi_answer_content(),
+            is_required=True,
+        ),
+    )
+
+    assert result is created_quiz
+    payload = captured["payload"]
+    assert payload.content["questions"][0]["correct_answer"] == ["A", "C"]
 
 
 def test_update_quiz_returns_none_when_missing_or_not_quiz(monkeypatch) -> None:

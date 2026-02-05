@@ -148,7 +148,14 @@ export type LessonPlayerRead = {
   text: { body: string } | null;
   quiz: {
     passing_score: number;
-    questions: { id: string; type: "multiple_choice"; question: string; options: string[] }[];
+    time_limit_seconds?: number | null;
+    questions: {
+      id: string;
+      type: "multiple_choice";
+      question: string;
+      options: string[];
+      allow_multiple?: boolean;
+    }[];
   } | null;
   error: { code: string; message: string; retryable: boolean } | null;
   ui_state: {
@@ -167,6 +174,8 @@ export type LessonCompleteRequest = {
   enrollment_id: string;
   lesson_id: string;
   score?: number | null;
+  quiz_answers?: Record<string, string[]> | null;
+  manual_review?: boolean | null;
 };
 
 export type LessonProgressRead = {
@@ -176,6 +185,28 @@ export type LessonProgressRead = {
   is_completed: boolean;
   score: number | null;
   completed_at: string | null;
+};
+
+export type LearningEventCreate = {
+  event_type:
+    | "lesson_viewed"
+    | "video_started"
+    | "video_progress"
+    | "video_completed"
+    | "lesson_completed"
+    | "quiz_started"
+    | "quiz_submitted"
+    | "lesson_resumed";
+  user_id: string;
+  enrollment_id: string;
+  lesson_id: string;
+  payload?: Record<string, unknown> | null;
+  occurred_at: string;
+};
+
+export type LearningEventAcceptedRead = {
+  event_id: string;
+  accepted: boolean;
 };
 
 export type AdminDashboardSummaryRead = {

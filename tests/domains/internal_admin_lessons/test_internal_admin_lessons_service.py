@@ -155,6 +155,29 @@ def test_create_lesson_normalizes_title_and_persists() -> None:
     assert db.refresh_called is True
 
 
+def test_create_lesson_assigns_next_order_when_missing() -> None:
+    db = FakeSession(execute_queue=[[(2,)]])
+    section_id = uuid.uuid4()
+
+    created = service.create_lesson(
+        db,
+        AdminLessonCreate(
+            section_id=section_id,
+            title="  Auto lesson  ",
+            lesson_type="text",
+            content={"body": "Hello"},
+            is_required=True,
+        ),
+    )
+
+    assert created in db.added
+    assert created.title == "Auto lesson"
+    assert created.section_id == section_id
+    assert created.order_index == 3
+    assert db.commit_called is True
+    assert db.refresh_called is True
+
+
 def test_create_lesson_raises_validation_error_for_invalid_payload() -> None:
     db = FakeSession()
     invalid_payload = AdminLessonCreate.model_construct(
@@ -239,6 +262,30 @@ def test_update_lesson_raises_validation_error() -> None:
             current.id,
             AdminLessonUpdate(content={"provider": "cloudflare_stream"}),
         )
+
+
+def test_update_video_lesson_accepts_cloudflare_payload_with_description() -> None:
+    current = _lesson("video")
+    db = FakeSession(scalar_items=[current])
+
+    updated = service.update_lesson(
+        db,
+        current.id,
+        AdminLessonUpdate(
+            content={
+                "provider": "cloudflare_stream",
+                "stream_id": "stream-123",
+                "thumbnail_url": "https://example.com/thumb.jpg",
+                "duration_seconds": 321,
+                "allow_resume": True,
+                "description_html": "<p>Video guidance.</p>",
+            }
+        ),
+    )
+
+    assert updated is current
+    assert current.content["provider"] == "cloudflare_stream"
+    assert current.content["description_html"] == "<p>Video guidance.</p>"
 
 
 def test_delete_lesson_removes_record() -> None:

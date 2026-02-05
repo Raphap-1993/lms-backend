@@ -20,6 +20,15 @@ class Settings(BaseSettings):
     jwt_access_expire_minutes: int
     jwt_refresh_expire_days: int
 
+    # Application secrets encryption
+    app_secret_encryption_key: str | None = None
+
+    # Cloudflare Stream
+    cloudflare_account_id: str | None = None
+    cloudflare_stream_api_token: str | None = None
+    cloudflare_stream_max_duration_seconds: int = 3600
+    cloudflare_stream_upload_ttl_seconds: int = 3600
+
     # CORS
     cors_origins: List[str]
 

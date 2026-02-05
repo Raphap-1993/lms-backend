@@ -7,6 +7,7 @@ type RichTextComposerProps = {
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
+  helperText?: string;
 };
 
 type ToolbarAction = {
@@ -29,7 +30,12 @@ const ACTIONS: ToolbarAction[] = [
   { label: "Clear", command: "removeFormat" }
 ];
 
-export function RichTextComposer({ value, onChange, disabled = false }: RichTextComposerProps) {
+export function RichTextComposer({
+  value,
+  onChange,
+  disabled = false,
+  helperText = "Rich text editor. Use Advanced JSON only for complex manual edits."
+}: RichTextComposerProps) {
   const editorRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -98,9 +104,7 @@ export function RichTextComposer({ value, onChange, disabled = false }: RichText
         onInput={emitEditorHtml}
         className="min-h-28 rounded-lg border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none focus:border-brand-300"
       />
-      <p className="text-xs text-ink-500">
-        Rich text mode for text lessons. Use Advanced JSON only for complex manual edits.
-      </p>
+      <p className="text-xs text-ink-500">{helperText}</p>
     </div>
   );
 }

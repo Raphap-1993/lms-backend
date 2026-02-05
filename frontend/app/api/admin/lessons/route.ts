@@ -73,20 +73,21 @@ async function parseCreatePayload(request: NextRequest): Promise<InternalAdminLe
   const title = typeof payload.title === "string" ? payload.title.trim() : "";
   const lessonType = typeof payload.lesson_type === "string" ? payload.lesson_type.trim() : "";
   const content = isRecord(payload.content) ? payload.content : null;
-  const orderIndex =
-    typeof payload.order_index === "number" && Number.isInteger(payload.order_index)
-      ? payload.order_index
-      : Number.NaN;
+  const hasOrderIndex = typeof payload.order_index !== "undefined" && payload.order_index !== null;
+  const orderIndex = hasOrderIndex && typeof payload.order_index === "number" && Number.isInteger(payload.order_index)
+    ? payload.order_index
+    : null;
   const isRequired = typeof payload.is_required === "boolean" ? payload.is_required : true;
 
   if (
     !sectionId ||
     !title ||
     !isLessonType(lessonType) ||
-    !content ||
-    !Number.isFinite(orderIndex) ||
-    orderIndex <= 0
+    !content
   ) {
+    return null;
+  }
+  if (hasOrderIndex && (orderIndex === null || orderIndex <= 0)) {
     return null;
   }
 
@@ -95,8 +96,8 @@ async function parseCreatePayload(request: NextRequest): Promise<InternalAdminLe
     title,
     lesson_type: lessonType,
     content,
-    order_index: orderIndex,
-    is_required: isRequired
+    is_required: isRequired,
+    ...(orderIndex !== null ? { order_index: orderIndex } : {})
   };
 }
 
@@ -142,4 +143,3 @@ function handleAdminLessonsError(action: "list" | "create", error: unknown): Nex
   logTelemetry(`admin.lessons.${action}.unexpected_error`);
   return NextResponse.json({ detail: "Admin lessons request failed" }, { status: 500 });
 }
-

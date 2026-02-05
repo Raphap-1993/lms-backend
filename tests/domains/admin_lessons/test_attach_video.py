@@ -129,6 +129,28 @@ def test_attach_video_overwrite_allowed() -> None:
     assert updated.content["allow_resume"] is False
 
 
+def test_attach_video_preserves_description_and_replaces_embed_url() -> None:
+    lesson = _video_lesson()
+    lesson.content = {
+        "embed_url": "cloudflare://pending-upload",
+        "description_html": "<p>Video intro details.</p>",
+    }
+    db = FakeSession(lesson)
+    payload = LessonVideoAttachRequest(
+        provider="cloudflare_stream",
+        stream_id="stream-final",
+        thumbnail_url="https://example.com/thumb-final.jpg",
+        duration_seconds=600,
+        allow_resume=True,
+    )
+
+    updated = service.attach_video_to_lesson(db, lesson.id, payload)
+
+    assert "embed_url" not in updated.content
+    assert updated.content["description_html"] == "<p>Video intro details.</p>"
+    assert updated.content["stream_id"] == "stream-final"
+
+
 def test_attach_video_lesson_not_found() -> None:
     db = FakeSession(None)
     payload = LessonVideoAttachRequest(

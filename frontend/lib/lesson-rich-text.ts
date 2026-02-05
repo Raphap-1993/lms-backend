@@ -1,4 +1,5 @@
 export const DEFAULT_TEXT_LESSON_BODY = "<p>Lesson content</p>";
+export const DEFAULT_VIDEO_LESSON_DESCRIPTION = "<p>Describe what learners should focus on in this video.</p>";
 
 export function readTextLessonBody(content: Record<string, unknown>): string {
   const body = content.body;
@@ -8,4 +9,14 @@ export function readTextLessonBody(content: Record<string, unknown>): string {
 
   const trimmed = body.trim();
   return trimmed ? trimmed : DEFAULT_TEXT_LESSON_BODY;
+}
+
+export function readVideoLessonDescription(content: Record<string, unknown>): string {
+  const description = content.description_html;
+  if (typeof description !== "string") {
+    return DEFAULT_VIDEO_LESSON_DESCRIPTION;
+  }
+
+  const trimmed = description.trim();
+  return trimmed ? trimmed : DEFAULT_VIDEO_LESSON_DESCRIPTION;
 }

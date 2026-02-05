@@ -8,12 +8,16 @@ import {
   AdminCrudListTopBar,
   AdminCrudMeta,
   AdminCrudPager,
+  AdminDeleteConfirmPanel,
   AdminRowsPerPage,
   IconChevron,
   IconPencil,
   IconTrash
 } from "@/components/admin/AdminCrudLayout";
+import { EntityPickerModal } from "@/components/admin/EntityPickerModal";
+import { buildCoursePickerSubtitle, buildSectionRowSubtitle, resolveSelectedEntityLabel } from "@/lib/admin-display";
 import type {
+  InternalAdminCoursesRead,
   InternalAdminSectionCreateRequest,
   InternalAdminSectionRead,
   InternalAdminSectionsRead,
@@ -45,13 +49,19 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
 
   const [isListPending, setIsListPending] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
+  const [listSuccess, setListSuccess] = useState<string | null>(null);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [createState, setCreateState] = useState<CreateFormState>({
     course_id: initialData.course_id ?? "",
     title: "",
-    order_index: "1"
+    order_index: ""
   });
+  const [selectedCourseLabel, setSelectedCourseLabel] = useState<string | null>(null);
+  const [selectedCourseDescription, setSelectedCourseDescription] = useState<string | null>(null);
+  const [isCoursePickerOpen, setIsCoursePickerOpen] = useState(false);
+  const [selectedCourseFilterLabel, setSelectedCourseFilterLabel] = useState<string | null>(null);
+  const [isCourseFilterPickerOpen, setIsCourseFilterPickerOpen] = useState(false);
   const [createPending, setCreatePending] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [createSuccess, setCreateSuccess] = useState<string | null>(null);
@@ -89,6 +99,9 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
       setQueryInput(body.query ?? "");
       setAppliedCourseId(body.course_id ?? "");
       setCourseIdInput(body.course_id ?? "");
+      if (!body.course_id) {
+        setSelectedCourseFilterLabel(null);
+      }
     } catch {
       setListError("Unable to load sections right now.");
     } finally {
@@ -101,10 +114,11 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
     setCreatePending(true);
     setCreateError(null);
     setCreateSuccess(null);
+    setListSuccess(null);
 
     const payload = toCreatePayload(createState);
     if (!payload) {
-      setCreateError("Course, title, and valid order are required.");
+      setCreateError("Course and title are required.");
       setCreatePending(false);
       return;
     }
@@ -126,7 +140,7 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
       setCreateState({
         course_id: payload.course_id,
         title: "",
-        order_index: "1"
+        order_index: ""
       });
       setIsCreateOpen(false);
 
@@ -147,7 +161,7 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
     setSections((prev) => prev.map((section) => (section.id === updatedSection.id ? updatedSection : section)));
   }
 
-  async function handleSectionDeleted(_sectionId: string) {
+  async function handleSectionDeleted(deletedSection: { id: string; title: string }) {
     const shouldGoPreviousPage = sections.length === 1 && page > 1;
     await loadSections({
       page: shouldGoPreviousPage ? page - 1 : page,
@@ -155,10 +169,12 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
       query: appliedQuery || null,
       courseId: appliedCourseId || null
     });
+    setListSuccess(`Section "${deletedSection.title}" deleted.`);
   }
 
   async function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setListSuccess(null);
     await loadSections({
       page: 1,
       pageSize,
@@ -172,6 +188,8 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
       return;
     }
 
+    setSelectedCourseFilterLabel(null);
+    setListSuccess(null);
     await loadSections({
       page: 1,
       pageSize,
@@ -181,6 +199,7 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
   }
 
   async function handlePageSizeChange(value: number) {
+    setListSuccess(null);
     await loadSections({
       page: 1,
       pageSize: value,
@@ -190,12 +209,42 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
   }
 
   async function goToPage(targetPage: number) {
+    setListSuccess(null);
     await loadSections({
       page: targetPage,
       pageSize,
       query: appliedQuery || null,
       courseId: appliedCourseId || null
     });
+  }
+
+  async function loadCoursePickerPage(params: {
+    page: number;
+    pageSize: number;
+    query: string | null;
+  }): Promise<{ items: { id: string; title: string; subtitle?: string }[]; page: number; totalPages: number }> {
+    const searchParams = new URLSearchParams();
+    searchParams.set("page", String(params.page));
+    searchParams.set("page_size", String(params.pageSize));
+    if (params.query?.trim()) {
+      searchParams.set("q", params.query.trim());
+    }
+
+    const response = await fetch(`/api/admin/courses?${searchParams.toString()}`, { method: "GET" });
+    const body = (await response.json()) as InternalAdminCoursesRead & { detail?: string };
+    if (!response.ok) {
+      throw new Error(body.detail ?? "Unable to load courses.");
+    }
+
+    return {
+      items: body.courses.map((course) => ({
+        id: course.id,
+        title: course.title,
+        subtitle: buildCoursePickerSubtitle(course.description, course.is_published)
+      })),
+      page: body.page,
+      totalPages: body.total_pages
+    };
   }
 
   return (
@@ -217,27 +266,33 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
           <h3 className="text-lg font-semibold text-ink-900">Create section</h3>
           <form className="mt-3 grid gap-3 md:grid-cols-2" onSubmit={handleCreateSection}>
             <label className="space-y-1">
-              <span className="text-xs uppercase tracking-[0.12em] text-ink-500">Course ID</span>
-              <input
-                type="text"
-                value={createState.course_id}
-                onChange={(event) => setCreateState((prev) => ({ ...prev, course_id: event.target.value }))}
-                className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-                required
-              />
+              <span className="text-xs uppercase tracking-[0.12em] text-ink-500">Course</span>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={resolveSelectedEntityLabel(
+                    selectedCourseLabel,
+                    Boolean(createState.course_id),
+                    "Selected course from filters"
+                  )}
+                  readOnly
+                  placeholder="Select a course"
+                  className="w-full rounded-xl border border-surface-200 bg-surface-50 px-3 py-2 text-sm text-ink-700 outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setIsCoursePickerOpen(true)}
+                  className="whitespace-nowrap rounded-xl border border-surface-200 bg-white px-3 py-2 text-xs font-medium text-ink-700 transition hover:bg-surface-100"
+                >
+                  Select
+                </button>
+              </div>
+              <p className="text-xs text-ink-500">{selectedCourseDescription ?? "Pick by title from the selector."}</p>
             </label>
 
-            <label className="space-y-1">
-              <span className="text-xs uppercase tracking-[0.12em] text-ink-500">Order</span>
-              <input
-                type="number"
-                min={1}
-                value={createState.order_index}
-                onChange={(event) => setCreateState((prev) => ({ ...prev, order_index: event.target.value }))}
-                className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-                required
-              />
-            </label>
+            <p className="rounded-xl border border-surface-200 bg-surface-50 px-3 py-2 text-sm text-ink-600">
+              Order is assigned automatically.
+            </p>
 
             <label className="space-y-1 md:col-span-2">
               <span className="text-xs uppercase tracking-[0.12em] text-ink-500">Title</span>
@@ -269,7 +324,7 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
         <AdminCrudListTopBar
           filters={
             <form
-              className="grid w-full gap-2 md:grid-cols-2 lg:max-w-3xl lg:grid-cols-[minmax(0,1fr)_300px_auto]"
+              className="grid w-full gap-2 md:grid-cols-2 lg:max-w-4xl lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
               onSubmit={handleSearchSubmit}
             >
               <input
@@ -279,13 +334,34 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
                 placeholder="Search by section title"
                 className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
               />
-              <input
-                type="text"
-                value={courseIdInput}
-                onChange={(event) => setCourseIdInput(event.target.value)}
-                placeholder="Filter by course ID"
-                className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-              />
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={resolveSelectedEntityLabel(selectedCourseFilterLabel, Boolean(courseIdInput), "Course selected")}
+                  readOnly
+                  placeholder="Filter by course"
+                  className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setIsCourseFilterPickerOpen(true)}
+                  className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100"
+                >
+                  Pick
+                </button>
+                {courseIdInput && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCourseIdInput("");
+                      setSelectedCourseFilterLabel(null);
+                    }}
+                    className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
               <div className="flex items-center gap-2">
                 <button
                   type="submit"
@@ -309,13 +385,12 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
         />
 
         <AdminCrudMeta
-          summary={`${totalItems} sections total${appliedQuery ? ` - filtered by "${appliedQuery}"` : ""}${
-            appliedCourseId ? ` - course ${appliedCourseId}` : ""
-          }`}
+          summary={`${totalItems} sections total${appliedQuery ? ` - filtered by "${appliedQuery}"` : ""}${appliedCourseId ? " - course selected" : ""}`}
           page={page}
           totalPages={totalPages}
         />
 
+        {listSuccess && <p className="mt-2 text-sm text-brand-700">{listSuccess}</p>}
         {listError && <p className="mt-2 text-sm text-rose-700">{listError}</p>}
 
         <div className="mt-3 space-y-3">
@@ -330,7 +405,7 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
               key={section.id}
               section={section}
               onSectionUpdated={handleSectionUpdated}
-              onSectionDeleted={(sectionId) => void handleSectionDeleted(sectionId)}
+              onSectionDeleted={(deletedSection) => void handleSectionDeleted(deletedSection)}
             />
           ))}
         </div>
@@ -343,6 +418,35 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
           onNext={() => void goToPage(page + 1)}
         />
       </section>
+
+      <EntityPickerModal
+        isOpen={isCoursePickerOpen}
+        title="Select course"
+        searchPlaceholder="Search course title"
+        emptyLabel="No courses found."
+        onClose={() => setIsCoursePickerOpen(false)}
+        onPick={(item) => {
+          setCreateState((prev) => ({ ...prev, course_id: item.id }));
+          setSelectedCourseLabel(item.title);
+          setSelectedCourseDescription(item.subtitle ?? null);
+          setIsCoursePickerOpen(false);
+        }}
+        fetchPage={loadCoursePickerPage}
+      />
+
+      <EntityPickerModal
+        isOpen={isCourseFilterPickerOpen}
+        title="Filter by course"
+        searchPlaceholder="Search course title"
+        emptyLabel="No courses found."
+        onClose={() => setIsCourseFilterPickerOpen(false)}
+        onPick={(item) => {
+          setCourseIdInput(item.id);
+          setSelectedCourseFilterLabel(item.title);
+          setIsCourseFilterPickerOpen(false);
+        }}
+        fetchPage={loadCoursePickerPage}
+      />
     </div>
   );
 }
@@ -350,13 +454,14 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
 type AdminSectionRowProps = {
   section: InternalAdminSectionRead;
   onSectionUpdated: (section: InternalAdminSectionRead) => void;
-  onSectionDeleted: (sectionId: string) => Promise<void> | void;
+  onSectionDeleted: (deletedSection: { id: string; title: string }) => Promise<void> | void;
 };
 
 function AdminSectionRow({ section, onSectionUpdated, onSectionDeleted }: AdminSectionRowProps) {
   const [title, setTitle] = useState(section.title);
   const [orderIndex, setOrderIndex] = useState(String(section.order_index));
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [isDeletePending, setIsDeletePending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -421,13 +526,6 @@ function AdminSectionRow({ section, onSectionUpdated, onSectionDeleted }: AdminS
   }
 
   async function handleDelete() {
-    const confirmed = window.confirm(
-      `Delete section "${section.title}"? Lessons and quizzes inside this section will be removed.`
-    );
-    if (!confirmed) {
-      return;
-    }
-
     setIsDeletePending(true);
     setError(null);
     setSuccess(null);
@@ -442,7 +540,8 @@ function AdminSectionRow({ section, onSectionUpdated, onSectionDeleted }: AdminS
         return;
       }
 
-      await onSectionDeleted(section.id);
+      setIsDeleteConfirmOpen(false);
+      await onSectionDeleted({ id: section.id, title: section.title });
     } catch {
       setError("Unable to delete section right now.");
     } finally {
@@ -458,7 +557,7 @@ function AdminSectionRow({ section, onSectionUpdated, onSectionDeleted }: AdminS
             {section.order_index}. {title}
           </p>
           <p className="mt-0.5 text-xs text-ink-500">
-            course {section.course_id.slice(0, 8)} · section {section.id.slice(0, 8)}
+            {buildSectionRowSubtitle()}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -472,13 +571,26 @@ function AdminSectionRow({ section, onSectionUpdated, onSectionDeleted }: AdminS
           <AdminActionIconButton
             title="Delete section"
             tone="danger"
-            onClick={() => void handleDelete()}
+            onClick={() => {
+              setIsDeleteConfirmOpen((prev) => !prev);
+              setError(null);
+              setSuccess(null);
+            }}
             disabled={isPending || isDeletePending}
           >
             <IconTrash />
           </AdminActionIconButton>
         </div>
       </div>
+
+      <AdminDeleteConfirmPanel
+        isOpen={isDeleteConfirmOpen}
+        title="Confirm section deletion"
+        description={`This permanently removes "${section.title}" and all lessons/quizzes inside it.`}
+        onCancel={() => setIsDeleteConfirmOpen(false)}
+        onConfirm={() => void handleDelete()}
+        isPending={isDeletePending}
+      />
 
       {isExpanded && (
         <div className="mt-3 grid gap-3 rounded-xl border border-surface-200 bg-white/80 p-3 md:grid-cols-[minmax(0,1fr)_160px_120px]">
@@ -531,16 +643,20 @@ function AdminSectionRow({ section, onSectionUpdated, onSectionDeleted }: AdminS
 function toCreatePayload(state: CreateFormState): InternalAdminSectionCreateRequest | null {
   const courseId = state.course_id.trim();
   const title = state.title.trim();
-  const orderIndex = Number.parseInt(state.order_index, 10);
+  const rawOrder = state.order_index.trim();
+  const parsedOrder = rawOrder ? Number.parseInt(rawOrder, 10) : null;
 
-  if (!courseId || !title || !Number.isFinite(orderIndex) || orderIndex <= 0) {
+  if (!courseId || !title) {
+    return null;
+  }
+  if (parsedOrder !== null && (!Number.isFinite(parsedOrder) || parsedOrder <= 0)) {
     return null;
   }
 
   return {
     course_id: courseId,
     title,
-    order_index: orderIndex
+    ...(parsedOrder !== null ? { order_index: parsedOrder } : {})
   };
 }
 

@@ -44,7 +44,7 @@ def test_screen_locked() -> None:
     assert ui["primary_cta"]["action"] == "go_back_to_course"
 
 
-def test_screen_completed() -> None:
+def test_completed_lesson_keeps_content_screen_and_navigation_cta() -> None:
     payload = _base_payload("video")
     payload["lesson_state"] = "completed"
     payload["player_state"] = "completed"
@@ -52,7 +52,7 @@ def test_screen_completed() -> None:
 
     ui = map_player_state_to_ui(payload)
 
-    assert ui["screen"] == "completed"
+    assert ui["screen"] == "video_player"
     assert ui["primary_cta"]["action"] == "go_to_next"
 
 

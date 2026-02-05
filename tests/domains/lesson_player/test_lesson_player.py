@@ -55,7 +55,13 @@ def _section(course_id: uuid.UUID, order_index: int) -> Section:
     )
 
 
-def _video_lesson(section_id: uuid.UUID, order_index: int, title: str, valid: bool = True) -> Lesson:
+def _video_lesson(
+    section_id: uuid.UUID,
+    order_index: int,
+    title: str,
+    valid: bool = True,
+    description_html: str | None = None,
+) -> Lesson:
     content = {
         "provider": "cloudflare_stream",
         "stream_id": "stream-123" if valid else "",
@@ -63,6 +69,8 @@ def _video_lesson(section_id: uuid.UUID, order_index: int, title: str, valid: bo
         "duration_seconds": 120,
         "allow_resume": True,
     }
+    if description_html is not None:
+        content["description_html"] = description_html
     return Lesson(
         id=uuid.uuid4(),
         section_id=section_id,
@@ -150,6 +158,25 @@ def test_unlocked_video_ready() -> None:
     assert result["allowed_actions"]["can_resume"] is True
     assert result["allowed_actions"]["can_seek"] is True
     assert result["allowed_actions"]["can_retry"] is False
+
+
+def test_video_payload_ignores_optional_description_for_playback_contract() -> None:
+    course_id = uuid.uuid4()
+    enrollment = _enrollment(course_id)
+    section = _section(course_id, 1)
+    lesson = _video_lesson(
+        section.id,
+        1,
+        "Video with description",
+        description_html="<p>Breve descripcion del video.</p>",
+    )
+
+    rows = [(section.order_index, lesson, None)]
+    db = FakeSession(scalar_queue=[[enrollment]], rows=rows)
+
+    result = service.get_lesson_player(db, enrollment.id, lesson.id)
+
+    assert "description_html" not in result["video"]
 
 
 def test_completed_lesson_completed_state() -> None:

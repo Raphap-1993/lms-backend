@@ -47,10 +47,12 @@ def _should_complete_video(payload: dict[str, Any] | None) -> bool:
     return percent >= VIDEO_PROGRESS_THRESHOLD_PERCENT
 
 
-def _score_from_payload(payload: dict[str, Any] | None) -> int:
+def _score_from_payload(payload: dict[str, Any] | None) -> int | None:
     if payload is None:
         raise InvalidPayloadError
     score = payload.get("score")
+    if score is None:
+        return None
     if not isinstance(score, int):
         raise InvalidPayloadError
     return score
@@ -110,10 +112,12 @@ def apply_learning_event(db: Session, event_in: LearningEvent) -> dict[str, Any]
             )
             applied = True
     elif event_in.event_type == "quiz_submitted":
-        if _progress_exists(db, event_in.enrollment_id, event_in.lesson_id):
+        score = _score_from_payload(event_in.payload)
+        if score is None:
+            applied = False
+        elif _progress_exists(db, event_in.enrollment_id, event_in.lesson_id):
             applied = False
         else:
-            score = _score_from_payload(event_in.payload)
             completion_payload = progress_service.complete_lesson(
                 db,
                 event_in.enrollment_id,

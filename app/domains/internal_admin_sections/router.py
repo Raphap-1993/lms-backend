@@ -54,10 +54,10 @@ def create_section(
     db: Session = Depends(get_db),
     _auth=Depends(require_roles(Role.ADMIN)),
 ) -> AdminSectionRead:
-    """Create a section with title and order index inside a course."""
+    """Create a section with optional explicit order index inside a course."""
     if not payload.title.strip():
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Title is required")
-    if payload.order_index <= 0:
+    if payload.order_index is not None and payload.order_index <= 0:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Order index must be positive")
 
     try:

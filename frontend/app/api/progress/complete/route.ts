@@ -28,6 +28,8 @@ async function parsePayload(request: NextRequest): Promise<LessonCompleteRequest
     enrollment_id?: unknown;
     lesson_id?: unknown;
     score?: unknown;
+    quiz_answers?: unknown;
+    manual_review?: unknown;
   };
 
   if (typeof payload.enrollment_id !== "string" || typeof payload.lesson_id !== "string") {
@@ -49,7 +51,48 @@ async function parsePayload(request: NextRequest): Promise<LessonCompleteRequest
     body.score = payload.score;
   }
 
+  if (payload.quiz_answers !== undefined) {
+    const normalized = normalizeQuizAnswers(payload.quiz_answers);
+    if (!normalized) {
+      return null;
+    }
+    body.quiz_answers = normalized;
+  }
+
+  if (typeof payload.manual_review === "boolean") {
+    body.manual_review = payload.manual_review;
+  }
+
   return body;
+}
+
+function normalizeQuizAnswers(rawAnswers: unknown): Record<string, string[]> | null {
+  if (rawAnswers === null) {
+    return null;
+  }
+  if (typeof rawAnswers !== "object" || Array.isArray(rawAnswers)) {
+    return null;
+  }
+
+  const normalized: Record<string, string[]> = {};
+  for (const [questionId, value] of Object.entries(rawAnswers as Record<string, unknown>)) {
+    if (!questionId.trim()) {
+      return null;
+    }
+    if (!Array.isArray(value)) {
+      return null;
+    }
+    const answers: string[] = [];
+    for (const option of value) {
+      if (typeof option !== "string" || !option.trim()) {
+        return null;
+      }
+      answers.push(option);
+    }
+    normalized[questionId] = answers;
+  }
+
+  return normalized;
 }
 
 function handleProgressError(error: unknown): NextResponse {

@@ -144,6 +144,43 @@ def test_quiz_submitted_marks_complete_with_score(monkeypatch: pytest.MonkeyPatc
     assert completed_calls[0][2] == 85
 
 
+def test_quiz_submitted_without_score_does_not_complete(monkeypatch: pytest.MonkeyPatch) -> None:
+    enrollment_id = uuid.uuid4()
+    lesson_id = uuid.uuid4()
+
+    completed_calls = []
+
+    def _complete(db, enrollment_id, lesson_id, score=None):
+        completed_calls.append((enrollment_id, lesson_id, score))
+        return {"is_completed": True}
+
+    monkeypatch.setattr(progress_service, "complete_lesson", _complete)
+    monkeypatch.setattr(
+        progress_service,
+        "calculate_course_progress",
+        lambda db, enrollment_id: {
+            "enrollment_id": enrollment_id,
+            "course_id": uuid.uuid4(),
+            "progress_percent": 0,
+            "total_required_lessons": 1,
+            "completed_required_lessons": 0,
+        },
+    )
+    monkeypatch.setattr(service, "_progress_exists", lambda db, enrollment_id, lesson_id: False)
+
+    event_in = _event(
+        "quiz_submitted",
+        enrollment_id,
+        lesson_id,
+        payload={"answers": {"q1": ["Option A"]}},
+    )
+
+    result = service.apply_learning_event(FakeSession(), event_in)
+
+    assert result["applied"] is False
+    assert completed_calls == []
+
+
 def test_video_progress_without_threshold_no_completion(monkeypatch: pytest.MonkeyPatch) -> None:
     enrollment_id = uuid.uuid4()
     lesson_id = uuid.uuid4()

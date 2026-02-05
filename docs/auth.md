@@ -66,5 +66,6 @@ Frontend (`frontend/.env.local`) backend URL variables accepted by the Next auth
 - Video upload/status integration with Cloudflare Stream:
   - `POST /instructor/videos/upload-url`
   - `GET /instructor/videos/{stream_id}/status`
+  - runtime credentials can be managed by admin at `/admin/settings`
   - Operational runbook: `docs/cloudflare-stream-runbook.md`
 - Public v1 contracts are untouched.

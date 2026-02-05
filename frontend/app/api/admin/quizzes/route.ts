@@ -65,13 +65,16 @@ async function parseCreatePayload(request: NextRequest): Promise<InternalAdminQu
   const sectionId = typeof payload.section_id === "string" ? payload.section_id.trim() : "";
   const title = typeof payload.title === "string" ? payload.title.trim() : "";
   const content = isRecord(payload.content) ? payload.content : null;
-  const orderIndex =
-    typeof payload.order_index === "number" && Number.isInteger(payload.order_index)
-      ? payload.order_index
-      : Number.NaN;
+  const hasOrderIndex = typeof payload.order_index !== "undefined" && payload.order_index !== null;
+  const orderIndex = hasOrderIndex && typeof payload.order_index === "number" && Number.isInteger(payload.order_index)
+    ? payload.order_index
+    : null;
   const isRequired = typeof payload.is_required === "boolean" ? payload.is_required : true;
 
-  if (!sectionId || !title || !content || !Number.isFinite(orderIndex) || orderIndex <= 0) {
+  if (!sectionId || !title || !content) {
+    return null;
+  }
+  if (hasOrderIndex && (orderIndex === null || orderIndex <= 0)) {
     return null;
   }
 
@@ -79,8 +82,8 @@ async function parseCreatePayload(request: NextRequest): Promise<InternalAdminQu
     section_id: sectionId,
     title,
     content,
-    order_index: orderIndex,
-    is_required: isRequired
+    is_required: isRequired,
+    ...(orderIndex !== null ? { order_index: orderIndex } : {})
   };
 }
 

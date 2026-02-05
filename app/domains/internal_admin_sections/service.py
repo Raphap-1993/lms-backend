@@ -77,10 +77,14 @@ def list_sections_paginated(
 
 def create_section(db: Session, section_in: AdminSectionCreate) -> Section:
     """Create a section with admin-controlled order and course assignment."""
+    next_order_index = section_in.order_index
+    if next_order_index is None:
+        next_order_index = _next_order_index_for_course(db, section_in.course_id)
+
     section = Section(
         course_id=section_in.course_id,
         title=normalize_title(section_in.title),
-        order_index=section_in.order_index,
+        order_index=next_order_index,
     )
     db.add(section)
     try:
@@ -130,6 +134,13 @@ def delete_section(db: Session, section_id: uuid.UUID) -> bool:
 def normalize_title(value: str) -> str:
     """Normalize section titles before persistence."""
     return value.strip()
+
+
+def _next_order_index_for_course(db: Session, course_id: uuid.UUID) -> int:
+    current_max_order = db.execute(
+        select(func.coalesce(func.max(Section.order_index), 0)).where(Section.course_id == course_id)
+    ).scalar_one()
+    return int(current_max_order) + 1
 
 
 def _map_integrity_error(exc: IntegrityError) -> None:

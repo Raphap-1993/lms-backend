@@ -14,6 +14,8 @@ import type {
   LogoutRead,
   LessonCompleteRequest,
   LessonProgressRead,
+  LearningEventAcceptedRead,
+  LearningEventCreate,
   NavigationDecisionRead,
   StudentEntryRead,
   UserRead,
@@ -221,6 +223,17 @@ export function completeLessonProgress(
   accessToken?: string | null
 ): Promise<LessonProgressRead> {
   return backendFetch<LessonProgressRead>("/progress/complete", {
+    method: "POST",
+    body: payload,
+    accessToken
+  });
+}
+
+export function captureLearningEvent(
+  payload: LearningEventCreate,
+  accessToken?: string | null
+): Promise<LearningEventAcceptedRead> {
+  return backendFetch<LearningEventAcceptedRead>("/learning-events", {
     method: "POST",
     body: payload,
     accessToken

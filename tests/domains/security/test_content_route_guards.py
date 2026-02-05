@@ -95,7 +95,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setattr(
         instructor_videos_service,
         "create_upload_url",
-        lambda payload: {
+        lambda payload, db=None: {
             "provider": "cloudflare_stream",
             "stream_id": "stream-123",
             "upload_url": "https://upload.example.com",
@@ -105,7 +105,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setattr(
         instructor_videos_service,
         "get_video_status",
-        lambda stream_id, provider: {
+        lambda stream_id, provider, db=None: {
             "provider": "cloudflare_stream",
             "stream_id": stream_id,
             "ready_to_stream": True,

@@ -92,13 +92,17 @@ def list_lessons_paginated(
 
 def create_lesson(db: Session, lesson_in: AdminLessonCreate) -> Lesson:
     """Create a lesson with admin-controlled ordering and content payload."""
+    next_order_index = lesson_in.order_index
+    if next_order_index is None:
+        next_order_index = _next_order_index_for_section(db, lesson_in.section_id)
+
     title = normalize_title(lesson_in.title)
     _validate_lesson_payload(
         section_id=lesson_in.section_id,
         title=title,
         lesson_type=lesson_in.lesson_type,
         content=lesson_in.content,
-        order_index=lesson_in.order_index,
+        order_index=next_order_index,
         is_required=lesson_in.is_required,
     )
 
@@ -107,7 +111,7 @@ def create_lesson(db: Session, lesson_in: AdminLessonCreate) -> Lesson:
         title=title,
         lesson_type=lesson_in.lesson_type,
         content=lesson_in.content,
-        order_index=lesson_in.order_index,
+        order_index=next_order_index,
         is_required=lesson_in.is_required,
     )
 
@@ -173,6 +177,13 @@ def delete_lesson(db: Session, lesson_id: uuid.UUID) -> bool:
 def normalize_title(value: str) -> str:
     """Normalize lesson titles before persistence."""
     return value.strip()
+
+
+def _next_order_index_for_section(db: Session, section_id: uuid.UUID) -> int:
+    current_max_order = db.execute(
+        select(func.coalesce(func.max(Lesson.order_index), 0)).where(Lesson.section_id == section_id)
+    ).scalar_one()
+    return int(current_max_order) + 1
 
 
 def _validate_lesson_payload(

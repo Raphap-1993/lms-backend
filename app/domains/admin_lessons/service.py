@@ -46,7 +46,17 @@ def attach_video_to_lesson(
 
     _validate_video_payload(payload)
 
+    preserved_content: dict[str, object] = {}
+    if isinstance(lesson.content, dict):
+        preserved_content = dict(lesson.content)
+        # Draft embed_url is replaced by stream metadata once attachment is completed.
+        preserved_content.pop("embed_url", None)
+        description_html = preserved_content.get("description_html")
+        if isinstance(description_html, str) and not description_html.strip():
+            preserved_content.pop("description_html", None)
+
     lesson.content = {
+        **preserved_content,
         "provider": payload.provider,
         "stream_id": payload.stream_id,
         "thumbnail_url": payload.thumbnail_url,

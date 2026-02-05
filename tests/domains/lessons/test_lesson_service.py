@@ -64,6 +64,17 @@ def _video_content() -> dict:
     return {"embed_url": "https://player.example.com/lesson/1"}
 
 
+def _cloudflare_video_content() -> dict:
+    return {
+        "provider": "cloudflare_stream",
+        "stream_id": "stream-abc123",
+        "thumbnail_url": "https://customer.example.com/thumb.jpg",
+        "duration_seconds": 1200,
+        "allow_resume": True,
+        "description_html": "<p>Lesson intro and key checkpoints.</p>",
+    }
+
+
 def _quiz_content() -> dict:
     return {
         "questions": [
@@ -73,6 +84,22 @@ def _quiz_content() -> dict:
                 "question": "¿Qué es X?",
                 "options": ["A", "B", "C"],
                 "correct_answer": "B",
+            }
+        ],
+        "passing_score": 70,
+    }
+
+
+def _quiz_multi_answer_content() -> dict:
+    return {
+        "questions": [
+            {
+                "id": str(uuid.uuid4()),
+                "type": "multiple_choice",
+                "question": "Selecciona las opciones correctas",
+                "options": ["A", "B", "C"],
+                "allow_multiple": True,
+                "correct_answer": ["A", "C"],
             }
         ],
         "passing_score": 70,
@@ -115,6 +142,41 @@ def test_create_lesson_quiz() -> None:
 
     assert lesson.lesson_type == "quiz"
     assert lesson.content == lesson_in.content
+
+
+def test_create_lesson_video_with_cloudflare_payload() -> None:
+    db = FakeSession()
+    section_id = uuid.uuid4()
+    lesson_in = LessonCreate(
+        section_id=section_id,
+        title="Cloudflare video",
+        lesson_type="video",
+        content=_cloudflare_video_content(),
+        order_index=3,
+    )
+
+    lesson = service.create_lesson(db, lesson_in)
+
+    assert lesson.lesson_type == "video"
+    assert lesson.content["provider"] == "cloudflare_stream"
+    assert lesson.content["description_html"] == "<p>Lesson intro and key checkpoints.</p>"
+
+
+def test_create_lesson_quiz_with_multiple_answers() -> None:
+    db = FakeSession()
+    section_id = uuid.uuid4()
+    lesson_in = LessonCreate(
+        section_id=section_id,
+        title="Quiz multi answer",
+        lesson_type="quiz",
+        content=_quiz_multi_answer_content(),
+        order_index=4,
+    )
+
+    lesson = service.create_lesson(db, lesson_in)
+
+    assert lesson.lesson_type == "quiz"
+    assert lesson.content["questions"][0]["correct_answer"] == ["A", "C"]
 
 
 def test_list_lessons_by_section_orders_by_index() -> None:

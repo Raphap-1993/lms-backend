@@ -177,6 +177,13 @@ Target: next hours (execution-focused sprint).
      - generate upload link
      - check stream processing status
      - attach stream metadata to lesson
+13. **P11.2 - Admin integration settings control plane** (completed).
+   - Added internal admin settings endpoint:
+     - `GET/PATCH /internal/admin/settings/integrations`
+   - Added admin UI route:
+     - `/admin/settings`
+   - Added secure secret storage model with masked response contracts.
+   - Added dynamic Cloudflare runtime resolution for instructor video upload/status services.
 
 ## Execution Order (Fast Track)
 
@@ -292,4 +299,5 @@ docs/uat-p8-p10-automation.md
 - P8-P10 accelerated automation completed on 2026-02-05.
 - P11.0 Cloudflare onboarding runbook started on 2026-02-05.
 - P11.1 admin builder stream-attachment flow completed on 2026-02-05.
+- P11.2 admin integration settings control plane completed on 2026-02-05.
 - Milestone 2 completed on 2026-02-05.

@@ -154,6 +154,26 @@ def test_complete_quiz_with_valid_score() -> None:
     assert result["completed_at"] is not None
 
 
+def test_complete_quiz_with_answers() -> None:
+    course_id = uuid.uuid4()
+    enrollment = _enrollment(course_id)
+    section = _section(course_id)
+    lesson = _quiz_lesson(section.id)
+    db = FakeSession(scalar_queue=[[enrollment], [lesson], [section], []])
+
+    question_id = uuid.UUID(lesson.content["questions"][0]["id"])
+    result = service.complete_lesson(
+        db,
+        enrollment.id,
+        lesson.id,
+        quiz_answers={question_id: ["B"]},
+    )
+
+    assert result["lesson_type"] == "quiz"
+    assert result["is_completed"] is True
+    assert result["score"] == 100
+
+
 def test_quiz_with_insufficient_score_is_not_completed() -> None:
     course_id = uuid.uuid4()
     enrollment = _enrollment(course_id)
@@ -166,6 +186,44 @@ def test_quiz_with_insufficient_score_is_not_completed() -> None:
     assert result["is_completed"] is False
     assert result["score"] == 50
     assert result["completed_at"] is None
+
+
+def test_quiz_with_invalid_answers_raises() -> None:
+    course_id = uuid.uuid4()
+    enrollment = _enrollment(course_id)
+    section = _section(course_id)
+    lesson = _quiz_lesson(section.id)
+    db = FakeSession(scalar_queue=[[enrollment], [lesson], [section], []])
+
+    question_id = uuid.UUID(lesson.content["questions"][0]["id"])
+
+    with pytest.raises(service.InvalidQuizAnswersError):
+        service.complete_lesson(
+            db,
+            enrollment.id,
+            lesson.id,
+            quiz_answers={question_id: ["Z"]},
+        )
+
+
+def test_quiz_manual_review_marks_completed() -> None:
+    course_id = uuid.uuid4()
+    enrollment = _enrollment(course_id)
+    section = _section(course_id)
+    lesson = _quiz_lesson(section.id)
+    db = FakeSession(scalar_queue=[[enrollment], [lesson], [section], []])
+
+    result = service.complete_lesson(
+        db,
+        enrollment.id,
+        lesson.id,
+        manual_review=True,
+    )
+
+    assert result["lesson_type"] == "quiz"
+    assert result["is_completed"] is True
+    assert result["score"] is None
+    assert result["completed_at"] is not None
 
 
 def test_lesson_not_in_course_raises() -> None:
@@ -199,3 +257,30 @@ def test_completion_is_idempotent() -> None:
     assert db.commit_called is False
     assert result["is_completed"] is True
     assert result["completed_at"] == completed_at
+
+
+def test_quiz_manual_review_updates_existing_progress() -> None:
+    course_id = uuid.uuid4()
+    enrollment = _enrollment(course_id)
+    section = _section(course_id)
+    lesson = _quiz_lesson(section.id)
+    progress = Progress(
+        id=uuid.uuid4(),
+        enrollment_id=enrollment.id,
+        lesson_id=lesson.id,
+        is_completed=False,
+        score=10,
+        completed_at=None,
+    )
+    db = FakeSession(scalar_queue=[[enrollment], [lesson], [section], [progress]])
+
+    result = service.complete_lesson(
+        db,
+        enrollment.id,
+        lesson.id,
+        manual_review=True,
+    )
+
+    assert result["is_completed"] is True
+    assert result["score"] is None
+    assert result["completed_at"] is not None
