@@ -49,6 +49,8 @@ This repo is a monorepo for a production LMS with:
   - `student` -> `/dashboard/profile`
   - `instructor` -> `/instructor/profile`
   - `admin` -> `/admin/profile`
+- Cloudflare Stream onboarding and lesson attachment runbook:
+  - `docs/cloudflare-stream-runbook.md`
 
 ## Current Milestone
 - Milestone 1 (stability + architecture alignment): completed.

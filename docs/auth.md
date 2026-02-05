@@ -63,4 +63,8 @@ Frontend (`frontend/.env.local`) backend URL variables accepted by the Next auth
   - `/instructor/*` authoring endpoints -> `instructor` or `admin`
   - `/admin/lessons/{lesson_id}/video` -> `admin`
   - Instructor dashboard scope is validated against token subject for instructor role.
+- Video upload/status integration with Cloudflare Stream:
+  - `POST /instructor/videos/upload-url`
+  - `GET /instructor/videos/{stream_id}/status`
+  - Operational runbook: `docs/cloudflare-stream-runbook.md`
 - Public v1 contracts are untouched.
