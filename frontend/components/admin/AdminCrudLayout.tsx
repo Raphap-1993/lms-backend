@@ -292,3 +292,32 @@ export function IconBookOpen() {
     </svg>
   );
 }
+
+export function IconUsers() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4" aria-hidden="true">
+      <path
+        d="M7.2 9.4a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2Z"
+        stroke="currentColor"
+        strokeWidth="1.4"
+      />
+      <path
+        d="M12.8 9.2a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6Z"
+        stroke="currentColor"
+        strokeWidth="1.4"
+      />
+      <path
+        d="M3.8 16.2c0-2 1.6-3.6 3.6-3.6h.4c2 0 3.6 1.6 3.6 3.6"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M11.4 12.9c.3-.2.7-.3 1.1-.3h.3c1.7 0 3.1 1.4 3.1 3.1"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}

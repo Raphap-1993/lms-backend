@@ -73,9 +73,9 @@ export function AdminSettingsManager({ initialData }: AdminSettingsManagerProps)
       <section className="rounded-2xl border border-brand-200/70 bg-brand-50/70 p-4 shadow-soft backdrop-blur">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.12em] text-brand-700">Manual de configuracion</p>
+            <p className="text-xs uppercase tracking-[0.12em] text-brand-700">Configuration manual</p>
             <p className="mt-1 text-sm text-ink-600">
-              Flujo homologado Cloudflare-only. Esta pantalla controla credenciales de video para todo el LMS.
+              Cloudflare-only approved flow. This screen controls video credentials for the entire LMS.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -83,14 +83,14 @@ export function AdminSettingsManager({ initialData }: AdminSettingsManagerProps)
               href="/admin/settings/manual"
               className="inline-flex items-center rounded-xl border border-brand-300 bg-white px-3 py-2 text-sm font-medium text-brand-700 transition hover:bg-brand-50"
             >
-              Abrir manual completo
+              Open full manual
             </Link>
             <button
               type="button"
               onClick={() => setIsManualOpen(true)}
               className="inline-flex items-center rounded-xl bg-aya-gradient px-3 py-2 text-sm font-semibold text-white shadow-float"
             >
-              Ver guia rapida
+              Open quick guide
             </button>
           </div>
         </div>
@@ -194,9 +194,9 @@ export function AdminSettingsManager({ initialData }: AdminSettingsManagerProps)
           <div className="w-full max-w-2xl rounded-2xl border border-white/70 bg-white p-5 shadow-soft">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs uppercase tracking-[0.12em] text-brand-700">Guia rapida</p>
+                <p className="text-xs uppercase tracking-[0.12em] text-brand-700">Quick guide</p>
                 <h3 id="integrations-manual-title" className="text-xl font-semibold text-ink-900">
-                  Configuracion Cloudflare-only
+                  Cloudflare-only configuration
                 </h3>
               </div>
               <button
@@ -204,27 +204,27 @@ export function AdminSettingsManager({ initialData }: AdminSettingsManagerProps)
                 onClick={() => setIsManualOpen(false)}
                 className="rounded-xl border border-surface-200 px-3 py-1 text-sm font-medium text-ink-700 transition hover:bg-surface-100"
               >
-                Cerrar
+                Close
               </button>
             </div>
 
             <div className="mt-4 space-y-4 text-sm text-ink-600">
               <div className="rounded-xl border border-surface-200 bg-surface-50 p-3">
-                <p className="font-semibold text-ink-900">1) Configura credenciales</p>
+                <p className="font-semibold text-ink-900">1) Configure credentials</p>
                 <ol className="mt-2 list-decimal space-y-1 pl-5">
-                  <li>Crea un API Token con permisos Stream Read/Write.</li>
-                  <li>Copia tu Account ID de Cloudflare.</li>
-                  <li>Guarda ambos valores en esta pantalla.</li>
+                  <li>Create an API token with Stream Read/Write permissions.</li>
+                  <li>Copy your Cloudflare Account ID.</li>
+                  <li>Save both values on this screen.</li>
                 </ol>
               </div>
 
               <div className="rounded-xl border border-surface-200 bg-surface-50 p-3">
-                <p className="font-semibold text-ink-900">2) Flujo de videos en builder</p>
+                <p className="font-semibold text-ink-900">2) Video flow in builder</p>
                 <ol className="mt-2 list-decimal space-y-1 pl-5">
-                  <li>Crea leccion tipo video.</li>
-                  <li>Genera upload URL.</li>
-                  <li>Sube video y valida estado.</li>
-                  <li>Adjunta stream metadata a la leccion.</li>
+                  <li>Create a video lesson.</li>
+                  <li>Generate upload URL.</li>
+                  <li>Upload video and validate status.</li>
+                  <li>Attach stream metadata to the lesson.</li>
                 </ol>
               </div>
             </div>
@@ -234,14 +234,14 @@ export function AdminSettingsManager({ initialData }: AdminSettingsManagerProps)
                 href="/admin/settings/manual#cloudflare"
                 className="inline-flex items-center rounded-xl border border-brand-300 bg-white px-3 py-2 text-sm font-medium text-brand-700 transition hover:bg-brand-50"
               >
-                Ir al manual completo
+                Open full manual
               </Link>
               <button
                 type="button"
                 onClick={() => setIsManualOpen(false)}
                 className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100"
               >
-                Continuar configuracion
+                Continue setup
               </button>
             </div>
           </div>

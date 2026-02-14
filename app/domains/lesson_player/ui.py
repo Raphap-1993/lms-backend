@@ -38,45 +38,45 @@ def map_player_state_to_ui(player_read_model: Mapping[str, Any]) -> dict[str, ob
 
     show_progress_bar = screen in {"video_player", "text_reader", "quiz_player", "completed"}
 
-    headline = player_read_model.get("title") or "Leccion"
+    headline = player_read_model.get("title") or "Lesson"
     description = None
     primary_cta = None
     secondary_cta = None
 
     if screen == "locked":
-        headline = "Leccion bloqueada"
-        description = gating.get("message") or "Esta leccion esta bloqueada"
-        primary_cta = _cta("Volver al curso", "go_back_to_course")
+        headline = "Lesson locked"
+        description = gating.get("message") or "This lesson is locked"
+        primary_cta = _cta("Back to course", "go_back_to_course")
     elif is_completed and screen in {"video_player", "text_reader", "quiz_player", "completed"}:
-        description = "Leccion completada. Puedes continuar con la siguiente o revisar este contenido."
-        primary_cta = _cta("Siguiente leccion", "go_to_next")
-        secondary_cta = _cta("Volver al curso", "go_back_to_course")
+        description = "Lesson completed. Continue to the next lesson or review this content."
+        primary_cta = _cta("Next lesson", "go_to_next")
+        secondary_cta = _cta("Back to course", "go_back_to_course")
     elif screen == "error":
-        headline = "No pudimos cargar la leccion"
-        description = error.get("message") or "Intenta de nuevo"
+        headline = "We couldn't load this lesson"
+        description = error.get("message") or "Try again"
         if show_retry:
-            primary_cta = _cta("Reintentar", "retry")
-            secondary_cta = _cta("Volver al curso", "go_back_to_course")
+            primary_cta = _cta("Retry", "retry")
+            secondary_cta = _cta("Back to course", "go_back_to_course")
         else:
-            primary_cta = _cta("Volver al curso", "go_back_to_course")
+            primary_cta = _cta("Back to course", "go_back_to_course")
     elif screen == "video_player":
         if allowed_actions.get("can_resume"):
-            primary_cta = _cta("Reanudar", "resume")
+            primary_cta = _cta("Resume", "resume")
         elif allowed_actions.get("can_play"):
-            primary_cta = _cta("Reproducir", "play")
+            primary_cta = _cta("Play", "play")
         elif allowed_actions.get("can_mark_complete"):
-            primary_cta = _cta("Marcar como completada", "mark_complete")
+            primary_cta = _cta("Mark as complete", "mark_complete")
 
         if allowed_actions.get("can_mark_complete") and (
             not primary_cta or primary_cta.get("action") != "mark_complete"
         ):
-            secondary_cta = _cta("Marcar como completada", "mark_complete")
+            secondary_cta = _cta("Mark as complete", "mark_complete")
     elif screen == "text_reader":
         if allowed_actions.get("can_mark_complete"):
-            primary_cta = _cta("Marcar como completada", "mark_complete")
+            primary_cta = _cta("Mark as complete", "mark_complete")
     elif screen == "quiz_player":
         if allowed_actions.get("can_submit_quiz"):
-            primary_cta = _cta("Enviar quiz", "submit_quiz")
+            primary_cta = _cta("Submit quiz", "submit_quiz")
 
     return {
         "screen": screen,

@@ -1,0 +1,2 @@
+"""Course instructor assignment domain."""
+

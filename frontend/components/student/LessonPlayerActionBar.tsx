@@ -11,6 +11,12 @@ type QuizSubmissionState = {
   getAnswers: () => Record<string, string[]>;
 };
 
+type QuizSubmitResponse = {
+  accepted: boolean;
+  event_id: string;
+  progress: LessonProgressRead;
+};
+
 type LessonPlayerActionBarProps = {
   lessonId: string;
   courseId: string;
@@ -59,7 +65,7 @@ export function LessonPlayerActionBar({
 
   function resolveNavigationHref(action: string): string | null {
     if (action === "go_to_next") {
-      return nextLessonHref ?? courseHref;
+      return nextLessonSubmitHref ?? courseHref;
     }
     if (action === "go_back_to_course") {
       return courseHref;
@@ -107,8 +113,8 @@ export function LessonPlayerActionBar({
         return;
       }
 
-      if (nextLessonHref) {
-        router.push(nextLessonHref);
+      if (nextLessonSubmitHref) {
+        router.push(nextLessonSubmitHref);
         return;
       }
       router.push(courseHref);
@@ -120,7 +126,7 @@ export function LessonPlayerActionBar({
     }
   }
 
-  async function handleQuizSubmission(answers: Record<string, string[]> | null): Promise<void> {
+  async function handleQuizSubmission(answers: Record<string, string[]>): Promise<void> {
     setIsPending(true);
     setError(null);
     try {
@@ -130,12 +136,20 @@ export function LessonPlayerActionBar({
         body: JSON.stringify({
           enrollment_id: enrollmentId,
           lesson_id: lessonId,
-          ...(answers ? { quiz_answers: answers } : {})
+          quiz_answers: answers
         })
       });
-      const body = (await response.json()) as { detail?: string };
+      const body = (await response.json()) as QuizSubmitResponse | { detail?: string };
       if (!response.ok) {
-        setError(body.detail ?? "Unable to submit quiz.");
+        const detail = typeof body === "object" && body && "detail" in body ? body.detail : undefined;
+        setError(detail ?? "Unable to submit quiz.");
+        return;
+      }
+
+      const result = body as QuizSubmitResponse;
+      if (!result.progress.is_completed) {
+        const scoreLabel = typeof result.progress.score === "number" ? `${result.progress.score}%` : "0%";
+        setError(`Quiz not passed yet. Score: ${scoreLabel}.`);
         return;
       }
 
@@ -167,13 +181,12 @@ export function LessonPlayerActionBar({
         return;
       }
       const answers = quizSubmission.getAnswers();
-      const hasAnswers = Object.keys(answers).length > 0;
       const unanswered = quizSubmission.questionIds.filter((questionId) => !answers[questionId]?.length);
       if (unanswered.length > 0 && !options?.allowIncomplete) {
         setError("Please answer every question before submitting.");
         return;
       }
-      await handleQuizSubmission(hasAnswers ? answers : null);
+      await handleQuizSubmission(answers);
     },
     [quizSubmission, handleQuizSubmission, isPending]
   );

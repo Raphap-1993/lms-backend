@@ -244,19 +244,19 @@ def build_dashboard(db: Session, user_id: uuid.UUID) -> dict[str, object]:
             primary_action = {
                 "type": "review",
                 "lesson_id": next_lesson["lesson_id"] if next_lesson else None,
-                "label": "Revisar",
+                "label": "Review",
             }
         elif state == "not_started":
             primary_action = {
                 "type": "start",
                 "lesson_id": current_lesson_id,
-                "label": "Empezar",
+                "label": "Start",
             }
         else:
             primary_action = {
                 "type": "continue",
                 "lesson_id": current_lesson_id,
-                "label": "Continuar",
+                "label": "Continue",
             }
 
         last_activity_at = last_activity_map.get(enrollment_id) or enrollment.enrolled_at

@@ -34,7 +34,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       user_id: session.userId,
       enrollment_id: payload.enrollment_id,
       lesson_id: payload.lesson_id,
-      payload: payload.quiz_answers ? { answers: payload.quiz_answers, score: 0 } : { score: 0 },
+      payload: { answers: payload.quiz_answers, score: 0 },
       occurred_at: new Date().toISOString()
     };
 
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       {
         enrollment_id: payload.enrollment_id,
         lesson_id: payload.lesson_id,
-        manual_review: true
+        quiz_answers: payload.quiz_answers
       },
       session.accessToken
     );
@@ -62,7 +62,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 async function parsePayload(request: NextRequest): Promise<{
   enrollment_id: string;
   lesson_id: string;
-  quiz_answers: Record<string, string[]> | null;
+  quiz_answers: Record<string, string[]>;
 } | null> {
   const payload = (await request.json()) as {
     enrollment_id?: unknown;
@@ -79,18 +79,16 @@ async function parsePayload(request: NextRequest): Promise<{
     return null;
   }
 
-  let quizAnswers: Record<string, string[]> | null = null;
+  let quizAnswers: Record<string, string[]> = {};
   if (payload.quiz_answers !== undefined && payload.quiz_answers !== null) {
     if (typeof payload.quiz_answers !== "object" || Array.isArray(payload.quiz_answers)) {
       return null;
     }
-    const entries = Object.entries(payload.quiz_answers as Record<string, unknown>);
-    if (entries.length > 0) {
-      quizAnswers = normalizeQuizAnswers(payload.quiz_answers);
-      if (!quizAnswers) {
-        return null;
-      }
+    const normalized = normalizeQuizAnswers(payload.quiz_answers);
+    if (!normalized) {
+      return null;
     }
+    quizAnswers = normalized;
   }
 
   return {
@@ -113,7 +111,7 @@ function normalizeQuizAnswers(rawAnswers: unknown): Record<string, string[]> | n
     if (!questionId.trim()) {
       return null;
     }
-    if (!Array.isArray(value) || value.length === 0) {
+    if (!Array.isArray(value)) {
       return null;
     }
     const answers: string[] = [];
@@ -126,7 +124,7 @@ function normalizeQuizAnswers(rawAnswers: unknown): Record<string, string[]> | n
     normalized[questionId] = answers;
   }
 
-  return Object.keys(normalized).length > 0 ? normalized : null;
+  return normalized;
 }
 
 function handleQuizSubmitError(error: unknown): NextResponse {

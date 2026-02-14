@@ -74,6 +74,24 @@ Behavior:
 Contract:
 - `AdminCoursesRead` / `AdminCourseRead` (`contract_version = "internal-v1"` for list response)
 
+## Internal Admin Course Instructors (Assignments)
+
+Endpoints:
+- `GET /internal/admin/courses/{course_id}/instructors`
+- `POST /internal/admin/courses/{course_id}/instructors`
+- `DELETE /internal/admin/courses/{course_id}/instructors/{instructor_id}`
+
+Role:
+- `admin`
+
+Behavior:
+- Supports assigning multiple instructors per course.
+- Instructor must be `role=instructor` and `is_active=true`.
+- Duplicate assignments return `409`.
+
+Contract:
+- `AdminCourseInstructorsRead` / `AdminCourseInstructorRead` (`contract_version = "internal-v1"` for list response)
+
 ## Internal Admin Enrollments (CORD)
 
 Endpoints:
@@ -200,11 +218,14 @@ Endpoint:
 Role:
 - `instructor` or `admin`
 
+Behavior:
+- Includes courses where the instructor is the course owner or is assigned via course instructors.
+
 Contract:
 - `InstructorDashboardRead` (`contract_version = "internal-v1"`)
 
 ## Notes
 
 - No public contracts are modified.
-- No new business rules are introduced.
-- All data is derived from existing models.
+- Internal contracts remain `internal-v1`.
+- Instructor scope includes assigned courses (in addition to `Course.owner_id`).

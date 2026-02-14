@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.auth import Role
+from app.domains.course_instructors.models import CourseInstructor
 from app.domains.courses.models import Course
 from app.domains.instructor_lessons.schemas import InstructorLessonRead, LessonReadyRead
 from app.domains.lessons.models import Lesson
@@ -112,7 +113,7 @@ def get_instructor_lessons(
     course = db.scalars(select(Course).where(Course.id == course_id)).first()
     if course is None:
         raise CourseNotFoundError
-    _assert_course_access(course, actor_role=actor_role, actor_id=actor_id)
+    _assert_course_access(db, course, actor_role=actor_role, actor_id=actor_id)
 
     stmt = (
         select(Lesson)
@@ -167,12 +168,21 @@ def mark_lesson_ready(
     )
 
 
-def _assert_course_access(course: Course, *, actor_role: Role | None, actor_id: uuid.UUID | None) -> None:
+def _assert_course_access(db: Session, course: Course, *, actor_role: Role | None, actor_id: uuid.UUID | None) -> None:
     if actor_role != Role.INSTRUCTOR:
         return
     if actor_id is None:
         raise InstructorIdentityRequiredError
-    if course.owner_id != actor_id:
+    if course.owner_id == actor_id:
+        return
+
+    stmt = (
+        select(CourseInstructor.id)
+        .where(CourseInstructor.course_id == course.id)
+        .where(CourseInstructor.instructor_id == actor_id)
+        .limit(1)
+    )
+    if db.scalars(stmt).first() is None:
         raise CourseAccessForbiddenError
 
 
@@ -188,11 +198,29 @@ def _assert_lesson_access(
     if actor_id is None:
         raise InstructorIdentityRequiredError
 
-    owner_id_stmt = (
-        select(Course.owner_id)
-        .join(Section, Section.course_id == Course.id)
-        .where(Section.id == lesson.section_id)
+    course_row = (
+        db.execute(
+            select(Course.id, Course.owner_id)
+            .join(Section, Section.course_id == Course.id)
+            .where(Section.id == lesson.section_id)
+        )
+        .first()
     )
-    owner_id = db.execute(owner_id_stmt).scalar_one_or_none()
-    if owner_id is None or owner_id != actor_id:
+    if course_row is None:
+        raise LessonAccessForbiddenError
+
+    course_id, owner_id = course_row
+    if owner_id == actor_id:
+        return
+
+    assignment = (
+        db.scalars(
+            select(CourseInstructor.id)
+            .where(CourseInstructor.course_id == course_id)
+            .where(CourseInstructor.instructor_id == actor_id)
+            .limit(1)
+        )
+        .first()
+    )
+    if assignment is None:
         raise LessonAccessForbiddenError

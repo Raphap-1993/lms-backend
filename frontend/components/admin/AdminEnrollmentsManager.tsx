@@ -164,7 +164,7 @@ export function AdminEnrollmentsManager({ initialData }: AdminEnrollmentsManager
         return;
       }
 
-      setCreateSuccess("Enrollment created.");
+      setCreateSuccess("Enrollment created. Access email will be sent automatically.");
       setCreateState({ user_id: "", course_id: "", is_active: true });
       setSelectedUserLabel(null);
       setSelectedUserDescription(null);

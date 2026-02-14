@@ -2,10 +2,10 @@
 
 import uuid
 
-import sqlalchemy as sa
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from app.domains.course_instructors.models import CourseInstructor
 from app.domains.courses.models import Course
 from app.domains.instructor_lessons import service as instructor_lessons_service
 from app.domains.lessons.models import Lesson
@@ -19,8 +19,14 @@ class CourseNotFoundError(Exception):
 def _load_courses(db: Session, instructor_id: uuid.UUID) -> list[Course]:
     stmt = (
         select(Course)
-        .where(sa.text("courses.owner_id = :owner_id"))
-        .params(owner_id=instructor_id)
+        .outerjoin(CourseInstructor, CourseInstructor.course_id == Course.id)
+        .where(
+            or_(
+                Course.owner_id == instructor_id,
+                CourseInstructor.instructor_id == instructor_id,
+            )
+        )
+        .distinct()
         .order_by(Course.updated_at.desc())
     )
     rows = db.execute(stmt).all()
@@ -153,31 +159,31 @@ def build_instructor_dashboard(db: Session, instructor_id: uuid.UUID) -> dict[st
             primary_action = {
                 "type": "none",
                 "lesson_id": None,
-                "message": "Agrega lecciones para continuar",
+                "message": "Add lessons to continue",
             }
         elif course_missing_video > 0:
             primary_action = {
                 "type": "upload_video",
                 "lesson_id": first_missing_video_id,
-                "message": "Sube el video faltante",
+                "message": "Upload the missing video",
             }
         elif course_ready < course_total:
             primary_action = {
                 "type": "mark_ready",
                 "lesson_id": first_not_ready_id,
-                "message": "Completa la leccion y marca como lista",
+                "message": "Complete the lesson and mark it ready",
             }
         elif not course.is_published:
             primary_action = {
                 "type": "publish_course",
                 "lesson_id": None,
-                "message": "Publica el curso",
+                "message": "Publish the course",
             }
         else:
             primary_action = {
                 "type": "none",
                 "lesson_id": None,
-                "message": "Sin acciones pendientes",
+                "message": "No pending actions",
             }
 
         course_entries.append(
