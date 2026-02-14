@@ -1,0 +1,1227 @@
+{
+  "course_hint": "Icaro",
+  "version": "icaro-official-v1",
+  "modules": [
+    {
+      "module_number": 1,
+      "module_key": "module_1_neska_neska",
+      "module_title": "Icaro Neska Neska",
+      "quiz_title": "Advanced Quiz - Module 1: Icaro Neska Neska",
+      "section_order_index": 1,
+      "passing_score": 70,
+      "is_required": true,
+      "questions": [
+        {
+          "kind": "single_choice",
+          "prompt": "In this icaro sequence, what best captures the functional meaning of yoi, yoishamankin?",
+          "options": [
+            {
+              "key": "a",
+              "text": "A poetic filler used only to sustain melody, without operational relevance"
+            },
+            {
+              "key": "b",
+              "text": "A statement that the singer is memorizing Shipibo vocabulary for pronunciation"
+            },
+            {
+              "key": "c",
+              "text": "A declaration of speaking or invoking by word while acting with excellence"
+            },
+            {
+              "key": "d",
+              "text": "A storytelling reference about explaining visions after ceremony"
+            }
+          ],
+          "answer": "c"
+        },
+        {
+          "kind": "multiple_select",
+          "prompt": "Which lines explicitly encode priority or first with the suffix -pari?",
+          "options": [
+            {
+              "key": "a",
+              "text": "yorapari abanon"
+            },
+            {
+              "key": "b",
+              "text": "ponteyonparibanon"
+            },
+            {
+              "key": "c",
+              "text": "panayonparibanon"
+            },
+            {
+              "key": "d",
+              "text": "jaton nete xamanbi"
+            }
+          ],
+          "answers": [
+            "a",
+            "b",
+            "c"
+          ]
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "What does the suffix combination in ponteyonparibanon communicate in the guide?",
+          "options": [
+            {
+              "key": "a",
+              "text": "A hypothetical action that may happen later if the listener agrees"
+            },
+            {
+              "key": "b",
+              "text": "A completed and prioritized action with immediate performative force"
+            },
+            {
+              "key": "c",
+              "text": "A descriptive state of being aligned, not a procedural intervention"
+            },
+            {
+              "key": "d",
+              "text": "A purely rhythmic intensifier without semantic value"
+            }
+          ],
+          "answer": "b"
+        },
+        {
+          "kind": "true_false",
+          "prompt": "netepari abanon is interpreted as will work on the universe first, implying an ordering principle.",
+          "answer": true
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "Which pair best represents diagnostic orientation followed by deliberate waiting?",
+          "options": [
+            {
+              "key": "a",
+              "text": "oinyonparibanon to manayonparibanon"
+            },
+            {
+              "key": "b",
+              "text": "yorabo abanon to netepari abanon"
+            },
+            {
+              "key": "c",
+              "text": "nanta nantanshamankin to soa soashamankin"
+            },
+            {
+              "key": "d",
+              "text": "ponteyonparibanon to payanyonparibanon"
+            }
+          ],
+          "answer": "a"
+        },
+        {
+          "kind": "multiple_select",
+          "prompt": "Which line most directly encodes a protective or shielding function?",
+          "options": [
+            {
+              "key": "a",
+              "text": "panayonparibanon"
+            },
+            {
+              "key": "b",
+              "text": "soa soashamankin"
+            },
+            {
+              "key": "c",
+              "text": "payanyonparibanon"
+            }
+          ],
+          "answers": [
+            "a"
+          ]
+        },
+        {
+          "kind": "true_false",
+          "prompt": "Because yorabo abanon includes the plural marker -bo, it extends scope to multiple bodies.",
+          "answer": true
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "How is payanyonparibanon best distinguished from soa soashamankin?",
+          "options": [
+            {
+              "key": "a",
+              "text": "They describe the same cleansing action with only stylistic translation differences"
+            },
+            {
+              "key": "b",
+              "text": "One encodes dispersal and removal while the other encodes wiping and clearing"
+            },
+            {
+              "key": "c",
+              "text": "Soa is diagnosis while payanyonparibanon is only singing style"
+            },
+            {
+              "key": "d",
+              "text": "Payanyonparibanon is ethical guidance and soa is pronunciation mechanics"
+            }
+          ],
+          "answer": "b"
+        },
+        {
+          "kind": "true_false",
+          "prompt": "nanta nantanshamankin is presented as a purely physiological posture cue, not healing sequence language.",
+          "answer": false
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "What structural role does kanobo pontebanon play in this icaro logic?",
+          "options": [
+            {
+              "key": "a",
+              "text": "A plain-language summary for non-Shipibo students"
+            },
+            {
+              "key": "b",
+              "text": "An immediate operation to align connection structures"
+            },
+            {
+              "key": "c",
+              "text": "A metaphor for musical harmony and pitch matching"
+            },
+            {
+              "key": "d",
+              "text": "An expression of gratitude to the community tradition"
+            }
+          ],
+          "answer": "b"
+        }
+      ]
+    },
+    {
+      "module_number": 2,
+      "module_key": "module_2_neska_neskashamani",
+      "module_title": "Icaro Neska Neskashamani",
+      "quiz_title": "Advanced Quiz - Module 2: Icaro Neska Neskashamani",
+      "section_order_index": 2,
+      "passing_score": 70,
+      "is_required": true,
+      "questions": [
+        {
+          "kind": "single_choice",
+          "prompt": "What is the most accurate interpretation of neska neskashamani?",
+          "options": [
+            {
+              "key": "a",
+              "text": "A closing chant that invites return to the body"
+            },
+            {
+              "key": "b",
+              "text": "A joyful exclamation to call forest spirits"
+            },
+            {
+              "key": "c",
+              "text": "Being or doing with excellence while immersed in sacred action"
+            },
+            {
+              "key": "d",
+              "text": "A passive reflection on what already occurred"
+            }
+          ],
+          "answer": "c"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "The expression kanokibi kanota best symbolizes:",
+          "options": [
+            {
+              "key": "a",
+              "text": "A detachment from the anchor of intention"
+            },
+            {
+              "key": "b",
+              "text": "A directed connection structure established through ancestral knowledge"
+            },
+            {
+              "key": "c",
+              "text": "A neutral term for ceremonial endings"
+            },
+            {
+              "key": "d",
+              "text": "A Shipibo term for vocal harmony"
+            }
+          ],
+          "answer": "b"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "How does suffix -kibi function in kanokibi kanota?",
+          "options": [
+            {
+              "key": "a",
+              "text": "It denotes a place within the energetic body"
+            },
+            {
+              "key": "b",
+              "text": "It emphasizes relational and directional ownership of connection"
+            },
+            {
+              "key": "c",
+              "text": "It transforms the verb into an object"
+            },
+            {
+              "key": "d",
+              "text": "It reverses the meaning of the root verb"
+            }
+          ],
+          "answer": "b"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "According to maanira bekani, what is the icaro describing?",
+          "options": [
+            {
+              "key": "a",
+              "text": "The descent of fear during purge"
+            },
+            {
+              "key": "b",
+              "text": "The arrival of helper spirits as a welcoming movement"
+            },
+            {
+              "key": "c",
+              "text": "A vision of water and river flow"
+            },
+            {
+              "key": "d",
+              "text": "The silence before the icaro ends"
+            }
+          ],
+          "answer": "b"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "The phrase jaton nete xamanbi refers to:",
+          "options": [
+            {
+              "key": "a",
+              "text": "A storm approaching from the spirit world"
+            },
+            {
+              "key": "b",
+              "text": "Inner universe depths belonging to the spirit being addressed"
+            },
+            {
+              "key": "c",
+              "text": "A state of forgetting during trance"
+            },
+            {
+              "key": "d",
+              "text": "The forest seen from above"
+            }
+          ],
+          "answer": "b"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "What is the significance of Torin ewa joyoya in this context?",
+          "options": [
+            {
+              "key": "a",
+              "text": "It refers to a tower in Don Miguel village"
+            },
+            {
+              "key": "b",
+              "text": "It is a structural word used to end a section"
+            },
+            {
+              "key": "c",
+              "text": "It symbolizes alignment of massive energetic towers in visions"
+            },
+            {
+              "key": "d",
+              "text": "It means strong connection in a neutral sense"
+            }
+          ],
+          "answer": "c"
+        },
+        {
+          "kind": "true_false",
+          "prompt": "nokibeiranira reflects an individual process disconnected from external energies.",
+          "answer": false
+        },
+        {
+          "kind": "true_false",
+          "prompt": "Chullachaki medico is metaphorical, referring to energetic intelligence of the Chullachaki tree.",
+          "answer": true
+        },
+        {
+          "kind": "true_false",
+          "prompt": "kano keweni carries an ordinary structure equivalent to I am connected.",
+          "answer": false
+        },
+        {
+          "kind": "true_false",
+          "prompt": "shamani as suffix always implies external action done for others.",
+          "answer": false
+        }
+      ]
+    },
+    {
+      "module_number": 3,
+      "module_key": "module_3_niwe_tori_campana",
+      "module_title": "Icaro Niwe Tori Campana",
+      "quiz_title": "Advanced Quiz - Module 3: Icaro Niwe Tori Campana",
+      "section_order_index": 3,
+      "passing_score": 70,
+      "is_required": true,
+      "questions": [
+        {
+          "kind": "single_choice",
+          "prompt": "How does Niwe Tori Campana je encapsulate spiritual function in Shipibo-Konibo cosmology?",
+          "options": [
+            {
+              "key": "a",
+              "text": "It refers to nature sound echoes perceived during trance"
+            },
+            {
+              "key": "b",
+              "text": "It describes energetic force from a high tower as medicine of sound"
+            },
+            {
+              "key": "c",
+              "text": "It invokes a bell that closes healing ceremonies"
+            },
+            {
+              "key": "d",
+              "text": "It refers to birds signaling healing in the jungle canopy"
+            }
+          ],
+          "answer": "b"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "In Joyo joyo niwebo je, what is the deeper meaning of niwebo?",
+          "options": [
+            {
+              "key": "a",
+              "text": "A soundwave traveling horizontally through ceremony space"
+            },
+            {
+              "key": "b",
+              "text": "Chaotic winds requiring realignment through breath"
+            },
+            {
+              "key": "c",
+              "text": "Plural wind-like energies ordered ceremonially and linked to spirits"
+            },
+            {
+              "key": "d",
+              "text": "Individual participant breath patterns during chant"
+            }
+          ],
+          "answer": "c"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "Noya Rao Riosbo je is best understood as:",
+          "options": [
+            {
+              "key": "a",
+              "text": "Invocation of flying medicine spirits of Noya Rao with divine plurality"
+            },
+            {
+              "key": "b",
+              "text": "A metaphor for ancestral lineage call through medicinal plants"
+            },
+            {
+              "key": "c",
+              "text": "Description of stars aligned in astral realms"
+            },
+            {
+              "key": "d",
+              "text": "Poetic reference to purification with tobacco under moonlight"
+            }
+          ],
+          "answer": "a"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "What does En keyo keyoban je signify grammatically and energetically?",
+          "options": [
+            {
+              "key": "a",
+              "text": "A request for patience while beginning ceremony"
+            },
+            {
+              "key": "b",
+              "text": "Passive observation of energy passing through body"
+            },
+            {
+              "key": "c",
+              "text": "Active declaration to initiate elimination through intentional sound"
+            },
+            {
+              "key": "d",
+              "text": "A bird-sound mimicry chant for group rhythm"
+            }
+          ],
+          "answer": "c"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "What symbolic process occurs in Mayaaketaanax je?",
+          "options": [
+            {
+              "key": "a",
+              "text": "Plants returning to body after integration"
+            },
+            {
+              "key": "b",
+              "text": "Patient asked to repeat song from memory"
+            },
+            {
+              "key": "c",
+              "text": "Ceremonial circle closed by ancestors chanting"
+            },
+            {
+              "key": "d",
+              "text": "A completed spiral movement representing closure and harmonic balance"
+            }
+          ],
+          "answer": "d"
+        },
+        {
+          "kind": "true_false",
+          "prompt": "Min rami niwebo refers to neutral air energies distributed across ceremony space.",
+          "answer": false
+        },
+        {
+          "kind": "true_false",
+          "prompt": "Pisha pishabokinra means I am holding the energy tightly for integration.",
+          "answer": false
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "Ja neten pikoxon represents which spiritual action?",
+          "options": [
+            {
+              "key": "a",
+              "text": "Placing the patient in sacred universal consciousness for healing"
+            },
+            {
+              "key": "b",
+              "text": "Expulsion of foreign spirits into astral wind fields"
+            },
+            {
+              "key": "c",
+              "text": "Return of patient body into physical reality"
+            },
+            {
+              "key": "d",
+              "text": "Opening the heart to receive solar plant codes"
+            }
+          ],
+          "answer": "a"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "How should Mato kanomayonban je be interpreted in collective ceremonial work?",
+          "options": [
+            {
+              "key": "a",
+              "text": "It encourages participants to sing louder"
+            },
+            {
+              "key": "b",
+              "text": "It directs the group to connect deeply with spiritual currents"
+            },
+            {
+              "key": "c",
+              "text": "It signals spirits withdrawing from the maloka"
+            },
+            {
+              "key": "d",
+              "text": "It indicates all icaros in that round are finished"
+            }
+          ],
+          "answer": "b"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "What best captures the nuance of Chiti chitishamani je?",
+          "options": [
+            {
+              "key": "a",
+              "text": "Dancing rapidly to awaken inner fire"
+            },
+            {
+              "key": "b",
+              "text": "Back-and-forth swaying with excellence and joy transmitting medicine"
+            },
+            {
+              "key": "c",
+              "text": "Invocation of air spirits via foot movement"
+            },
+            {
+              "key": "d",
+              "text": "Signal to initiate closing chants toward East"
+            }
+          ],
+          "answer": "b"
+        }
+      ]
+    },
+    {
+      "module_number": 4,
+      "module_key": "module_4_rao_niwebo",
+      "module_title": "Icaro Rao Niwebo",
+      "quiz_title": "Advanced Quiz - Module 4: Icaro Rao Niwebo",
+      "section_order_index": 4,
+      "passing_score": 70,
+      "is_required": true,
+      "questions": [
+        {
+          "kind": "single_choice",
+          "prompt": "Rao Niwebo is best understood as:",
+          "options": [
+            {
+              "key": "a",
+              "text": "Bird movement creating wind patterns in early rituals"
+            },
+            {
+              "key": "b",
+              "text": "A multidimensional force where niwebo carry the essence of rao"
+            },
+            {
+              "key": "c",
+              "text": "A poetic metaphor for jungle rainfall over the healer"
+            },
+            {
+              "key": "d",
+              "text": "Physical air stirred by ceremonial leaf fans"
+            }
+          ],
+          "answer": "b"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "What is the significance of Noya Rao Riosbo within this icaro?",
+          "options": [
+            {
+              "key": "a",
+              "text": "It names divine plurality of flying healing spirits linked to Noya Rao"
+            },
+            {
+              "key": "b",
+              "text": "It marks the beginning of a personal flower dieta"
+            },
+            {
+              "key": "c",
+              "text": "It refers to the first step into the maloka"
+            },
+            {
+              "key": "d",
+              "text": "It is a placeholder without strong ceremonial connotation"
+            }
+          ],
+          "answer": "a"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "kanomayontaanara contains which energetic implication?",
+          "options": [
+            {
+              "key": "a",
+              "text": "Disconnection from personal vision or clarity"
+            },
+            {
+              "key": "b",
+              "text": "Fully anchored continuous connection with sacred structures"
+            },
+            {
+              "key": "c",
+              "text": "Fading resonance due to poor singing technique"
+            },
+            {
+              "key": "d",
+              "text": "Collapse of ceremonial structure at session end"
+            }
+          ],
+          "answer": "b"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "joni tsoa tsoawa is symbolic of what principle in this icaro?",
+          "options": [
+            {
+              "key": "a",
+              "text": "Embodiment of healing spirit as medicine bird-man of wisdom and movement"
+            },
+            {
+              "key": "b",
+              "text": "Abandonment of ego for deeper trance"
+            },
+            {
+              "key": "c",
+              "text": "Breaking physical suffering through group harmony"
+            },
+            {
+              "key": "d",
+              "text": "Recognition of age and experience as chanting prerequisites"
+            }
+          ],
+          "answer": "a"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "pampa roninra kano pampa roninra expresses:",
+          "options": [
+            {
+              "key": "a",
+              "text": "Literal description of a sacred forest clearing"
+            },
+            {
+              "key": "b",
+              "text": "Energetic invitation to align with Ronin serpent essence"
+            },
+            {
+              "key": "c",
+              "text": "A nostalgic memory from youth ceremonies"
+            },
+            {
+              "key": "d",
+              "text": "A cautionary chant used only during storms"
+            }
+          ],
+          "answer": "b"
+        },
+        {
+          "kind": "true_false",
+          "prompt": "In this icaro, nete refers to the fire element and its transformative power.",
+          "answer": false
+        },
+        {
+          "kind": "true_false",
+          "prompt": "ronopakexon means the connection is partial or disrupted.",
+          "answer": false
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "What does ronin nete kano suggest when invoked during chant?",
+          "options": [
+            {
+              "key": "a",
+              "text": "Calling serpentine master energy from its realm to anchor healing power"
+            },
+            {
+              "key": "b",
+              "text": "Multiple serpents moving through the singer physical body"
+            },
+            {
+              "key": "c",
+              "text": "Rain and thunder spirits arriving for purge"
+            },
+            {
+              "key": "d",
+              "text": "Forest secrets being released to the apprentice"
+            }
+          ],
+          "answer": "a"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "The repetition of nete ani rakata highlights:",
+          "options": [
+            {
+              "key": "a",
+              "text": "Fading energy toward the end of icaro"
+            },
+            {
+              "key": "b",
+              "text": "Vastness of the spiritual universe expanding healing field"
+            },
+            {
+              "key": "c",
+              "text": "Return to silence for integration"
+            },
+            {
+              "key": "d",
+              "text": "Command to shift melody upward"
+            }
+          ],
+          "answer": "b"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "How does ronopakexon maton yoratiibi function in the energetic arc?",
+          "options": [
+            {
+              "key": "a",
+              "text": "Descent to lower realms to retrieve forgotten memory"
+            },
+            {
+              "key": "b",
+              "text": "Affirmation of Ronin full manifestation impacting patient spirit body"
+            },
+            {
+              "key": "c",
+              "text": "Directive to apprentice for tone modulation and slow breathing"
+            },
+            {
+              "key": "d",
+              "text": "Closure of energetic portal with whisper"
+            }
+          ],
+          "answer": "b"
+        }
+      ]
+    },
+    {
+      "module_number": 5,
+      "module_key": "module_5_joni_tsoa_tsoawa",
+      "module_title": "Icaro Joni Tsoa Tsoawa",
+      "quiz_title": "Advanced Quiz - Module 5: Icaro Joni Tsoa Tsoawa",
+      "section_order_index": 5,
+      "passing_score": 70,
+      "is_required": true,
+      "questions": [
+        {
+          "kind": "true_false",
+          "prompt": "joni strictly refers to man and cannot be used for spiritual beings.",
+          "answer": false
+        },
+        {
+          "kind": "true_false",
+          "prompt": "tsoa refers to an Amazonian bird and is often used metaphorically in icaros.",
+          "answer": true
+        },
+        {
+          "kind": "true_false",
+          "prompt": "joni tsoa tsoawa repetition is merely poetic decoration with no energetic function.",
+          "answer": false
+        },
+        {
+          "kind": "true_false",
+          "prompt": "In this icaro, tsoawa implies a summoned healing force that is agile and airborne.",
+          "answer": true
+        },
+        {
+          "kind": "true_false",
+          "prompt": "The icaro uses breath and rhythm to mimic bird flight and activate upper centers.",
+          "answer": true
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "What is the most comprehensive interpretation of joni tsoa tsoawa?",
+          "options": [
+            {
+              "key": "a",
+              "text": "A call for wind spirits to remove illness"
+            },
+            {
+              "key": "b",
+              "text": "Embodiment of healer as bird-like medicine being in mid-flight"
+            },
+            {
+              "key": "c",
+              "text": "A phrase to mark song closure"
+            },
+            {
+              "key": "d",
+              "text": "Reference to a physical object used by the shaman"
+            }
+          ],
+          "answer": "b"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "Why are birds symbolic in many Shipibo icaros such as this chant?",
+          "options": [
+            {
+              "key": "a",
+              "text": "Because they can communicate vocally in patterns"
+            },
+            {
+              "key": "b",
+              "text": "Because they are sacred hunters"
+            },
+            {
+              "key": "c",
+              "text": "Because they carry medicinal messages between worlds"
+            },
+            {
+              "key": "d",
+              "text": "Because feathers are used only in fan rituals"
+            }
+          ],
+          "answer": "c"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "What is the role of rhythm and repetition in joni tsoa tsoawa?",
+          "options": [
+            {
+              "key": "a",
+              "text": "Hypnotize listener and induce sleep"
+            },
+            {
+              "key": "b",
+              "text": "Test student vocal technique"
+            },
+            {
+              "key": "c",
+              "text": "Strengthen vibrational frequency and keep being present"
+            },
+            {
+              "key": "d",
+              "text": "Transition from Shipibo to Spanish phrases"
+            }
+          ],
+          "answer": "c"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "Which option best represents the energetic essence of the invoked tsoa?",
+          "options": [
+            {
+              "key": "a",
+              "text": "A terrestrial animal that walks silently among plants"
+            },
+            {
+              "key": "b",
+              "text": "A sky messenger navigating dimensions with visionary clarity"
+            },
+            {
+              "key": "c",
+              "text": "A shadow figure used to neutralize chaos"
+            },
+            {
+              "key": "d",
+              "text": "A chant composed only for initiation rituals"
+            }
+          ],
+          "answer": "b"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "What core healing principle is transmitted through joni tsoa tsoawa?",
+          "options": [
+            {
+              "key": "a",
+              "text": "Anchoring root-level spirits for body detox"
+            },
+            {
+              "key": "b",
+              "text": "Calling ancestral rivers to clear emotional trauma"
+            },
+            {
+              "key": "c",
+              "text": "Guiding subtle energies through sound with agile airborne intelligence"
+            },
+            {
+              "key": "d",
+              "text": "Marking ceremonial boundaries through vocal tonality"
+            }
+          ],
+          "answer": "c"
+        }
+      ]
+    },
+    {
+      "module_number": 6,
+      "module_key": "module_6_nokon_kano_kewenin",
+      "module_title": "Icaro Nokon Kano Kewenin",
+      "quiz_title": "Advanced Quiz - Module 6: Icaro Nokon Kano Kewenin",
+      "section_order_index": 6,
+      "passing_score": 70,
+      "is_required": true,
+      "questions": [
+        {
+          "kind": "true_false",
+          "prompt": "Nokon kano kewenin refers to a superficial connection to ancestral energies.",
+          "answer": false
+        },
+        {
+          "kind": "true_false",
+          "prompt": "kano in this icaro expresses structural anchoring or connection in ceremonial language.",
+          "answer": true
+        },
+        {
+          "kind": "true_false",
+          "prompt": "The suffix kewenin conveys a casual or temporary action.",
+          "answer": false
+        },
+        {
+          "kind": "true_false",
+          "prompt": "This icaro centers on anchoring recent energetic openings from a master plant dieta.",
+          "answer": false
+        },
+        {
+          "kind": "true_false",
+          "prompt": "The prefix nokon expresses universality or general truth in Shipibo-Konibo grammar.",
+          "answer": false
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "What is the most precise translation and implication of Nokon kano kewenin?",
+          "options": [
+            {
+              "key": "a",
+              "text": "My thought thread forms softly during ceremony"
+            },
+            {
+              "key": "b",
+              "text": "My grounded attention dissolves into forest path"
+            },
+            {
+              "key": "c",
+              "text": "My anciently embroidered connection structure formed by long discipline"
+            },
+            {
+              "key": "d",
+              "text": "The plant voice echoes through my physical structure"
+            }
+          ],
+          "answer": "c"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "In ceremonial practice, why is kewenin significant in this chant?",
+          "options": [
+            {
+              "key": "a",
+              "text": "It introduces a movement-through-water metaphor"
+            },
+            {
+              "key": "b",
+              "text": "It evokes ancestral memory woven into the energetic field by dietas"
+            },
+            {
+              "key": "c",
+              "text": "It signals a new icaro cycle beginning"
+            },
+            {
+              "key": "d",
+              "text": "It neutralizes strength of previously sung icaros"
+            }
+          ],
+          "answer": "b"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "Beyond grammar, what role does kano play in this icaro?",
+          "options": [
+            {
+              "key": "a",
+              "text": "It measures healing rhythm"
+            },
+            {
+              "key": "b",
+              "text": "It reflects superficial vocal technique"
+            },
+            {
+              "key": "c",
+              "text": "It establishes sacred alignment and vibrational stability framework"
+            },
+            {
+              "key": "d",
+              "text": "It concludes the invocation with reverence"
+            }
+          ],
+          "answer": "c"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "Which option best expresses embroidered in this context?",
+          "options": [
+            {
+              "key": "a",
+              "text": "Stitched ceremonial clothing"
+            },
+            {
+              "key": "b",
+              "text": "Energetic pathways refined into the spiritual body through long practice"
+            },
+            {
+              "key": "c",
+              "text": "A stylistic rhythm decoration"
+            },
+            {
+              "key": "d",
+              "text": "A phrase indicating grammar redundancy"
+            }
+          ],
+          "answer": "b"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "In this chant, what is the relationship between self nokon and connection kano?",
+          "options": [
+            {
+              "key": "a",
+              "text": "The self creates new channels spontaneously during trance"
+            },
+            {
+              "key": "b",
+              "text": "The self disappears entirely into universal vibration"
+            },
+            {
+              "key": "c",
+              "text": "The self acknowledges and maintains deep connections over time"
+            },
+            {
+              "key": "d",
+              "text": "The self becomes the chant and loses physical structure"
+            }
+          ],
+          "answer": "c"
+        }
+      ]
+    },
+    {
+      "module_number": 7,
+      "module_key": "module_7_kanoyonparibanon",
+      "module_title": "Icaro Kanoyonparibanon",
+      "quiz_title": "Advanced Quiz - Module 7: Icaro Kanoyonparibanon",
+      "section_order_index": 7,
+      "passing_score": 70,
+      "is_required": true,
+      "questions": [
+        {
+          "kind": "true_false",
+          "prompt": "Kanoyonparibanon contains a direct future-tense command to establish connection.",
+          "answer": false
+        },
+        {
+          "kind": "true_false",
+          "prompt": "The suffix -banon indicates outward movement, extension, or transmission.",
+          "answer": true
+        },
+        {
+          "kind": "true_false",
+          "prompt": "kanoti and kanota in this icaro reflect undoing of sacred connections.",
+          "answer": false
+        },
+        {
+          "kind": "true_false",
+          "prompt": "bewa bewakaini repetition expresses loss of connection to plant allies.",
+          "answer": false
+        },
+        {
+          "kind": "true_false",
+          "prompt": "Maton yoran mayatai symbolizes erratic spirit movement through chaotic states.",
+          "answer": false
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "What does Kanoyonparibanon mean in full ceremonial context?",
+          "options": [
+            {
+              "key": "a",
+              "text": "A farewell chant returning energy to Earth"
+            },
+            {
+              "key": "b",
+              "text": "A request for disconnection before integration"
+            },
+            {
+              "key": "c",
+              "text": "Declaration of complete extended connection with sacred force"
+            },
+            {
+              "key": "d",
+              "text": "Activation of tobacco and wind spirit"
+            }
+          ],
+          "answer": "c"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "Repetition of kanota, kanoti, kanoyonbanon serves to:",
+          "options": [
+            {
+              "key": "a",
+              "text": "Expand melodic scale through grammar"
+            },
+            {
+              "key": "b",
+              "text": "Offer lyrical complexity without deeper meaning"
+            },
+            {
+              "key": "c",
+              "text": "Reinforce and transmit energetic protection and stability"
+            },
+            {
+              "key": "d",
+              "text": "Signal closure of altar process"
+            }
+          ],
+          "answer": "c"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "mana manashamanxon integrates which energetic concept?",
+          "options": [
+            {
+              "key": "a",
+              "text": "Finality of dieta process"
+            },
+            {
+              "key": "b",
+              "text": "Collapse of astral structure"
+            },
+            {
+              "key": "c",
+              "text": "Embodiment of excellence from invisible realm as healing intention"
+            },
+            {
+              "key": "d",
+              "text": "Disappearance of thought and memory in trance"
+            }
+          ],
+          "answer": "c"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "soa soabobanon refers to which ritual action?",
+          "options": [
+            {
+              "key": "a",
+              "text": "Deep rest period after singing"
+            },
+            {
+              "key": "b",
+              "text": "Outward projection of joy, light, or force through voice"
+            },
+            {
+              "key": "c",
+              "text": "Silence between icaros"
+            },
+            {
+              "key": "d",
+              "text": "A prayer for love"
+            }
+          ],
+          "answer": "b"
+        },
+        {
+          "kind": "single_choice",
+          "prompt": "What is the most accurate interpretation of jakon shinanboreskan?",
+          "options": [
+            {
+              "key": "a",
+              "text": "Words spoken at the edge of consciousness"
+            },
+            {
+              "key": "b",
+              "text": "Clean or correct thought entering as transmission"
+            },
+            {
+              "key": "c",
+              "text": "Confusion transformed into melody"
+            },
+            {
+              "key": "d",
+              "text": "Plant intuition translated to Shipibo"
+            }
+          ],
+          "answer": "b"
+        }
+      ]
+    }
+  ]
+}

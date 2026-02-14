@@ -1,11 +1,15 @@
 """Internal admin user management routes (role-protected)."""
 
 import uuid
+from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
-from app.core.auth import Role, require_roles
+from app.core.auth import AuthContext, Role, require_roles
+from app.core.config import settings
+from app.core.email import send_email_safe
+from app.core.observability import get_correlation_id, log_structured
 from app.db.session import get_db
 from app.domains.internal_admin_users import service
 from app.domains.internal_admin_users.schemas import (
@@ -14,6 +18,8 @@ from app.domains.internal_admin_users.schemas import (
     AdminUsersRead,
     AdminUserUpdate,
 )
+from app.domains.notifications.email_templates import build_account_access_email
+from app.domains.password_reset_tokens import service as password_reset_service
 
 router = APIRouter(prefix="/internal/admin", tags=["internal-admin"], include_in_schema=False)
 
@@ -44,14 +50,66 @@ def list_users(
 )
 def create_user(
     payload: AdminUserCreate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
-    _auth=Depends(require_roles(Role.ADMIN)),
+    auth_context: AuthContext = Depends(require_roles(Role.ADMIN)),
 ) -> AdminUserRead:
     """Create a user with admin-selected role and activation."""
     try:
         user = service.create_user(db, payload)
     except service.AdminUserAlreadyExistsError:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
+
+    frontend_base_url = (settings.frontend_base_url or "").strip()
+    if not frontend_base_url:
+        log_structured("warning", "access_email_skipped_missing_frontend_base_url", user_id=str(user.id))
+        return AdminUserRead.model_validate(user)
+
+    created_by: uuid.UUID | None = None
+    if auth_context.subject:
+        try:
+            created_by = uuid.UUID(auth_context.subject)
+        except ValueError:
+            created_by = None
+
+    try:
+        token = password_reset_service.issue_token(
+            db,
+            user_id=user.id,
+            purpose="password_reset",
+            created_by=created_by,
+        )
+        set_password_url = f"{frontend_base_url.rstrip('/')}/set-password?token={quote(token)}"
+        login_url = f"{frontend_base_url.rstrip('/')}/login"
+        content = build_account_access_email(
+            recipient_email=user.email,
+            set_password_url=set_password_url,
+            login_url=login_url,
+        )
+        correlation_id = get_correlation_id()
+        log_structured(
+            "info",
+            "email_enqueued",
+            status="queued",
+            event_type="account_access",
+            entity_id=str(user.id),
+            correlation_id=correlation_id,
+            to_email=user.email,
+            subject=content.subject,
+        )
+        background_tasks.add_task(
+            send_email_safe,
+            to_email=user.email,
+            subject=content.subject,
+            text=content.text,
+            html=content.html,
+            event_type="account_access",
+            entity_id=str(user.id),
+            correlation_id=correlation_id,
+        )
+    except Exception as exc:
+        log_structured("warning", "access_email_enqueue_failed", user_id=str(user.id), reason=str(exc))
+
     return AdminUserRead.model_validate(user)
 
 

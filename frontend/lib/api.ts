@@ -12,6 +12,10 @@ import type {
   LessonPlayerRead,
   LoginRequest,
   LogoutRead,
+  PasswordResetConfirmRead,
+  PasswordResetConfirmRequest,
+  PasswordResetRequestRead,
+  PasswordResetRequestRequest,
   LessonCompleteRequest,
   LessonProgressRead,
   LearningEventAcceptedRead,
@@ -26,6 +30,9 @@ import type {
   InternalAdminUsersRead,
   InternalAdminCourseRead,
   InternalAdminCourseCreateRequest,
+  InternalAdminCourseInstructorAssignRequest,
+  InternalAdminCourseInstructorRead,
+  InternalAdminCourseInstructorsRead,
   InternalAdminCourseUpdateRequest,
   InternalAdminCoursesRead,
   InternalAdminEnrollmentRead,
@@ -180,6 +187,22 @@ export function refreshWithToken(refreshToken: string): Promise<AuthTokenPairRea
 export function logoutWithToken(refreshToken: string): Promise<LogoutRead> {
   return backendFetch<LogoutRead>("/auth/logout", {
     body: { refresh_token: refreshToken },
+    method: "POST",
+    withAuth: false
+  });
+}
+
+export function confirmPasswordReset(payload: PasswordResetConfirmRequest): Promise<PasswordResetConfirmRead> {
+  return backendFetch<PasswordResetConfirmRead>("/auth/password-reset/confirm", {
+    body: payload,
+    method: "POST",
+    withAuth: false
+  });
+}
+
+export function requestPasswordReset(payload: PasswordResetRequestRequest): Promise<PasswordResetRequestRead> {
+  return backendFetch<PasswordResetRequestRead>("/auth/password-reset/request", {
+    body: payload,
     method: "POST",
     withAuth: false
   });
@@ -378,6 +401,45 @@ export function deleteInternalAdminCourse(courseId: string, accessToken?: string
     method: "DELETE",
     accessToken
   });
+}
+
+export function listInternalAdminCourseInstructors(
+  courseId: string,
+  accessToken?: string | null
+): Promise<InternalAdminCourseInstructorsRead> {
+  const encodedCourseId = encodeURIComponent(courseId);
+  return backendFetch<InternalAdminCourseInstructorsRead>(`/internal/admin/courses/${encodedCourseId}/instructors`, {
+    accessToken
+  });
+}
+
+export function assignInternalAdminCourseInstructor(
+  courseId: string,
+  payload: InternalAdminCourseInstructorAssignRequest,
+  accessToken?: string | null
+): Promise<InternalAdminCourseInstructorRead> {
+  const encodedCourseId = encodeURIComponent(courseId);
+  return backendFetch<InternalAdminCourseInstructorRead>(`/internal/admin/courses/${encodedCourseId}/instructors`, {
+    method: "POST",
+    body: payload,
+    accessToken
+  });
+}
+
+export function removeInternalAdminCourseInstructor(
+  courseId: string,
+  instructorId: string,
+  accessToken?: string | null
+): Promise<void> {
+  const encodedCourseId = encodeURIComponent(courseId);
+  const encodedInstructorId = encodeURIComponent(instructorId);
+  return backendFetch<void>(
+    `/internal/admin/courses/${encodedCourseId}/instructors/${encodedInstructorId}`,
+    {
+      method: "DELETE",
+      accessToken
+    }
+  );
 }
 
 export function listInternalAdminEnrollments(options?: {

@@ -8,21 +8,21 @@ export default function AdminSettingsManualPage() {
     <div className="space-y-6">
       <WorkspaceHeader
         eyebrow="Admin settings"
-        title="Manual de integraciones"
-        description="Guia de uso Cloudflare-only para ingestion y reproduccion de video en el LMS."
+        title="Integrations manual"
+        description="Cloudflare-only guide for LMS video ingestion and playback."
       />
 
       <Card>
         <div className="space-y-5 text-sm text-ink-600">
           <section id="cloudflare" className="rounded-2xl border border-surface-200 bg-surface-50 p-4">
-            <h2 className="text-lg font-semibold text-ink-900">1) Configurar Cloudflare Stream</h2>
+            <h2 className="text-lg font-semibold text-ink-900">1) Configure Cloudflare Stream</h2>
             <ol className="mt-3 list-decimal space-y-2 pl-5">
-              <li>Ingresa a Cloudflare y abre el panel de Stream.</li>
-              <li>Crea un API Token con permisos de Stream Read/Write.</li>
-              <li>Copia el Account ID y el token.</li>
-              <li>En Settings, pega ambos valores y define duracion y TTL.</li>
-              <li>Guarda y valida el flujo de subida de video.</li>
-              <li>Para lotes grandes, usa carga por dashboard o Copy URL cuando el archivo sea publico.</li>
+              <li>Open Cloudflare and go to the Stream dashboard.</li>
+              <li>Create an API token with Stream Read/Write permissions.</li>
+              <li>Copy the Account ID and token.</li>
+              <li>In Settings, paste both values and define duration and TTL.</li>
+              <li>Save and validate the video upload flow.</li>
+              <li>For large batches, use dashboard upload or Copy URL for public files.</li>
             </ol>
             <a
               href="https://developers.cloudflare.com/stream/"
@@ -30,7 +30,7 @@ export default function AdminSettingsManualPage() {
               rel="noreferrer"
               className="mt-3 inline-flex text-brand-700 underline underline-offset-2"
             >
-              Documentacion oficial de Cloudflare Stream
+              Official Cloudflare Stream documentation
             </a>
             <a
               href="https://developers.cloudflare.com/stream/uploading-videos/direct-creator-uploads/"
@@ -38,28 +38,28 @@ export default function AdminSettingsManualPage() {
               rel="noreferrer"
               className="mt-2 inline-flex text-brand-700 underline underline-offset-2"
             >
-              Direct upload y Copy URL
+              Direct upload and Copy URL
             </a>
           </section>
 
           <section className="rounded-2xl border border-surface-200 bg-white p-4">
-            <h2 className="text-lg font-semibold text-ink-900">2) Flujo operativo en Course Builder</h2>
+            <h2 className="text-lg font-semibold text-ink-900">2) Course Builder operational flow</h2>
             <ol className="mt-3 list-decimal space-y-2 pl-5">
-              <li>Crea la leccion tipo video.</li>
-              <li>Genera upload URL desde la fila de la leccion.</li>
-              <li>Sube el archivo y verifica estado del stream.</li>
-              <li>Adjunta metadata de stream a la leccion.</li>
-              <li>Valida playback en vista estudiante.</li>
+              <li>Create a video lesson.</li>
+              <li>Generate an upload URL from the lesson row.</li>
+              <li>Upload the file and verify stream status.</li>
+              <li>Attach stream metadata to the lesson.</li>
+              <li>Validate playback in student view.</li>
             </ol>
           </section>
 
           <section className="rounded-2xl border border-surface-200 bg-white p-4">
-            <h2 className="text-lg font-semibold text-ink-900">Buenas practicas de seguridad</h2>
+            <h2 className="text-lg font-semibold text-ink-900">Security best practices</h2>
             <ul className="mt-3 list-disc space-y-2 pl-5">
-              <li>No compartas tokens por chat o capturas.</li>
-              <li>Rota credenciales periodicamente.</li>
-              <li>Usa el checkbox de limpiar token cuando cambie el acceso.</li>
-              <li>Valida que solo el rol admin tenga acceso a Settings.</li>
+              <li>Do not share tokens via chat or screenshots.</li>
+              <li>Rotate credentials periodically.</li>
+              <li>Use the clear-token checkbox when access changes.</li>
+              <li>Verify only admin role can access Settings.</li>
             </ul>
           </section>
         </div>
@@ -69,7 +69,7 @@ export default function AdminSettingsManualPage() {
             href="/admin/settings"
             className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100"
           >
-            Volver a Settings
+            Back to Settings
           </Link>
         </div>
       </Card>

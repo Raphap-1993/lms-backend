@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { AdminCrudMeta, AdminCrudPager, AdminDeleteConfirmPanel, AdminRowsPerPage } from "@/components/admin/AdminCrudLayout";
+import { CourseInstructorsModal } from "@/components/admin/CourseInstructorsModal";
 import { RichTextComposer } from "@/components/editor/RichTextComposer";
 import { readTextLessonBody, readVideoLessonDescription } from "@/lib/lesson-rich-text";
 import type {
@@ -86,6 +87,7 @@ export function CourseBuilderWorkspace({
   const [courseActionPending, setCourseActionPending] = useState(false);
   const [courseActionError, setCourseActionError] = useState<string | null>(null);
   const [courseActionMessage, setCourseActionMessage] = useState<string | null>(null);
+  const [isInstructorsModalOpen, setIsInstructorsModalOpen] = useState(false);
 
   const [selectedSectionId, setSelectedSectionId] = useState(
     initialSections.sections[0]?.id ?? initialLessons.section_id ?? initialQuizzes.section_id ?? ""
@@ -747,6 +749,13 @@ export function CourseBuilderWorkspace({
             >
               Back to courses
             </Link>
+            <button
+              type="button"
+              onClick={() => setIsInstructorsModalOpen(true)}
+              className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100"
+            >
+              Instructors
+            </button>
             <Link
               href={`/admin/sections?course_id=${encodeURIComponent(courseId)}`}
               className="inline-flex items-center rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100"
@@ -873,6 +882,13 @@ export function CourseBuilderWorkspace({
           </p>
         )}
       </section>
+
+      <CourseInstructorsModal
+        isOpen={isInstructorsModalOpen}
+        courseId={courseId}
+        courseTitle={currentCourseLabel}
+        onClose={() => setIsInstructorsModalOpen(false)}
+      />
 
       {activeTab === "sections" && (
         <section className="space-y-3 rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur">

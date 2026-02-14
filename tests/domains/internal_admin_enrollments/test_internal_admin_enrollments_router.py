@@ -1,9 +1,11 @@
 import uuid
 from datetime import datetime, timezone
 
+from fastapi import BackgroundTasks
 from fastapi import HTTPException
 import pytest
 
+from app.core.auth import AuthContext, Role
 from app.domains.enrollments.models import Enrollment
 from app.domains.internal_admin_enrollments import router
 from app.domains.internal_admin_enrollments.schemas import AdminEnrollmentCreate, AdminEnrollmentUpdate
@@ -86,8 +88,9 @@ def test_enrollments_cord_flow_create_read_update_delete(monkeypatch) -> None:
 
     create_response = router.create_enrollment(
         payload=AdminEnrollmentCreate(user_id=user_id, course_id=course_id, is_active=True),
+        background_tasks=BackgroundTasks(),
         db=db,
-        _auth=object(),
+        auth_context=AuthContext(subject=None, role=Role.ADMIN, claims={}),
     )
     assert captured_create_payload is not None
     assert captured_create_payload.user_id == user_id
@@ -149,8 +152,9 @@ def test_create_enrollment_returns_conflict_when_duplicate(monkeypatch) -> None:
                 course_id=uuid.uuid4(),
                 is_active=True,
             ),
+            background_tasks=BackgroundTasks(),
             db=FakeSession(),
-            _auth=object(),
+            auth_context=AuthContext(subject=None, role=Role.ADMIN, claims={}),
         )
 
     assert exc.value.status_code == 409

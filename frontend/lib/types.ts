@@ -14,6 +14,23 @@ export type LogoutRead = {
   revoked: boolean;
 };
 
+export type PasswordResetConfirmRequest = {
+  token: string;
+  password: string;
+};
+
+export type PasswordResetConfirmRead = {
+  updated: boolean;
+};
+
+export type PasswordResetRequestRequest = {
+  email: string;
+};
+
+export type PasswordResetRequestRead = {
+  sent: boolean;
+};
+
 export type DashboardSummaryRead = {
   total_courses: number;
   completed_courses: number;
@@ -351,6 +368,25 @@ export type InternalAdminCourseUpdateRequest = {
   title?: string;
   description?: string | null;
   is_published?: boolean;
+};
+
+export type InternalAdminCourseInstructorRead = {
+  id: string;
+  course_id: string;
+  instructor_id: string;
+  instructor_email: string;
+  assigned_at: string;
+  assigned_by: string | null;
+};
+
+export type InternalAdminCourseInstructorsRead = {
+  contract_version: "internal-v1";
+  course_id: string;
+  instructors: InternalAdminCourseInstructorRead[];
+};
+
+export type InternalAdminCourseInstructorAssignRequest = {
+  instructor_id: string;
 };
 
 export type InternalAdminEnrollmentRead = {

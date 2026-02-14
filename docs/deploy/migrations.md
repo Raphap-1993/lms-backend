@@ -55,3 +55,24 @@ Prefer:
 
 so you can pause/resume and observe progress.
 
+## Supabase RLS guardrail (public schema)
+
+For every table exposed in `public`, Row Level Security (RLS) must be enabled.
+
+- If a migration creates a table in `public`, include `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` in the migration.
+- For Supabase Security Advisor hygiene, include at least one explicit RLS policy on `public` tables (for example `deny_client_access` to `anon`/`authenticated`) so `rls_enabled_no_policy` does not reappear.
+- Keep the automatic DB-level guardrail enabled (`lms_ensure_rls` event trigger from `20260213_0001`) when the DB role allows `EVENT TRIGGER` DDL.
+- In managed Supabase environments without that privilege, the migration falls back to enabling RLS on existing tables only; new table migrations must continue enabling RLS explicitly.
+- Validate after migration with:
+
+```sql
+select
+  n.nspname as schema,
+  c.relname as table_name,
+  c.relrowsecurity as rls_enabled
+from pg_class c
+join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public'
+  and c.relkind in ('r', 'p')
+order by c.relname;
+```

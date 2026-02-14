@@ -1,12 +1,18 @@
 """Internal admin enrollment management routes (role-protected)."""
 
 import uuid
+from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.auth import Role, require_roles
+from app.core.auth import AuthContext, Role, require_roles
+from app.core.config import settings
+from app.core.email import send_email_safe
+from app.core.observability import get_correlation_id, log_structured
 from app.db.session import get_db
+from app.domains.courses.models import Course
 from app.domains.internal_admin_enrollments import service
 from app.domains.internal_admin_enrollments.schemas import (
     AdminEnrollmentCreate,
@@ -14,6 +20,9 @@ from app.domains.internal_admin_enrollments.schemas import (
     AdminEnrollmentsRead,
     AdminEnrollmentUpdate,
 )
+from app.domains.notifications.email_templates import build_enrollment_email
+from app.domains.password_reset_tokens import service as password_reset_service
+from app.domains.users.models import User
 
 router = APIRouter(prefix="/internal/admin", tags=["internal-admin"], include_in_schema=False)
 
@@ -55,8 +64,9 @@ def list_enrollments(
 )
 def create_enrollment(
     payload: AdminEnrollmentCreate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
-    _auth=Depends(require_roles(Role.ADMIN)),
+    auth_context: AuthContext = Depends(require_roles(Role.ADMIN)),
 ) -> AdminEnrollmentRead:
     """Create an enrollment with admin-selected activation state."""
     try:
@@ -69,6 +79,79 @@ def create_enrollment(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Course not found")
     except service.AdminEnrollmentPersistenceError:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Enrollment could not be persisted")
+
+    frontend_base_url = (settings.frontend_base_url or "").strip()
+    if not frontend_base_url:
+        log_structured(
+            "warning",
+            "enrollment_email_skipped_missing_frontend_base_url",
+            enrollment_id=str(enrollment.id),
+        )
+        return AdminEnrollmentRead.model_validate(enrollment)
+
+    created_by: uuid.UUID | None = None
+    if auth_context.subject:
+        try:
+            created_by = uuid.UUID(auth_context.subject)
+        except ValueError:
+            created_by = None
+
+    try:
+        row = (
+            db.execute(
+                select(User.email, Course.title)
+                .where(User.id == enrollment.user_id)
+                .where(Course.id == enrollment.course_id)
+            )
+            .first()
+        )
+        if not row:
+            return AdminEnrollmentRead.model_validate(enrollment)
+
+        user_email, course_title = row
+        token = password_reset_service.issue_token(
+            db,
+            user_id=enrollment.user_id,
+            purpose="password_reset",
+            created_by=created_by,
+        )
+        set_password_url = f"{frontend_base_url.rstrip('/')}/set-password?token={quote(token)}"
+        login_url = f"{frontend_base_url.rstrip('/')}/login"
+        content = build_enrollment_email(
+            recipient_email=user_email,
+            course_title=course_title,
+            set_password_url=set_password_url,
+            login_url=login_url,
+        )
+        correlation_id = get_correlation_id()
+        log_structured(
+            "info",
+            "email_enqueued",
+            status="queued",
+            event_type="enrollment_confirmation",
+            entity_id=str(enrollment.id),
+            correlation_id=correlation_id,
+            to_email=str(user_email),
+            subject=content.subject,
+        )
+        background_tasks.add_task(
+            send_email_safe,
+            to_email=user_email,
+            subject=content.subject,
+            text=content.text,
+            html=content.html,
+            event_type="enrollment_confirmation",
+            entity_id=str(enrollment.id),
+            correlation_id=correlation_id,
+        )
+    except Exception as exc:
+        log_structured(
+            "warning",
+            "enrollment_email_enqueue_failed",
+            enrollment_id=str(enrollment.id),
+            reason=str(exc),
+        )
+
     return AdminEnrollmentRead.model_validate(enrollment)
 
 
@@ -118,4 +201,3 @@ def delete_enrollment(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Enrollment not found")
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
-

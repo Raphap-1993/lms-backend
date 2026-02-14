@@ -18,6 +18,7 @@ from app.domains.instructor_dashboard.router import router as instructor_dashboa
 from app.domains.instructor_videos.router import router as instructor_videos_router
 from app.domains.internal_admin_dashboard.router import router as internal_admin_dashboard_router
 from app.domains.internal_admin_courses.router import router as internal_admin_courses_router
+from app.domains.internal_admin_course_instructors.router import router as internal_admin_course_instructors_router
 from app.domains.internal_admin_lessons.router import router as internal_admin_lessons_router
 from app.domains.internal_admin_enrollments.router import router as internal_admin_enrollments_router
 from app.domains.internal_admin_quizzes.router import router as internal_admin_quizzes_router
@@ -29,6 +30,7 @@ from app.domains.learning_events.router import router as learning_events_router
 from app.domains.lesson_player.router import router as lesson_player_router
 from app.domains.lessons.router import router as lessons_router
 from app.domains.navigation_read.router import router as navigation_router
+from app.domains.password_reset_tokens.router import router as password_reset_tokens_router
 from app.domains.progress.router import router as progress_router
 from app.domains.sections.router import router as sections_router
 from app.domains.users.router import router as users_router
@@ -61,6 +63,7 @@ app.include_router(instructor_dashboard_router)
 app.include_router(instructor_videos_router)
 app.include_router(internal_admin_dashboard_router)
 app.include_router(internal_admin_courses_router)
+app.include_router(internal_admin_course_instructors_router)
 app.include_router(internal_admin_sections_router)
 app.include_router(internal_admin_lessons_router)
 app.include_router(internal_admin_enrollments_router)
@@ -72,6 +75,7 @@ app.include_router(learning_events_router)
 app.include_router(lesson_player_router)
 app.include_router(lessons_router)
 app.include_router(navigation_router)
+app.include_router(password_reset_tokens_router)
 app.include_router(progress_router)
 app.include_router(sections_router)
 app.include_router(users_router)

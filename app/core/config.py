@@ -32,6 +32,19 @@ class Settings(BaseSettings):
     # CORS
     cors_origins: List[str]
 
+    # Frontend (for links in emails)
+    frontend_base_url: str | None = None
+
+    # Email (SMTP)
+    email_mode: str = "disabled"
+    email_from: str | None = None
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_use_tls: bool = True
+    smtp_use_ssl: bool = False
+
     class Config:
         env_file = ".env"
 

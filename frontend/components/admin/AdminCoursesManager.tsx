@@ -12,10 +12,12 @@ import {
   AdminDeleteConfirmPanel,
   AdminRowsPerPage,
   IconBookOpen,
+  IconUsers,
   IconChevron,
   IconPencil,
   IconTrash
 } from "@/components/admin/AdminCrudLayout";
+import { CourseInstructorsModal } from "@/components/admin/CourseInstructorsModal";
 import type {
   InternalAdminCourseCreateRequest,
   InternalAdminCourseRead,
@@ -330,6 +332,7 @@ function AdminCourseRow({ course, onCourseUpdated, onCourseDeleted }: AdminCours
   const [description, setDescription] = useState(course.description ?? "");
   const [isPublished, setIsPublished] = useState(course.is_published);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isInstructorsModalOpen, setIsInstructorsModalOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [isDeletePending, setIsDeletePending] = useState(false);
@@ -437,6 +440,14 @@ function AdminCourseRow({ course, onCourseUpdated, onCourseDeleted }: AdminCours
             <IconBookOpen />
           </AdminActionIconLink>
           <AdminActionIconButton
+            title="Manage instructors"
+            tone="brand"
+            onClick={() => setIsInstructorsModalOpen(true)}
+            disabled={isPending || isDeletePending}
+          >
+            <IconUsers />
+          </AdminActionIconButton>
+          <AdminActionIconButton
             title={isExpanded ? "Hide edit" : "Edit course"}
             onClick={() => setIsExpanded((prev) => !prev)}
             disabled={isPending || isDeletePending}
@@ -516,6 +527,13 @@ function AdminCourseRow({ course, onCourseUpdated, onCourseDeleted }: AdminCours
           {success && <p className="text-xs text-brand-700">{success}</p>}
         </div>
       )}
+
+      <CourseInstructorsModal
+        isOpen={isInstructorsModalOpen}
+        courseId={course.id}
+        courseTitle={title.trim() || course.title}
+        onClose={() => setIsInstructorsModalOpen(false)}
+      />
     </form>
   );
 }

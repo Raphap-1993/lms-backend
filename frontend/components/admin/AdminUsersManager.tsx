@@ -37,6 +37,18 @@ type AdminUsersManagerProps = {
 
 type CreateFormState = InternalAdminUserCreateRequest;
 
+function generateTemporaryPassword(): string {
+  try {
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes)
+      .map((value) => value.toString(16).padStart(2, "0"))
+      .join("");
+  } catch {
+    return `${Date.now()}-${Math.random().toString(16).slice(2)}-${Math.random().toString(16).slice(2)}`;
+  }
+}
+
 export function AdminUsersManager({ initialData }: AdminUsersManagerProps) {
   const [users, setUsers] = useState(initialData.users);
   const [page, setPage] = useState(initialData.page);
@@ -105,10 +117,15 @@ export function AdminUsersManager({ initialData }: AdminUsersManagerProps) {
     setListSuccess(null);
 
     try {
+      const payload: CreateFormState = {
+        ...createState,
+        password: generateTemporaryPassword()
+      };
+
       const response = await fetch("/api/admin/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(createState)
+        body: JSON.stringify(payload)
       });
 
       const body = (await response.json()) as InternalAdminUserRead & { detail?: string };
@@ -117,7 +134,7 @@ export function AdminUsersManager({ initialData }: AdminUsersManagerProps) {
         return;
       }
 
-      setCreateSuccess("User created.");
+      setCreateSuccess("User created. Access email will be sent automatically.");
       setCreateState({
         email: "",
         password: "",
@@ -222,16 +239,9 @@ export function AdminUsersManager({ initialData }: AdminUsersManagerProps) {
               />
             </label>
 
-            <label className="space-y-1">
-              <span className="text-xs uppercase tracking-[0.12em] text-ink-500">Temporary password</span>
-              <input
-                type="password"
-                value={createState.password}
-                onChange={(event) => setCreateState((prev) => ({ ...prev, password: event.target.value }))}
-                className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
-                required
-              />
-            </label>
+            <div className="md:col-span-2 rounded-xl border border-surface-200 bg-surface-50 px-3 py-2 text-sm text-ink-600">
+              A secure one-time access link will be emailed so the user can set their password.
+            </div>
 
             <label className="space-y-1">
               <span className="text-xs uppercase tracking-[0.12em] text-ink-500">Role</span>

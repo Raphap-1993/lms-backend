@@ -29,6 +29,17 @@ Frontend (`frontend/.env.local`) backend URL variables accepted by the Next auth
 3. **Logout** (`POST /auth/logout`)
    - Revokes the provided refresh token (idempotent).
 
+## Password Reset
+
+Endpoints:
+- **Request reset email** (`POST /auth/password-reset/request`)
+- **Confirm reset / set password** (`POST /auth/password-reset/confirm`)
+
+Notes:
+- The confirm endpoint is intentionally under `/auth/*` so it remains accessible without a token even when `AUTH_MODE=required`.
+- Tokens are one-time use and expire (server-side).
+- Email delivery uses SMTP configuration (`EMAIL_MODE=smtp` + `SMTP_*` env vars). See `.env.example`.
+
 ## Production Activation
 
 - Set `AUTH_MODE=required`, `JWT_SECRET`, and `JWT_ALGORITHM=HS256`.
