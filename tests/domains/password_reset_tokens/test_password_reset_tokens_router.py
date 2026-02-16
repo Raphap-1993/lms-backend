@@ -4,7 +4,7 @@ from fastapi import BackgroundTasks
 
 from app.core.config import settings
 from app.domains.password_reset_tokens import router
-from app.domains.password_reset_tokens.schemas import PasswordResetRequestRequest
+from app.domains.password_reset_tokens.schemas import PasswordResetConfirmRequest, PasswordResetRequestRequest
 
 
 class FakeResult:
@@ -66,3 +66,34 @@ def test_request_password_reset_enqueues_email_when_user_active(monkeypatch) -> 
     assert response.sent is True
     assert len(background.tasks) == 1
 
+
+def test_confirm_password_reset_enqueues_confirmation_email(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "frontend_base_url", "http://localhost:3000")
+    user_id = uuid.uuid4()
+    monkeypatch.setattr(router.service, "consume_token_and_set_password", lambda _db, **_kwargs: user_id)
+
+    background = BackgroundTasks()
+    response = router.confirm_password_reset(
+        payload=PasswordResetConfirmRequest(token="token", password="new-password"),
+        background_tasks=background,
+        db=FakeSession(("student@example.com",)),
+    )
+
+    assert response.updated is True
+    assert len(background.tasks) == 1
+
+
+def test_confirm_password_reset_skips_confirmation_email_when_frontend_missing(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "frontend_base_url", None)
+    user_id = uuid.uuid4()
+    monkeypatch.setattr(router.service, "consume_token_and_set_password", lambda _db, **_kwargs: user_id)
+
+    background = BackgroundTasks()
+    response = router.confirm_password_reset(
+        payload=PasswordResetConfirmRequest(token="token", password="new-password"),
+        background_tasks=background,
+        db=FakeSession(("student@example.com",)),
+    )
+
+    assert response.updated is True
+    assert background.tasks == []

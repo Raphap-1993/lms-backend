@@ -39,6 +39,9 @@ Notes:
 - The confirm endpoint is intentionally under `/auth/*` so it remains accessible without a token even when `AUTH_MODE=required`.
 - Tokens are one-time use and expire (server-side).
 - Email delivery uses SMTP configuration (`EMAIL_MODE=smtp` + `SMTP_*` env vars). See `.env.example`.
+- Transactional emails:
+  - request endpoint sends reset-link email
+  - confirm endpoint sends password-updated confirmation email (best effort)
 
 ## Production Activation
 

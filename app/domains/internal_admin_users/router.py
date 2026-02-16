@@ -1,15 +1,12 @@
 """Internal admin user management routes (role-protected)."""
 
 import uuid
-from urllib.parse import quote
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.auth import AuthContext, Role, require_roles
-from app.core.config import settings
-from app.core.email import send_email_safe
-from app.core.observability import get_correlation_id, log_structured
+from app.core.observability import log_structured
 from app.db.session import get_db
 from app.domains.internal_admin_users import service
 from app.domains.internal_admin_users.schemas import (
@@ -18,6 +15,7 @@ from app.domains.internal_admin_users.schemas import (
     AdminUsersRead,
     AdminUserUpdate,
 )
+from app.domains.notifications import service as notifications_service
 from app.domains.notifications.email_templates import build_account_access_email
 from app.domains.password_reset_tokens import service as password_reset_service
 
@@ -60,7 +58,7 @@ def create_user(
     except service.AdminUserAlreadyExistsError:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
 
-    frontend_base_url = (settings.frontend_base_url or "").strip()
+    frontend_base_url = notifications_service.get_frontend_base_url()
     if not frontend_base_url:
         log_structured("warning", "access_email_skipped_missing_frontend_base_url", user_id=str(user.id))
         return AdminUserRead.model_validate(user)
@@ -79,33 +77,19 @@ def create_user(
             purpose="password_reset",
             created_by=created_by,
         )
-        set_password_url = f"{frontend_base_url.rstrip('/')}/set-password?token={quote(token)}"
-        login_url = f"{frontend_base_url.rstrip('/')}/login"
+        set_password_url = notifications_service.build_set_password_url(frontend_base_url, token)
+        login_url = notifications_service.build_login_url(frontend_base_url)
         content = build_account_access_email(
             recipient_email=user.email,
             set_password_url=set_password_url,
             login_url=login_url,
         )
-        correlation_id = get_correlation_id()
-        log_structured(
-            "info",
-            "email_enqueued",
-            status="queued",
+        notifications_service.enqueue_email(
+            background_tasks=background_tasks,
+            to_email=user.email,
+            content=content,
             event_type="account_access",
             entity_id=str(user.id),
-            correlation_id=correlation_id,
-            to_email=user.email,
-            subject=content.subject,
-        )
-        background_tasks.add_task(
-            send_email_safe,
-            to_email=user.email,
-            subject=content.subject,
-            text=content.text,
-            html=content.html,
-            event_type="account_access",
-            entity_id=str(user.id),
-            correlation_id=correlation_id,
         )
     except Exception as exc:
         log_structured("warning", "access_email_enqueue_failed", user_id=str(user.id), reason=str(exc))

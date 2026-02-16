@@ -1,17 +1,14 @@
 """Password reset endpoints (public auth)."""
 
-from urllib.parse import quote
-
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi import BackgroundTasks
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.core.config import settings
-from app.core.email import send_email_safe
-from app.core.observability import get_correlation_id, log_structured
-from app.domains.notifications.email_templates import build_password_reset_email
+from app.core.observability import log_structured
+from app.domains.notifications.email_templates import build_password_changed_email, build_password_reset_email
+from app.domains.notifications import service as notifications_service
 from app.domains.password_reset_tokens import service
 from app.domains.password_reset_tokens.schemas import (
     PasswordResetConfirmRead,
@@ -37,7 +34,7 @@ def request_password_reset(
 ) -> PasswordResetRequestRead:
     """Request a password reset email. Always returns sent=true to avoid account enumeration."""
     email = str(payload.email).strip().lower()
-    frontend_base_url = (settings.frontend_base_url or "").strip()
+    frontend_base_url = notifications_service.get_frontend_base_url()
     if not frontend_base_url:
         log_structured("warning", "password_reset_request_skipped_missing_frontend_base_url", email=email)
         return PasswordResetRequestRead(sent=True)
@@ -63,33 +60,19 @@ def request_password_reset(
         log_structured("warning", "password_reset_token_issue_failed", user_id=str(user_id), reason=str(exc))
         return PasswordResetRequestRead(sent=True)
 
-    set_password_url = f"{frontend_base_url.rstrip('/')}/set-password?token={quote(token)}"
-    login_url = f"{frontend_base_url.rstrip('/')}/login"
+    set_password_url = notifications_service.build_set_password_url(frontend_base_url, token)
+    login_url = notifications_service.build_login_url(frontend_base_url)
     content = build_password_reset_email(
         recipient_email=str(user_email),
         set_password_url=set_password_url,
         login_url=login_url,
     )
-    correlation_id = get_correlation_id()
-    log_structured(
-        "info",
-        "email_enqueued",
-        status="queued",
+    notifications_service.enqueue_email(
+        background_tasks=background_tasks,
+        to_email=str(user_email),
+        content=content,
         event_type="password_reset",
         entity_id=str(user_id),
-        correlation_id=correlation_id,
-        to_email=str(user_email),
-        subject=content.subject,
-    )
-    background_tasks.add_task(
-        send_email_safe,
-        to_email=str(user_email),
-        subject=content.subject,
-        text=content.text,
-        html=content.html,
-        event_type="password_reset",
-        entity_id=str(user_id),
-        correlation_id=correlation_id,
     )
     return PasswordResetRequestRead(sent=True)
 
@@ -100,7 +83,11 @@ def request_password_reset(
     status_code=status.HTTP_200_OK,
     summary="Confirm password reset token and set a new password",
 )
-def confirm_password_reset(payload: PasswordResetConfirmRequest, db: Session = Depends(get_db)) -> PasswordResetConfirmRead:
+def confirm_password_reset(
+    payload: PasswordResetConfirmRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+) -> PasswordResetConfirmRead:
     token = payload.token.strip()
     password = payload.password
     if not token:
@@ -109,7 +96,12 @@ def confirm_password_reset(payload: PasswordResetConfirmRequest, db: Session = D
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Password is required")
 
     try:
-        service.consume_token_and_set_password(db, token=token, purpose="password_reset", new_password=password)
+        user_id = service.consume_token_and_set_password(
+            db,
+            token=token,
+            purpose="password_reset",
+            new_password=password,
+        )
     except service.PasswordResetTokenInvalidError:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired token")
     except service.PasswordResetTokenConsumedError:
@@ -122,5 +114,37 @@ def confirm_password_reset(payload: PasswordResetConfirmRequest, db: Session = D
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Password could not be updated")
     except RuntimeError:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Password reset misconfigured")
+
+    frontend_base_url = notifications_service.get_frontend_base_url()
+    if not frontend_base_url:
+        log_structured(
+            "warning",
+            "password_reset_confirm_email_skipped_missing_frontend_base_url",
+            user_id=str(user_id),
+        )
+        return PasswordResetConfirmRead(updated=True)
+
+    try:
+        user_row = db.execute(select(User.email).where(User.id == user_id).limit(1)).first()
+        if user_row:
+            user_email = str(user_row[0])
+            content = build_password_changed_email(
+                recipient_email=user_email,
+                login_url=notifications_service.build_login_url(frontend_base_url),
+            )
+            notifications_service.enqueue_email(
+                background_tasks=background_tasks,
+                to_email=user_email,
+                content=content,
+                event_type="password_reset_confirmed",
+                entity_id=str(user_id),
+            )
+    except Exception as exc:
+        log_structured(
+            "warning",
+            "password_reset_confirm_email_enqueue_failed",
+            user_id=str(user_id),
+            reason=str(exc),
+        )
 
     return PasswordResetConfirmRead(updated=True)

@@ -115,6 +115,10 @@ Behavior:
 - Create validates user and course existence.
 - Update is restricted to activation status (`is_active`) to preserve enrollment identity.
 - Delete removes enrollment record.
+- Transactional emails (best effort) are queued for:
+  - create: enrollment confirmation + set-password link
+  - activation changes: enrollment status updated (active/inactive)
+  - delete: enrollment removed notice
 
 Contract:
 - `AdminEnrollmentsRead` / `AdminEnrollmentRead` (`contract_version = "internal-v1"` for list response)

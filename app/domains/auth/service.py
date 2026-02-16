@@ -8,7 +8,7 @@ import secrets
 import time
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import and_, delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -25,6 +25,9 @@ class InvalidCredentialsError(Exception):
 
 class RefreshTokenError(Exception):
     """Raised when a refresh token is invalid or revoked."""
+
+
+TOKEN_RETENTION_DAYS = 14
 
 
 def _utcnow() -> datetime:
@@ -51,6 +54,26 @@ def _hash_refresh_token(token: str, secret: str) -> str:
     return digest
 
 
+def _cleanup_user_refresh_tokens(db: Session, user_id) -> None:
+    """Prune stale refresh tokens for a user to avoid unbounded table growth."""
+    now = _utcnow()
+    revoked_cutoff = now - timedelta(days=TOKEN_RETENTION_DAYS)
+    stmt = (
+        delete(RefreshToken)
+        .where(RefreshToken.user_id == user_id)
+        .where(
+            (RefreshToken.expires_at <= now)
+            | (
+                and_(
+                    RefreshToken.revoked.is_(True),
+                    RefreshToken.created_at <= revoked_cutoff,
+                )
+            )
+        )
+    )
+    db.execute(stmt)
+
+
 def _issue_access_token(user: User) -> tuple[str, int]:
     secret = _get_secret()
     now = int(time.time())
@@ -69,6 +92,7 @@ def _issue_access_token(user: User) -> tuple[str, int]:
 def _persist_refresh_token(db: Session, user_id, token: str, expires_at: datetime) -> RefreshToken:
     secret = _get_secret()
     token_hash = _hash_refresh_token(token, secret)
+    _cleanup_user_refresh_tokens(db, user_id)
     refresh = RefreshToken(
         token_hash=token_hash,
         user_id=user_id,
@@ -81,7 +105,6 @@ def _persist_refresh_token(db: Session, user_id, token: str, expires_at: datetim
     except IntegrityError as exc:
         db.rollback()
         raise exc
-    db.refresh(refresh)
     return refresh
 
 
@@ -129,13 +152,15 @@ def refresh(db: Session, refresh_token: str) -> dict[str, object]:
     """Rotate refresh token and issue a new access token."""
     secret = _get_secret()
     token_hash = _hash_refresh_token(refresh_token, secret)
-    stmt = select(RefreshToken).where(RefreshToken.token_hash == token_hash)
+    now = _utcnow()
+    stmt = (
+        select(RefreshToken)
+        .where(RefreshToken.token_hash == token_hash)
+        .where(RefreshToken.revoked.is_(False))
+        .where(RefreshToken.expires_at > now)
+    )
     refresh_row = db.scalars(stmt).first()
     if refresh_row is None:
-        raise RefreshTokenError
-    if refresh_row.revoked:
-        raise RefreshTokenError
-    if refresh_row.expires_at <= _utcnow():
         raise RefreshTokenError
 
     user = _get_user_by_id(db, refresh_row.user_id)
@@ -157,12 +182,14 @@ def logout(db: Session, refresh_token: str) -> dict[str, object]:
     """Revoke a refresh token (idempotent)."""
     secret = _get_secret()
     token_hash = _hash_refresh_token(refresh_token, secret)
-    stmt = select(RefreshToken).where(RefreshToken.token_hash == token_hash)
-    refresh_row = db.scalars(stmt).first()
-    if refresh_row and not refresh_row.revoked:
-        refresh_row.revoked = True
-        db.add(refresh_row)
-        db.commit()
+    stmt = (
+        update(RefreshToken)
+        .where(RefreshToken.token_hash == token_hash)
+        .where(RefreshToken.revoked.is_(False))
+        .values(revoked=True)
+    )
+    db.execute(stmt)
+    db.commit()
     return {"revoked": True}
 
 
