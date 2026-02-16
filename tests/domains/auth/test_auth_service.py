@@ -25,6 +25,7 @@ class FakeSession:
         self._scalar_queue = list(scalar_queue or [])
         self.commit_side_effect = commit_side_effect
         self.added = []
+        self.executed = []
         self.committed = False
         self.rolled_back = False
         self.refreshed = []
@@ -35,6 +36,10 @@ class FakeSession:
 
     def add(self, item):
         self.added.append(item)
+
+    def execute(self, stmt):
+        self.executed.append(stmt)
+        return None
 
     def commit(self):
         if self.commit_side_effect:
@@ -120,6 +125,17 @@ def test_refresh_revoked(monkeypatch: pytest.MonkeyPatch) -> None:
 
     with pytest.raises(service.RefreshTokenError):
         service.refresh(db, refresh_token)
+
+
+def test_logout_revokes_token_with_update(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("JWT_SECRET", "test-secret")
+    db = FakeSession()
+
+    result = service.logout(db, "refresh-token")
+
+    assert result["revoked"] is True
+    assert db.committed is True
+    assert len(db.executed) == 1
 
 
 def test_access_token_expired(monkeypatch: pytest.MonkeyPatch) -> None:
