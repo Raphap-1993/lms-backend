@@ -1,15 +1,19 @@
 import Link from "next/link";
+import { Sparkles } from "lucide-react";
 
 import { Card } from "@/components/Card";
-import { MetricGrid } from "@/components/MetricGrid";
 import { PageState } from "@/components/PageState";
-import { PrimaryCTA } from "@/components/PrimaryCTA";
+import { Progress } from "@/components/Progress";
 import { StatusBadge } from "@/components/StatusBadge";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { decideNavigation, getDashboard } from "@/lib/api";
 import { AUTH_ROLES } from "@/lib/auth";
 import { requireServerSession } from "@/lib/auth-server";
 import { resolvePageErrorCopy } from "@/lib/error-copy";
 import type { DashboardCourseCardRead } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 const destinationLabels: Record<string, string> = {
   lesson_player: "Continue learning",
@@ -68,7 +72,7 @@ export default async function DashboardPage() {
     })
     .slice(0, 4);
 
-  const visibleCourses = dashboard.courses.slice(0, 4);
+  const visibleCourses = dashboard.courses.slice(0, 6);
   const activeCourse = dashboard.courses[0] ?? null;
 
   let ctaHref: string | null = null;
@@ -90,7 +94,7 @@ export default async function DashboardPage() {
       } else if (decision.destination === "course_curriculum") {
         ctaHref = courseHref(activeCourse);
       } else if (decision.destination === "dashboard") {
-        ctaNote = "You are already on the dashboard.";
+        ctaNote = "You are already in your best next-action view.";
       } else {
         ctaNote = "No available action.";
       }
@@ -105,105 +109,162 @@ export default async function DashboardPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(300px,0.75fr)]">
-        <Card>
-          <p className="text-xs uppercase tracking-[0.16em] text-ink-500">Student overview</p>
-          <h2 className="mt-2 text-2xl font-semibold text-ink-900">Welcome back</h2>
-          <p className="mt-1 text-sm text-ink-500">Track progress and return quickly to your active icaro.</p>
-          <div className="mt-3">
-            <MetricGrid
-              compact
-              items={[
-                { label: "Courses", value: dashboard.summary.total_courses },
-                { label: "In progress", value: dashboard.summary.in_progress_courses },
-                { label: "Completed", value: dashboard.summary.completed_courses }
-              ]}
-            />
+    <div className="space-y-4 pb-4">
+      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
+        <Card className="overflow-hidden rounded-[26px] border-none bg-gradient-to-br from-[#2a8d63] via-[#206a4d] to-[#174d39] p-0 text-white shadow-[0_22px_44px_rgba(18,74,52,0.25)]">
+          <div className="space-y-4 p-5">
+            <Badge variant="outline" className="border-white/30 bg-white/10 text-white">
+              Student command center
+            </Badge>
+            <div className="space-y-1">
+              <h2 className="text-2xl font-semibold">Welcome back</h2>
+              <p className="text-sm text-white/85">
+                End-to-end learning flow: check progress, jump to your next lesson, and close open loops in one pass.
+              </p>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-3">
+              <div className="rounded-xl border border-white/20 bg-white/10 px-3 py-2">
+                <p className="text-[11px] uppercase tracking-[0.12em] text-white/75">Courses</p>
+                <p className="mt-1 text-xl font-semibold">{dashboard.summary.total_courses}</p>
+              </div>
+              <div className="rounded-xl border border-white/20 bg-white/10 px-3 py-2">
+                <p className="text-[11px] uppercase tracking-[0.12em] text-white/75">In progress</p>
+                <p className="mt-1 text-xl font-semibold">{dashboard.summary.in_progress_courses}</p>
+              </div>
+              <div className="rounded-xl border border-white/20 bg-white/10 px-3 py-2">
+                <p className="text-[11px] uppercase tracking-[0.12em] text-white/75">Completed</p>
+                <p className="mt-1 text-xl font-semibold">{dashboard.summary.completed_courses}</p>
+              </div>
+            </div>
           </div>
         </Card>
 
-        <Card>
-          <p className="text-xs uppercase tracking-[0.14em] text-ink-500">Next step</p>
-          <div className="mt-3">
-            <PrimaryCTA label={ctaLabel} href={ctaHref} disabled={!ctaHref} />
-          </div>
-          {activeCourse && (
-            <div className="mt-3 rounded-xl border border-surface-200 bg-surface-50 p-3">
-              <p className="text-xs uppercase tracking-[0.12em] text-ink-500">Current icaro</p>
-              <p className="mt-1 text-sm font-semibold text-ink-900">{activeCourse.title}</p>
-              <div className="mt-2 flex items-center justify-between">
-                <span className="text-xs text-ink-500">{activeCourse.progress_percent}% completed</span>
-                <StatusBadge status={activeCourse.state} />
-              </div>
+        <Card className="rounded-[24px] border-[#c5ddd0] bg-white p-5">
+          <div className="space-y-4">
+            <div>
+              <p className="text-xs uppercase tracking-[0.12em] text-[#6c8478]">Next action</p>
+              <h3 className="mt-1 text-xl font-semibold text-[#173f35]">{ctaLabel}</h3>
             </div>
-          )}
-          {ctaNote && <p className="mt-2 text-xs text-ink-500">{ctaNote}</p>}
+
+            {activeCourse ? (
+              <div className="space-y-3 rounded-xl border border-[#cae0d3] bg-[#f2f8f4] p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[#173f35]">{activeCourse.title}</p>
+                    <p className="text-xs text-[#62796d]">Current course context</p>
+                  </div>
+                  <StatusBadge status={activeCourse.state} />
+                </div>
+                <div>
+                  <Progress value={activeCourse.progress_percent} />
+                  <p className="mt-1 text-xs text-[#62796d]">{activeCourse.progress_percent}% completed</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href={ctaHref ?? courseHref(activeCourse)}
+                    className={buttonVariants({ variant: "aya", size: "sm" })}
+                  >
+                    {ctaLabel}
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <p className="rounded-xl border border-[#cae0d3] bg-[#f2f8f4] px-3 py-2 text-sm text-[#60786c]">
+                No active course yet.
+              </p>
+            )}
+
+            {ctaNote && (
+              <p className="flex items-center gap-2 text-xs text-[#60786c]">
+                <Sparkles className="h-3.5 w-3.5" />
+                {ctaNote}
+              </p>
+            )}
+          </div>
         </Card>
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <Card>
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-ink-900">My courses</h3>
-            <Link href="/courses" className="text-xs font-medium text-ink-700 underline-offset-2 hover:underline">
+      <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_330px]">
+        <Card className="rounded-[24px] border-[#c5ddd0] bg-white p-0">
+          <div className="flex items-center justify-between px-5 pt-5">
+            <div>
+              <p className="text-xs uppercase tracking-[0.12em] text-[#6c8478]">Course table</p>
+              <h3 className="text-lg font-semibold text-[#173f35]">My courses</h3>
+            </div>
+            <Link href="/courses" className={buttonVariants({ variant: "aya-soft", size: "sm" })}>
               View all
             </Link>
           </div>
 
-          <ul className="mt-3 space-y-2">
-            {!hasCourses && (
-              <li className="rounded-xl border border-surface-200 bg-surface-50 px-3 py-2 text-sm text-ink-500">
-                No courses available yet.
-              </li>
-            )}
-            {visibleCourses.map((course) => (
-              <li key={course.enrollment_id} className="rounded-xl border border-surface-200 bg-surface-50 px-3 py-2">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-ink-900">{course.title}</p>
-                    <p className="mt-0.5 text-xs text-ink-500">{course.progress_percent}% completed</p>
-                  </div>
-                  <StatusBadge status={course.state} />
-                </div>
-                <div className="mt-2 flex items-center justify-between">
-                  <span className="text-xs text-ink-500">{formatActivityDate(course.last_activity_at)}</span>
-                  <Link
-                    href={courseHref(course)}
-                    className="text-xs font-medium text-brand-700 underline-offset-2 hover:underline"
-                  >
-                    {course.primary_action.label}
-                  </Link>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Course</TableHead>
+                <TableHead>Progress</TableHead>
+                <TableHead>State</TableHead>
+                <TableHead>Last activity</TableHead>
+                <TableHead className="text-right">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {!hasCourses && (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-sm text-[#60786c]">
+                    No courses available yet.
+                  </TableCell>
+                </TableRow>
+              )}
+              {visibleCourses.map((course) => (
+                <TableRow key={course.enrollment_id}>
+                  <TableCell className="font-medium text-[#173f35]">{course.title}</TableCell>
+                  <TableCell>
+                    <div className="w-32 space-y-1">
+                      <Progress value={course.progress_percent} />
+                      <p className="text-xs text-[#60786c]">{course.progress_percent}%</p>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <StatusBadge status={course.state} />
+                  </TableCell>
+                  <TableCell className="text-xs text-[#60786c]">{formatActivityDate(course.last_activity_at)}</TableCell>
+                  <TableCell className="text-right">
+                    <Link
+                      href={courseHref(course)}
+                      className={cn(buttonVariants({ variant: "aya-soft", size: "sm" }), "h-8 px-2.5")}
+                    >
+                      {course.primary_action.label}
+                    </Link>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </Card>
 
-        <Card>
+        <Card className="rounded-[24px] border-[#c5ddd0] bg-white p-5">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-ink-900">Recent activity</h3>
-            <Link href="/courses" className="text-xs font-medium text-ink-700 underline-offset-2 hover:underline">
-              Courses
-            </Link>
+            <h3 className="text-lg font-semibold text-[#173f35]">Recent activity</h3>
           </div>
-
-          <ul className="mt-3 space-y-2">
+          <div className="mt-3 space-y-2">
             {recentCourses.length === 0 && (
-              <li className="rounded-xl border border-surface-200 bg-surface-50 px-3 py-2 text-sm text-ink-500">
+              <div className="rounded-xl border border-[#cae0d3] bg-[#f2f8f4] px-3 py-2 text-sm text-[#60786c]">
                 No recent activity available.
-              </li>
+              </div>
             )}
             {recentCourses.map((course) => (
-              <li key={course.enrollment_id} className="rounded-xl border border-surface-200 bg-surface-50 px-3 py-2">
-                <p className="truncate text-sm font-medium text-ink-900">{course.title}</p>
-                <div className="mt-1 flex items-center justify-between">
-                  <span className="text-xs text-ink-500">{formatActivityDate(course.last_activity_at)}</span>
-                  <span className="text-xs text-ink-500">{course.progress_percent}%</span>
+              <Link
+                key={course.enrollment_id}
+                href={courseHref(course)}
+                className="block rounded-xl border border-[#cae0d3] bg-[#f2f8f4] px-3 py-2 transition hover:bg-[#eaf4ee]"
+              >
+                <p className="truncate text-sm font-semibold text-[#173f35]">{course.title}</p>
+                <div className="mt-1 flex items-center justify-between text-xs text-[#60786c]">
+                  <span>{formatActivityDate(course.last_activity_at)}</span>
+                  <span>{course.progress_percent}%</span>
                 </div>
-              </li>
+              </Link>
             ))}
-          </ul>
+          </div>
         </Card>
       </section>
     </div>

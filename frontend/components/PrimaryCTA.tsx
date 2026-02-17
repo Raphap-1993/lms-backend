@@ -3,31 +3,32 @@
 import Link from "next/link";
 import type { MouseEvent } from "react";
 
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
 type PrimaryCTAProps = {
   label: string;
   href?: string | null;
   onClick?: (event: MouseEvent<HTMLAnchorElement | HTMLButtonElement>) => void;
   disabled?: boolean;
+  variant?: "default" | "aya-solid";
 };
 
-export function PrimaryCTA({ label, href, onClick, disabled }: PrimaryCTAProps) {
-  const className = `inline-flex items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold transition ${
-    disabled
-      ? "bg-surface-200 text-ink-500"
-      : "bg-aya-gradient text-white shadow-float hover:translate-y-[-1px] hover:brightness-105"
-  }`;
+export function PrimaryCTA({ label, href, onClick, disabled, variant = "default" }: PrimaryCTAProps) {
+  const resolvedVariant: "default" | "secondary" | "aya" =
+    disabled ? "secondary" : variant === "aya-solid" ? "aya" : "default";
 
   if (href && !disabled) {
     return (
-      <Link className={className} href={href} onClick={onClick}>
+      <Link className={cn(buttonVariants({ variant: resolvedVariant }))} href={href} onClick={onClick}>
         {label}
       </Link>
     );
   }
 
   return (
-    <button className={className} onClick={onClick} disabled={disabled} type="button">
+    <Button variant={resolvedVariant} onClick={onClick} disabled={disabled} type="button">
       {label}
-    </button>
+    </Button>
   );
 }

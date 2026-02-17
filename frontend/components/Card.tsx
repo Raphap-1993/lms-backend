@@ -1,9 +1,13 @@
 import type { ReactNode } from "react";
 
-export function Card({ children }: { children: ReactNode }) {
-  return (
-    <div className="rounded-2xl border border-white/70 bg-white/85 p-6 shadow-soft backdrop-blur">
-      {children}
-    </div>
-  );
+import { Card as UiCard } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+
+type CardProps = {
+  children: ReactNode;
+  className?: string;
+};
+
+export function Card({ children, className }: CardProps) {
+  return <UiCard className={cn("rounded-2xl border-border/70 bg-card/95 p-6 shadow-sm", className)}>{children}</UiCard>;
 }

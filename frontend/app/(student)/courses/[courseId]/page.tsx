@@ -1,18 +1,17 @@
 import Link from "next/link";
+import { Lock } from "lucide-react";
 
 import { Card } from "@/components/Card";
 import { PageState } from "@/components/PageState";
 import { PrimaryCTA } from "@/components/PrimaryCTA";
 import { StatusBadge } from "@/components/StatusBadge";
 import { WorkspaceHeader } from "@/components/WorkspaceHeader";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getCourseCurriculum } from "@/lib/api";
 import { resolvePageErrorCopy } from "@/lib/error-copy";
-
-const lessonIcons: Record<string, string> = {
-  video: "V",
-  text: "T",
-  quiz: "Q"
-};
+import { cn } from "@/lib/utils";
 
 export default async function CourseCurriculumPage({
   params,
@@ -51,6 +50,7 @@ export default async function CourseCurriculumPage({
       />
     );
   }
+
   const nextLesson = curriculum.next_lesson;
   const nextHref =
     nextLesson && !nextLesson.is_locked
@@ -66,75 +66,111 @@ export default async function CourseCurriculumPage({
         : null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 pb-4">
       <WorkspaceHeader
         eyebrow="Curriculum"
         title={curriculum.course.title}
         description={`${curriculum.course.progress_percent}% completed`}
-        actions={<PrimaryCTA label={ctaLabel} href={nextHref} disabled={!nextHref} />}
+        variant="student_aya"
+        actions={<PrimaryCTA label={ctaLabel} href={nextHref} disabled={!nextHref} variant="aya-solid" />}
       />
-      {ctaNote && <p className="-mt-3 text-xs text-ink-500">{ctaNote}</p>}
+      {ctaNote && <p className="-mt-2 text-xs text-[#60786c]">{ctaNote}</p>}
 
-      <div className="space-y-4">
-        {curriculum.sections.length === 0 && (
-          <Card>
-            <p className="text-sm text-ink-500">No lessons available yet.</p>
-          </Card>
-        )}
-        {curriculum.sections.map((section) => (
-          <Card key={section.id}>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs text-ink-500">Section {section.order_index}</p>
-                <h2 className="text-lg font-semibold text-ink-900">{section.title}</h2>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="space-y-4">
+          {curriculum.sections.length === 0 && (
+            <Card className="rounded-[24px] border-[#c5ddd0] bg-white p-5">
+              <p className="text-sm text-[#61796d]">No lessons available yet.</p>
+            </Card>
+          )}
+
+          {curriculum.sections.map((section) => (
+            <Card key={section.id} className="rounded-[24px] border-[#c5ddd0] bg-white p-0">
+              <div className="flex items-center justify-between px-5 pt-5">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.12em] text-[#6f8578]">Section {section.order_index}</p>
+                  <h2 className="text-lg font-semibold text-[#173f35]">{section.title}</h2>
+                </div>
+                <Badge variant="outline" className="border-[#c4dbcf] bg-[#eef7f1] text-[#35564b]">
+                  {section.lessons.length} lessons
+                </Badge>
+              </div>
+
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Lesson</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Action</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {section.lessons.map((lesson) => {
+                    const isLocked = lesson.lesson_state === "locked" || lesson.is_locked;
+                    const lessonHref = `/lessons/${lesson.id}?enrollment_id=${enrollmentId}`;
+                    const actionLabel = isLocked ? "Locked" : "Open lesson";
+                    return (
+                      <TableRow key={lesson.id}>
+                        <TableCell className="font-medium text-[#173f35]">{lesson.title}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="border-[#c8ddd1] bg-[#f4faf6] text-[#446257]">
+                            {lesson.lesson_type}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <StatusBadge status={lesson.lesson_state} />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {isLocked ? (
+                            <span className="inline-flex items-center gap-1.5 text-xs text-[#6d8578]">
+                              <Lock className="h-3.5 w-3.5" />
+                              {actionLabel}
+                            </span>
+                          ) : (
+                            <Link
+                              href={lessonHref}
+                              className={cn(buttonVariants({ variant: "aya-soft", size: "sm" }), "h-8 px-2.5")}
+                            >
+                              {actionLabel}
+                            </Link>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </Card>
+          ))}
+        </div>
+
+        <aside className="space-y-4 xl:sticky xl:top-28 xl:self-start">
+          <Card className="rounded-[24px] border-[#c5ddd0] bg-white p-5">
+            <p className="text-xs uppercase tracking-[0.14em] text-[#6f8578]">Course summary</p>
+            <div className="mt-3 space-y-2">
+              <div className="flex items-center justify-between rounded-xl border border-[#cae0d3] bg-[#f3f8f5] px-3 py-2">
+                <span className="text-sm text-[#33544a]">Progress</span>
+                <span className="text-sm font-semibold text-[#173f35]">{curriculum.course.progress_percent}%</span>
+              </div>
+              <div className="flex items-center justify-between rounded-xl border border-[#cae0d3] bg-[#f3f8f5] px-3 py-2">
+                <span className="text-sm text-[#33544a]">State</span>
+                <StatusBadge status={curriculum.course.state} />
+              </div>
+              <div className="flex items-center justify-between rounded-xl border border-[#cae0d3] bg-[#f3f8f5] px-3 py-2">
+                <span className="text-sm text-[#33544a]">Sections</span>
+                <span className="text-sm font-semibold text-[#173f35]">{curriculum.sections.length}</span>
               </div>
             </div>
-            <div className="mt-6 space-y-3">
-              {section.lessons.map((lesson) => {
-                const isLocked = lesson.lesson_state === "locked" || lesson.is_locked;
-                const lessonHref = `/lessons/${lesson.id}?enrollment_id=${enrollmentId}`;
-                const lessonRowContent = (
-                  <>
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs font-semibold text-ink-500">{lessonIcons[lesson.lesson_type]}</span>
-                      <div>
-                        <p className="text-sm font-medium text-ink-900">{lesson.title}</p>
-                        <p className="text-xs text-ink-500">{lesson.lesson_type}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <StatusBadge status={lesson.lesson_state} />
-                      {isLocked ? (
-                        <span className="text-xs text-ink-500">Locked</span>
-                      ) : (
-                        <span className="text-xs font-medium text-brand-700">Open lesson</span>
-                      )}
-                    </div>
-                  </>
-                );
 
-                return (
-                  isLocked ? (
-                    <div
-                      key={lesson.id}
-                      className="flex items-center justify-between rounded-xl border border-surface-200 px-4 py-3"
-                    >
-                      {lessonRowContent}
-                    </div>
-                  ) : (
-                    <Link
-                      key={lesson.id}
-                      href={lessonHref}
-                      className="flex items-center justify-between rounded-xl border border-surface-200 px-4 py-3 transition hover:bg-surface-50"
-                    >
-                      {lessonRowContent}
-                    </Link>
-                  )
-                );
-              })}
+            <div className="mt-4 space-y-2">
+              <PrimaryCTA label={ctaLabel} href={nextHref} disabled={!nextHref} variant="aya-solid" />
+              <Link href="/courses" className={cn(buttonVariants({ variant: "aya-soft", size: "sm" }), "w-full")}>
+                Back to courses
+              </Link>
             </div>
           </Card>
-        ))}
+        </aside>
       </div>
     </div>
   );

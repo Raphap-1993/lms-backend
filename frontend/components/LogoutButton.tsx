@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export function LogoutButton() {
+import { Button } from "@/components/ui/button";
+
+export function LogoutButton({ className }: { className?: string }) {
   const router = useRouter();
   const [isPending, setIsPending] = useState(false);
 
@@ -19,13 +21,8 @@ export function LogoutButton() {
   }
 
   return (
-    <button
-      type="button"
-      onClick={handleLogout}
-      disabled={isPending}
-      className="inline-flex items-center justify-center rounded-xl border border-surface-200 bg-white/80 px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-60"
-    >
+    <Button type="button" onClick={handleLogout} disabled={isPending} variant="aya-soft" size="sm" className={className}>
       {isPending ? "Signing out..." : "Sign out"}
-    </button>
+    </Button>
   );
 }

@@ -6,8 +6,17 @@ import { PageState } from "@/components/PageState";
 import { LessonPlayerActionBar } from "@/components/student/LessonPlayerActionBar";
 import { LessonQuizPlayer } from "@/components/student/LessonQuizPlayer";
 import { WorkspaceHeader } from "@/components/WorkspaceHeader";
-import { getLessonPlayer } from "@/lib/api";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { getCourseCurriculum, getLessonPlayer } from "@/lib/api";
 import { resolvePageErrorCopy } from "@/lib/error-copy";
+import { cn } from "@/lib/utils";
+
+const lessonTypeLabels: Record<string, string> = {
+  video: "Video",
+  text: "Text",
+  quiz: "Quiz"
+};
 
 export default async function LessonPlayerPage({
   params,
@@ -46,107 +55,197 @@ export default async function LessonPlayerPage({
       />
     );
   }
+
   const screen = data.ui_state.screen;
   const lockedMessage = data.gating.message ?? "This lesson is locked.";
+  const isImmersiveView = screen === "video_player" || screen === "text_reader";
 
   const courseHref = `/courses/${data.course_id}?enrollment_id=${enrollmentId}`;
   const nextLessonLocked = data.next_hint?.is_locked ?? false;
 
+  let curriculum: Awaited<ReturnType<typeof getCourseCurriculum>> | null = null;
+  try {
+    curriculum = await getCourseCurriculum(data.course_id, enrollmentId);
+  } catch {
+    curriculum = null;
+  }
+
+  const totalLessons = curriculum
+    ? curriculum.sections.reduce((count, section) => count + section.lessons.length, 0)
+    : null;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 pb-4">
       <WorkspaceHeader
         eyebrow="Lesson player"
         title={data.title}
-        description={data.lesson_type}
+        description={lessonTypeLabels[data.lesson_type] ?? data.lesson_type}
+        variant="student_aya"
         actions={
-          <Link href={courseHref} className="text-sm font-medium text-ink-700 underline-offset-2 hover:underline">
+          <Link href={courseHref} className={buttonVariants({ variant: "aya-soft", size: "sm" })}>
             Back to course
           </Link>
         }
       />
 
-      {screen === "video_player" && (
-        <Card>
-          <div id="lesson-media" />
-          {data.video ? (
-            <div className="space-y-3">
-              <div className="aspect-video w-full overflow-hidden rounded-xl border border-surface-200 bg-black">
-                <iframe
-                  src={`https://iframe.videodelivery.net/${data.video.stream_id}`}
-                  title={data.title}
-                  className="h-full w-full border-0"
-                  allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
-                  allowFullScreen
-                />
-              </div>
-              <p className="text-xs text-ink-500">
-                If playback fails, verify Cloudflare stream status is ready and lesson metadata is attached.
-              </p>
-            </div>
-          ) : (
-            <p className="text-sm text-ink-500">Video unavailable.</p>
+      <div className={cn("grid gap-4", isImmersiveView ? "xl:grid-cols-1" : "xl:grid-cols-[minmax(0,1fr)_330px]")}>
+        <div className="space-y-4">
+          {screen === "video_player" && (
+            <Card className="rounded-[24px] border-[#c5ddd0] bg-white p-4 xl:p-6">
+              <div id="lesson-media" />
+              {data.video ? (
+                <div className="space-y-3">
+                  <div className="aspect-video min-h-[360px] w-full overflow-hidden rounded-xl border border-[#cae0d3] bg-black xl:min-h-[560px]">
+                    <iframe
+                      src={`https://iframe.videodelivery.net/${data.video.stream_id}`}
+                      title={data.title}
+                      className="h-full w-full border-0"
+                      allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
+                      allowFullScreen
+                    />
+                  </div>
+                  <p className="text-xs text-[#61796d]">
+                    If playback fails, verify Cloudflare stream status is ready and lesson metadata is attached.
+                  </p>
+                </div>
+              ) : (
+                <p className="text-sm text-[#61796d]">Video unavailable.</p>
+              )}
+            </Card>
           )}
-        </Card>
-      )}
 
-      {screen === "text_reader" && (
-        <Card>
-          {data.text ? (
-            <RichTextContent body={data.text.body} />
-          ) : (
-            <p className="text-sm text-ink-500">Text unavailable.</p>
+          {screen === "text_reader" && (
+            <Card className="rounded-[24px] border-[#c5ddd0] bg-white p-6 xl:p-8">
+              {data.text ? (
+                <RichTextContent body={data.text.body} />
+              ) : (
+                <p className="text-sm text-[#61796d]">Text unavailable.</p>
+              )}
+            </Card>
           )}
-        </Card>
-      )}
 
-      {screen === "quiz_player" && (
-        <LessonQuizPlayer
-          lessonId={params.lessonId}
-          courseId={data.course_id}
-          enrollmentId={enrollmentId}
-          nextLessonId={data.next_hint?.lesson_id ?? null}
-          nextLessonLocked={nextLessonLocked}
-          quiz={data.quiz}
-          canSubmitQuiz={data.allowed_actions.can_submit_quiz}
-          primaryCta={data.ui_state.primary_cta}
-          secondaryCta={data.ui_state.secondary_cta}
-        />
-      )}
+          {screen === "quiz_player" && (
+            <LessonQuizPlayer
+              lessonId={params.lessonId}
+              courseId={data.course_id}
+              enrollmentId={enrollmentId}
+              nextLessonId={data.next_hint?.lesson_id ?? null}
+              nextLessonLocked={nextLessonLocked}
+              quiz={data.quiz}
+              canSubmitQuiz={data.allowed_actions.can_submit_quiz}
+              primaryCta={data.ui_state.primary_cta}
+              secondaryCta={data.ui_state.secondary_cta}
+            />
+          )}
 
-      {screen === "locked" && (
-        <Card>
-          <h3 className="text-lg font-semibold text-ink-900">Lesson locked</h3>
-          <p className="mt-2 text-sm text-ink-500">{lockedMessage}</p>
-        </Card>
-      )}
+          {screen === "locked" && (
+            <Card className="rounded-[24px] border-[#c5ddd0] bg-white p-5">
+              <h3 className="text-lg font-semibold text-[#173f35]">Lesson locked</h3>
+              <p className="mt-2 text-sm text-[#61796d]">{lockedMessage}</p>
+            </Card>
+          )}
 
-      {screen === "completed" && (
-        <Card>
-          <h3 className="text-lg font-semibold text-ink-900">Lesson completed</h3>
-          <p className="mt-2 text-sm text-ink-500">You can continue when you are ready.</p>
-        </Card>
-      )}
+          {screen === "completed" && (
+            <Card className="rounded-[24px] border-[#c5ddd0] bg-white p-5">
+              <h3 className="text-lg font-semibold text-[#173f35]">Lesson completed</h3>
+              <p className="mt-2 text-sm text-[#61796d]">You can continue when you are ready.</p>
+            </Card>
+          )}
 
-      {screen === "error" && (
-        <Card>
-          <h3 className="text-lg font-semibold text-ink-900">Unable to load lesson</h3>
-          <p className="mt-2 text-sm text-ink-500">{data.error?.message ?? "Unexpected error."}</p>
-        </Card>
-      )}
+          {screen === "error" && (
+            <Card className="rounded-[24px] border-[#c5ddd0] bg-white p-5">
+              <h3 className="text-lg font-semibold text-[#173f35]">Unable to load lesson</h3>
+              <p className="mt-2 text-sm text-[#61796d]">{data.error?.message ?? "Unexpected error."}</p>
+            </Card>
+          )}
 
-      {screen !== "quiz_player" && (
-        <div className="flex flex-wrap items-center gap-3">
-          <LessonPlayerActionBar
-            lessonId={params.lessonId}
-            courseId={data.course_id}
-            enrollmentId={enrollmentId}
-            nextLessonId={data.next_hint?.lesson_id ?? null}
-            nextLessonLocked={nextLessonLocked}
-            primaryCta={data.ui_state.primary_cta}
-            secondaryCta={data.ui_state.secondary_cta}
-          />
+          {screen !== "quiz_player" && (
+            <Card className="rounded-[24px] border-[#c5ddd0] bg-white px-4 py-3">
+              <LessonPlayerActionBar
+                lessonId={params.lessonId}
+                courseId={data.course_id}
+                enrollmentId={enrollmentId}
+                nextLessonId={data.next_hint?.lesson_id ?? null}
+                nextLessonLocked={nextLessonLocked}
+                primaryCta={data.ui_state.primary_cta}
+                secondaryCta={data.ui_state.secondary_cta}
+              />
+            </Card>
+          )}
         </div>
-      )}
+
+        <aside className={cn("space-y-4", !isImmersiveView && "xl:sticky xl:top-28 xl:self-start")}>
+          <Card className="rounded-[24px] border-[#c5ddd0] bg-white p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs uppercase tracking-[0.14em] text-[#6f8578]">Course content</p>
+                <h3 className="mt-1 text-xl font-semibold text-[#173f35]">Learning path</h3>
+                {totalLessons !== null && (
+                  <p className="mt-1 text-xs text-[#61796d]">
+                    {curriculum?.sections.length ?? 0} sections - {totalLessons} lessons
+                  </p>
+                )}
+              </div>
+              <Link href={courseHref} className="text-xs font-medium text-[#1f5c0c] underline-offset-2 hover:underline">
+                Curriculum
+              </Link>
+            </div>
+
+            <div className="mt-4 space-y-3">
+              {!curriculum && <p className="text-sm text-[#61796d]">Course content unavailable right now.</p>}
+              {curriculum?.sections.map((section) => (
+                <div key={section.id} className="space-y-2 rounded-xl border border-[#cbe0d4] bg-[#f3f8f5] p-3">
+                  <p className="text-xs uppercase tracking-[0.1em] text-[#6d8477]">Module {section.order_index}</p>
+                  <p className="text-sm font-semibold text-[#173f35]">{section.title}</p>
+                  <div className="space-y-1.5">
+                    {section.lessons.map((lesson) => {
+                      const isCurrent = lesson.id === params.lessonId;
+                      const isLocked = lesson.lesson_state === "locked" || lesson.is_locked;
+                      const lessonHref = `/lessons/${lesson.id}?enrollment_id=${enrollmentId}`;
+                      const rowClasses = cn(
+                        "flex items-center justify-between rounded-lg px-2 py-1.5 text-xs",
+                        isCurrent
+                          ? "bg-[#dfeee5] font-semibold text-[#1f5c3e]"
+                          : "bg-white text-[#35554a]",
+                        !isCurrent && !isLocked && "transition hover:bg-[#eaf4ee]"
+                      );
+
+                      const content = (
+                        <>
+                          <span className="truncate">{lesson.title}</span>
+                          <span className="text-[10px] uppercase tracking-[0.08em] text-[#6f8578]">
+                            {lessonTypeLabels[lesson.lesson_type] ?? lesson.lesson_type}
+                          </span>
+                        </>
+                      );
+
+                      if (isLocked) {
+                        return (
+                          <div key={lesson.id} className={rowClasses}>
+                            {content}
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <Link key={lesson.id} href={lessonHref} className={rowClasses}>
+                          {content}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-4">
+              <Badge variant="outline" className="border-[#c4dbcf] bg-[#eef7f1] text-[#34554a]">
+                Current lesson: {lessonTypeLabels[data.lesson_type] ?? data.lesson_type}
+              </Badge>
+            </div>
+          </Card>
+        </aside>
+      </div>
     </div>
   );
 }

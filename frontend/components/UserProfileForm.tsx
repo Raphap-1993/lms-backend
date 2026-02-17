@@ -2,6 +2,11 @@
 
 import { FormEvent, useState } from "react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
 type UserProfileFormProps = {
   initialEmail: string;
   roleLabel: string;
@@ -47,49 +52,53 @@ export function UserProfileForm({ initialEmail, roleLabel }: UserProfileFormProp
 
   return (
     <form className="space-y-4" onSubmit={onSubmit}>
-      <div className="rounded-xl border border-surface-200 bg-surface-50 px-3 py-2">
-        <p className="text-xs uppercase tracking-[0.12em] text-ink-500">Role</p>
-        <p className="text-sm font-medium text-ink-900">{roleLabel}</p>
+      <div className="rounded-xl border border-[#c7ddd2] bg-[#eef7f1] px-3 py-2">
+        <p className="text-xs uppercase tracking-[0.12em] text-[#637a70]">Role</p>
+        <p className="text-sm font-medium text-[#1b3f35]">{roleLabel}</p>
       </div>
 
       <div className="space-y-1">
-        <label htmlFor="profile-email" className="text-sm font-medium text-ink-700">
+        <Label htmlFor="profile-email" className="text-[#23473d]">
           Email
-        </label>
-        <input
+        </Label>
+        <Input
           id="profile-email"
           type="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+          className="border-[#c7ddd2] bg-white text-[#1b3f35]"
           required
         />
       </div>
 
       <div className="space-y-1">
-        <label htmlFor="profile-password" className="text-sm font-medium text-ink-700">
+        <Label htmlFor="profile-password" className="text-[#23473d]">
           New password
-        </label>
-        <input
+        </Label>
+        <Input
           id="profile-password"
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+          className="border-[#c7ddd2] bg-white text-[#1b3f35]"
           placeholder="Leave blank to keep current password"
         />
       </div>
 
-      {error && <p className="text-sm text-rose-700">{error}</p>}
-      {success && <p className="text-sm text-brand-700">{success}</p>}
+      {error && (
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+      {success && (
+        <Alert variant="aya">
+          <AlertDescription>{success}</AlertDescription>
+        </Alert>
+      )}
 
-      <button
-        type="submit"
-        disabled={isPending}
-        className="inline-flex items-center rounded-xl bg-aya-gradient px-4 py-2 text-sm font-semibold text-white shadow-float disabled:cursor-not-allowed disabled:bg-surface-200 disabled:text-ink-500 disabled:shadow-none"
-      >
+      <Button type="submit" disabled={isPending} variant="aya">
         {isPending ? "Saving..." : "Save profile"}
-      </button>
+      </Button>
     </form>
   );
 }
