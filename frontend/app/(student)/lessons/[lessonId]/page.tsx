@@ -242,6 +242,9 @@ export default async function LessonPlayerPage({
               <Badge variant="outline" className="border-[#c4dbcf] bg-[#eef7f1] text-[#34554a]">
                 Current lesson: {lessonTypeLabels[data.lesson_type] ?? data.lesson_type}
               </Badge>
+              <Badge variant="outline" className="aya-warm-soft ml-2">
+                Focus mode
+              </Badge>
             </div>
           </Card>
         </aside>
