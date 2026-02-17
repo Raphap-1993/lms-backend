@@ -3,6 +3,8 @@ import type {
   DashboardCourseCardRead,
   InstructorDashboardCourseRead
 } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 
 type Status =
   | DashboardCourseCardRead["state"]
@@ -12,16 +14,16 @@ type Status =
   | "draft";
 
 const styles: Record<Status, string> = {
-  not_started: "bg-surface-100 text-ink-700 border border-surface-200",
-  in_progress: "bg-earth-100 text-earth-500 border border-earth-300",
-  completed: "bg-brand-100 text-brand-700 border border-brand-300",
-  locked: "bg-surface-100 text-ink-500 border border-surface-200",
-  unlocked: "bg-brand-50 text-brand-700 border border-brand-300",
-  published: "bg-brand-100 text-brand-700 border border-brand-300",
-  draft: "bg-surface-100 text-ink-700 border border-surface-200",
-  ready: "bg-brand-100 text-brand-700 border border-brand-300",
-  incomplete: "bg-earth-100 text-earth-500 border border-earth-300",
-  blocked: "bg-earth-100 text-earth-500 border border-earth-300"
+  not_started: "border-[#d2ddd7] bg-[#edf2ef] text-[#4a6459]",
+  in_progress: "border-[#e5c7a6] bg-[#fbefe2] text-[#9d6132]",
+  completed: "border-[#9bcab1] bg-[#e4f4ea] text-[#1f5c3e]",
+  locked: "border-[#d2ddd7] bg-[#edf2ef] text-[#677d73]",
+  unlocked: "border-[#9bcab1] bg-[#e4f4ea] text-[#1f5c3e]",
+  published: "border-[#9bcab1] bg-[#e4f4ea] text-[#1f5c3e]",
+  draft: "border-[#d2ddd7] bg-[#edf2ef] text-[#4a6459]",
+  ready: "border-[#9bcab1] bg-[#e4f4ea] text-[#1f5c3e]",
+  incomplete: "border-[#e5c7a6] bg-[#fbefe2] text-[#9d6132]",
+  blocked: "border-[#e4b6aa] bg-[#fceeea] text-[#a64933]"
 };
 
 const labels: Record<Status, string> = {
@@ -39,8 +41,8 @@ const labels: Record<Status, string> = {
 
 export function StatusBadge({ status }: { status: Status }) {
   return (
-    <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${styles[status]}`}>
+    <Badge variant="outline" className={cn("px-2.5 py-1 text-xs font-semibold", styles[status])}>
       {labels[status]}
-    </span>
+    </Badge>
   );
 }

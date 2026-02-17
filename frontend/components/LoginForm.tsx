@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 
@@ -59,9 +60,9 @@ export function LoginForm({ nextPath }: LoginFormProps) {
   }
 
   return (
-    <form className="space-y-4" onSubmit={handleSubmit}>
-      <div className="space-y-1">
-        <label htmlFor="email" className="text-sm font-medium text-ink-700">
+    <form className="space-y-5" onSubmit={handleSubmit}>
+      <div className="space-y-1.5">
+        <label htmlFor="email" className="text-sm font-medium text-[#264226]">
           Email
         </label>
         <input
@@ -72,12 +73,13 @@ export function LoginForm({ nextPath }: LoginFormProps) {
           onChange={(event) => setEmail(event.target.value)}
           required
           autoComplete="email"
-          className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none ring-0 placeholder:text-ink-500 transition focus:border-brand-500"
+          placeholder="you@example.com"
+          className="h-12 w-full rounded-[12px] border border-[#d4d8ca] bg-white px-4 text-base text-[#143538] outline-none ring-0 transition placeholder:text-[#95a199] focus:border-[#1f5c0c] focus:shadow-[0_0_0_3px_rgba(31,92,12,0.14)]"
         />
       </div>
 
-      <div className="space-y-1">
-        <label htmlFor="password" className="text-sm font-medium text-ink-700">
+      <div className="space-y-1.5">
+        <label htmlFor="password" className="text-sm font-medium text-[#264226]">
           Password
         </label>
         <input
@@ -88,16 +90,30 @@ export function LoginForm({ nextPath }: LoginFormProps) {
           onChange={(event) => setPassword(event.target.value)}
           required
           autoComplete="current-password"
-          className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none ring-0 placeholder:text-ink-500 transition focus:border-brand-500"
+          placeholder="Enter your password"
+          className="h-12 w-full rounded-[12px] border border-[#d4d8ca] bg-white px-4 text-base text-[#143538] outline-none ring-0 transition placeholder:text-[#95a199] focus:border-[#1f5c0c] focus:shadow-[0_0_0_3px_rgba(31,92,12,0.14)]"
         />
       </div>
 
-      {error && <p className="text-sm text-rose-700">{error}</p>}
+      <div className="flex items-center justify-between gap-3 pt-1 text-sm">
+        <label className="inline-flex items-center gap-2 text-[#547054]">
+          <input
+            type="checkbox"
+            className="h-4 w-4 rounded border border-[#98a996] text-[#1f5c0c] accent-[#1f5c0c] focus:ring-0"
+          />
+          Remember me
+        </label>
+        <Link href="/forgot-password" className="font-medium text-[#ea5013] underline-offset-2 hover:underline">
+          Forgot?
+        </Link>
+      </div>
+
+      {error && <p className="text-sm font-medium text-[#c53b18]">{error}</p>}
 
       <button
         type="submit"
         disabled={isPending}
-        className="inline-flex w-full items-center justify-center rounded-xl bg-aya-gradient px-4 py-2 text-sm font-semibold text-white shadow-float transition hover:brightness-105 disabled:cursor-not-allowed disabled:bg-surface-200 disabled:text-ink-500 disabled:shadow-none"
+        className="inline-flex h-12 w-full items-center justify-center rounded-[12px] bg-[#1f5c0c] px-4 text-lg font-semibold text-white shadow-[0_14px_28px_rgba(31,92,12,0.26)] transition hover:bg-[#174308] hover:shadow-[0_16px_30px_rgba(31,92,12,0.34)] disabled:cursor-not-allowed disabled:bg-[#d6d9ce] disabled:text-[#73806f] disabled:shadow-none"
       >
         {isPending ? "Signing in..." : "Sign in"}
       </button>

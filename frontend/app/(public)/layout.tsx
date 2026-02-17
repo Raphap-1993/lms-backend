@@ -1,15 +1,23 @@
+import Image from "next/image";
+
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
-    <main className="mx-auto grid min-h-screen w-full max-w-6xl gap-8 px-6 py-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-      <section className="hidden rounded-[30px] bg-aya-gradient p-10 text-white shadow-float lg:block">
-        <p className="text-xs uppercase tracking-[0.16em] text-white/80">Aya Healing Retreats</p>
-        <h1 className="mt-4 text-4xl font-semibold">Icaros Learning Portal</h1>
-        <p className="mt-4 text-sm text-white/90">
-          Study each icaro with presence, complete each module in sequence, and integrate every lesson into your
-          personal practice.
-        </p>
-      </section>
-      <section className="mx-auto w-full max-w-md">{children}</section>
+    <main className="min-h-screen bg-[#eceae4] p-3 sm:p-6">
+      <div className="mx-auto grid min-h-[calc(100vh-1.5rem)] w-full max-w-[1320px] overflow-hidden rounded-[34px] border border-[#dad6ca] bg-[#eceae4] shadow-[0_30px_80px_rgba(33,47,31,0.12)] lg:grid-cols-[0.93fr_1.07fr]">
+        <section className="order-2 flex items-center justify-center p-5 sm:p-8 lg:order-1 lg:p-12 xl:p-14">
+          <div className="w-full max-w-[540px]">{children}</div>
+        </section>
+
+        <section className="relative order-1 min-h-[230px] lg:order-2 lg:min-h-full">
+          <Image
+            src="/login/hero-ext-04.webp"
+            alt="Bungalow in retreat facilities in the Amazon jungle"
+            fill
+            priority
+            className="object-cover object-[78%_50%]"
+          />
+        </section>
+      </div>
     </main>
   );
 }

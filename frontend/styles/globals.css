@@ -3,19 +3,39 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: light;
-  --page-bg-1: #d8eee2;
-  --page-bg-2: #edf8f2;
-  --page-bg-3: #cfe7db;
+  --background: 148 35% 97%;
+  --foreground: 160 43% 17%;
+  --card: 0 0% 100%;
+  --card-foreground: 160 43% 17%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 160 43% 17%;
+  --primary: 109 77% 20%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 143 30% 92%;
+  --secondary-foreground: 158 36% 26%;
+  --muted: 146 27% 93%;
+  --muted-foreground: 154 14% 42%;
+  --accent: 143 41% 89%;
+  --accent-foreground: 158 36% 26%;
+  --destructive: 4 74% 54%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 145 23% 82%;
+  --input: 145 23% 82%;
+  --ring: 109 77% 20%;
+  --radius: 1rem;
+
+  --aya-sidebar-from: #2d8a62;
+  --aya-sidebar-to: #174d39;
+  --aya-surface: #f8fcfa;
 }
 
 body {
-  @apply bg-surface-50 text-ink-900 antialiased;
+  @apply bg-background text-foreground antialiased;
   font-family: var(--font-body), "Trebuchet MS", "Segoe UI", sans-serif;
   background-image:
-    radial-gradient(circle at 10% 12%, var(--page-bg-1) 0%, transparent 35%),
-    radial-gradient(circle at 88% 8%, var(--page-bg-3) 0%, transparent 38%),
-    linear-gradient(170deg, var(--page-bg-2) 0%, #f4faf6 45%, #e7f2eb 100%);
+    radial-gradient(circle at 12% 10%, #d6f0e2 0%, transparent 34%),
+    radial-gradient(circle at 92% 8%, #d4eadf 0%, transparent 35%),
+    linear-gradient(165deg, #edf7f1 0%, #f9fcfa 44%, #e4f1ea 100%);
   min-height: 100vh;
 }
 
@@ -28,6 +48,13 @@ h4 {
 }
 
 ::selection {
-  background: #b7ead1;
-  color: #143538;
+  background: #bcead2;
+  color: #173f35;
+}
+
+.aya-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(78, 140, 111, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(78, 140, 111, 0.07) 1px, transparent 1px);
+  background-size: 26px 26px;
 }

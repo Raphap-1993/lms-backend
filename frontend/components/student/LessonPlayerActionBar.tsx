@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { MouseEvent, useCallback, useEffect, useMemo, useState } from "react";
 
 import { PrimaryCTA } from "@/components/PrimaryCTA";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import type { LessonPlayerRead, LessonProgressRead } from "@/lib/types";
 
 type QuizSubmissionState = {
@@ -229,14 +231,16 @@ export function LessonPlayerActionBar({
           label={isActionPending ? "Saving..." : cta.label}
           href={href}
           onClick={(event) => handleActionClick(event, cta.action)}
+          variant="aya-solid"
           disabled={isActionPending}
         />
       );
     }
 
     return (
-      <button
+      <Button
         type="button"
+        variant="aya-soft"
         onClick={(event) => {
           if (href) {
             router.push(href);
@@ -245,10 +249,9 @@ export function LessonPlayerActionBar({
           handleActionClick(event, cta.action);
         }}
         disabled={isActionPending}
-        className="inline-flex items-center justify-center rounded-xl border border-surface-200 bg-white px-4 py-2 text-sm font-medium text-ink-700 transition hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-70"
       >
         {isActionPending ? "Saving..." : cta.label}
-      </button>
+      </Button>
     );
   }
 
@@ -258,7 +261,11 @@ export function LessonPlayerActionBar({
         {renderCta(primaryCta, "primary")}
         {renderCta(secondaryCta, "secondary")}
       </div>
-      {error && <p className="text-xs text-rose-700">{error}</p>}
+      {error && (
+        <Alert variant="destructive" className="py-2">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
     </div>
   );
 }

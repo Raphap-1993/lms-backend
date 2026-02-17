@@ -1,6 +1,9 @@
+import Link from "next/link";
+
 import { Card } from "@/components/Card";
 import { PageState } from "@/components/PageState";
 import { UserProfileForm } from "@/components/UserProfileForm";
+import { buttonVariants } from "@/components/ui/button";
 import { getUserById } from "@/lib/api";
 import { AUTH_ROLES } from "@/lib/auth";
 import { requireServerSession } from "@/lib/auth-server";
@@ -12,9 +15,16 @@ export default async function StudentProfilePage() {
   try {
     const user = await getUserById(session.userId);
     return (
-      <Card>
-        <h2 className="text-2xl font-semibold text-ink-900">My profile</h2>
-        <p className="mt-2 text-sm text-ink-500">Update your account details for the student workspace.</p>
+      <Card className="rounded-[24px] border-[#c5ddd0] bg-white p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-2xl font-semibold text-[#173f35]">My profile</h2>
+            <p className="mt-1 text-sm text-[#61796d]">Update your account details for the student workspace.</p>
+          </div>
+          <Link href="/dashboard" className={buttonVariants({ variant: "aya-soft", size: "sm" })}>
+            Back to dashboard
+          </Link>
+        </div>
         <div className="mt-5">
           <UserProfileForm initialEmail={user.email} roleLabel="Student" />
         </div>
