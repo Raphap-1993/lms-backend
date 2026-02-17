@@ -112,6 +112,9 @@ export default async function StudentCoursesPage({
   const selected =
     visibleCourses.find((course) => course.course_id === searchParams?.course_id) ??
     visibleCourses[0];
+  const selectedCourseHref = `/courses/${selected.course_id}?enrollment_id=${selected.enrollment_id}`;
+  const progressPercent = Math.max(0, Math.min(100, selected.progress_percent));
+  const isCompleted = selected.state === "completed" || progressPercent >= 100;
 
   let entry: Awaited<ReturnType<typeof getStudentEntry>>;
   try {
@@ -132,20 +135,25 @@ export default async function StudentCoursesPage({
     );
   }
 
-  const href = buildHref(entry.destination, selected.course_id, entry.lesson?.lesson_id ?? null, selected.enrollment_id);
-  const isCompleted = entry.reason === "course_completed" || entry.progress_percent >= 100;
+  let href = buildHref(entry.destination, selected.course_id, entry.lesson?.lesson_id ?? null, selected.enrollment_id);
   const statusCopy = isCompleted
     ? "Course completed."
     : entry.reason === "locked"
       ? "Content is locked."
       : null;
-  const ctaLabel = destinationLabels[entry.destination] ?? "Continue learning";
+  let ctaLabel = destinationLabels[entry.destination] ?? "Continue learning";
   const ctaNote = !href ? "No available action." : null;
+  let decisionReason = entry.reason;
+
+  if (isCompleted) {
+    href = selectedCourseHref;
+    ctaLabel = "Review curriculum";
+    decisionReason = "course_completed";
+  }
 
   const headerDescription = normalizedQuery
     ? `${selected.title} - filtered by "${query}".`
     : selected.title;
-  const selectedCourseHref = `/courses/${selected.course_id}?enrollment_id=${selected.enrollment_id}`;
 
   return (
     <div className="space-y-4 pb-4">
@@ -175,16 +183,20 @@ export default async function StudentCoursesPage({
             <div>
               <p className="text-sm font-medium text-[#34574c]">Overall progress</p>
               <div className="mt-2">
-                <Progress value={entry.progress_percent} />
-                <p className="mt-1 text-xs text-[#61796d]">{entry.progress_percent}% completed</p>
+                <Progress value={progressPercent} />
+                <p className="mt-1 text-xs text-[#61796d]">{progressPercent}% completed</p>
               </div>
             </div>
 
             <div className="rounded-xl border border-[#cbe0d4] bg-[#f3f8f5] px-4 py-3">
               <p className="text-xs uppercase tracking-[0.12em] text-[#6b8277]">Decision engine</p>
               <p className="mt-1 text-sm font-semibold text-[#173f35]">{ctaLabel}</p>
-              <p className="text-xs text-[#5f776b]">Reason: {entry.reason}</p>
+              <p className="text-xs text-[#5f776b]">Reason: {decisionReason}</p>
               {statusCopy && <p className="text-xs text-[#5f776b]">{statusCopy}</p>}
+            </div>
+            <div className="rounded-xl border border-[#ebc8a7] bg-[#fdf3e8] px-4 py-2.5">
+              <p className="text-xs uppercase tracking-[0.12em] text-[#915a30]">Study tip</p>
+              <p className="text-xs text-[#9d673d]">A short 20-30 min session keeps progress more stable than long gaps.</p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -212,7 +224,9 @@ export default async function StudentCoursesPage({
             </div>
             <div className="flex items-center justify-between rounded-xl border border-[#cbe0d4] bg-[#f3f8f5] px-3 py-2">
               <span className="text-sm text-[#33544a]">In progress</span>
-              <span className="text-sm font-semibold text-[#173f35]">{dashboard.summary.in_progress_courses}</span>
+              <span className="rounded-full border border-[#ebc8a7] bg-[#fdf3e8] px-2 py-0.5 text-sm font-semibold text-[#915a30]">
+                {dashboard.summary.in_progress_courses}
+              </span>
             </div>
             <div className="flex items-center justify-between rounded-xl border border-[#cbe0d4] bg-[#f3f8f5] px-3 py-2">
               <span className="text-sm text-[#33544a]">Completed</span>

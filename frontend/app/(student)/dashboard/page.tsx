@@ -127,7 +127,7 @@ export default async function DashboardPage() {
                 <p className="text-[11px] uppercase tracking-[0.12em] text-white/75">Courses</p>
                 <p className="mt-1 text-xl font-semibold">{dashboard.summary.total_courses}</p>
               </div>
-              <div className="rounded-xl border border-white/20 bg-white/10 px-3 py-2">
+              <div className="rounded-xl border border-[#f0c69f]/65 bg-[#e7a66f]/25 px-3 py-2">
                 <p className="text-[11px] uppercase tracking-[0.12em] text-white/75">In progress</p>
                 <p className="mt-1 text-xl font-semibold">{dashboard.summary.in_progress_courses}</p>
               </div>
@@ -158,6 +158,10 @@ export default async function DashboardPage() {
                 <div>
                   <Progress value={activeCourse.progress_percent} />
                   <p className="mt-1 text-xs text-[#62796d]">{activeCourse.progress_percent}% completed</p>
+                </div>
+                <div className="rounded-lg border border-[#ebc8a7] bg-[#fdf3e8] px-2.5 py-1.5">
+                  <p className="text-[11px] uppercase tracking-[0.1em] text-[#915a30]">Momentum signal</p>
+                  <p className="text-xs text-[#9d673d]">Keep a steady lesson cadence this week.</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
@@ -244,6 +248,9 @@ export default async function DashboardPage() {
         <Card className="rounded-[24px] border-[#c5ddd0] bg-white p-5">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-semibold text-[#173f35]">Recent activity</h3>
+            <Badge variant="outline" className="aya-warm-soft text-[10px] uppercase tracking-[0.08em]">
+              Live feed
+            </Badge>
           </div>
           <div className="mt-3 space-y-2">
             {recentCourses.length === 0 && (
