@@ -148,13 +148,6 @@ export function LessonPlayerActionBar({
         return;
       }
 
-      const result = body as QuizSubmitResponse;
-      if (!result.progress.is_completed) {
-        const scoreLabel = typeof result.progress.score === "number" ? `${result.progress.score}%` : "0%";
-        setError(`Quiz not passed yet. Score: ${scoreLabel}.`);
-        return;
-      }
-
       if (onQuizSubmitted) {
         onQuizSubmitted(nextLessonSubmitHref ?? null, courseHref);
         return;
