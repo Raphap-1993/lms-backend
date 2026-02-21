@@ -46,9 +46,9 @@ export function LessonQuizPlayer({
   const timeLimitSeconds = quiz?.time_limit_seconds ?? null;
   const isReadOnly = !canSubmitQuiz || isSubmitted || isTimerExpired;
   const readOnlyNote = isSubmitted
-    ? "Quiz submitted. You can review the questions."
+    ? "Quiz submitted. Your instructor will review your answers."
     : isTimerExpired
-      ? "Time is up. Your quiz is being submitted."
+      ? "Time is up. Your quiz is being submitted for instructor review."
       : !canSubmitQuiz
         ? "Quiz completed. You can review the questions."
         : null;
@@ -228,12 +228,13 @@ export function LessonQuizPlayer({
           <div className="w-full max-w-lg rounded-2xl border border-[#c5ddd0] bg-white p-5 shadow-[0_24px_48px_rgba(25,66,47,0.18)]">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs uppercase tracking-[0.12em] text-[#1f5c0c]">Quiz submitted</p>
+                <p className="text-xs uppercase tracking-[0.12em] text-[#1f5c0c]">Submission received</p>
                 <h3 id="quiz-submitted-title" className="text-xl font-semibold text-[#173f35]">
-                  Great job, your quiz was submitted
+                  Your quiz is pending instructor review
                 </h3>
                 <p className="mt-2 text-sm text-[#61796d]">
-                  Your answers were saved and graded. Continue to the next lesson when you are ready.
+                  Your answers were saved successfully. An instructor will evaluate your quiz. You can continue to the
+                  next lesson now.
                 </p>
               </div>
               <button

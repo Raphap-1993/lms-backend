@@ -34,7 +34,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       user_id: session.userId,
       enrollment_id: payload.enrollment_id,
       lesson_id: payload.lesson_id,
-      payload: { answers: payload.quiz_answers, score: 0 },
+      payload: { answers: payload.quiz_answers },
       occurred_at: new Date().toISOString()
     };
 
@@ -43,7 +43,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       {
         enrollment_id: payload.enrollment_id,
         lesson_id: payload.lesson_id,
-        quiz_answers: payload.quiz_answers
+        quiz_answers: payload.quiz_answers,
+        manual_review: true
       },
       session.accessToken
     );
