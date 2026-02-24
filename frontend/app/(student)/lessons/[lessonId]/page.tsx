@@ -17,15 +17,17 @@ const lessonTypeLabels: Record<string, string> = {
   text: "Text",
   quiz: "Quiz"
 };
+const CURRICULUM_FETCH_TIMEOUT_MS = 4000;
 
 export default async function LessonPlayerPage({
   params,
   searchParams
 }: {
   params: { lessonId: string };
-  searchParams?: { enrollment_id?: string };
+  searchParams?: { enrollment_id?: string; course_id?: string };
 }) {
   const enrollmentId = searchParams?.enrollment_id;
+  const hintedCourseId = searchParams?.course_id?.trim() || null;
 
   if (!enrollmentId) {
     return (
@@ -37,9 +39,14 @@ export default async function LessonPlayerPage({
     );
   }
 
+  const lessonPlayerPromise = getLessonPlayer(params.lessonId, enrollmentId);
+  const hintedCurriculumPromise = hintedCourseId
+    ? getCourseCurriculumWithTimeout(hintedCourseId, enrollmentId)
+    : Promise.resolve(null);
+
   let data: Awaited<ReturnType<typeof getLessonPlayer>>;
   try {
-    data = await getLessonPlayer(params.lessonId, enrollmentId);
+    data = await lessonPlayerPromise;
   } catch (error) {
     const copy = resolvePageErrorCopy(error, {
       title: "Lesson unavailable",
@@ -63,13 +70,15 @@ export default async function LessonPlayerPage({
   const videoDownloadLabel = data.video?.download_label?.trim() || "Download resource";
 
   const courseHref = `/courses/${data.course_id}?enrollment_id=${enrollmentId}`;
+  const lessonHrefSuffix = `enrollment_id=${encodeURIComponent(enrollmentId)}&course_id=${encodeURIComponent(data.course_id)}`;
   const nextLessonLocked = data.next_hint?.is_locked ?? false;
 
-  let curriculum: Awaited<ReturnType<typeof getCourseCurriculum>> | null = null;
-  try {
-    curriculum = await getCourseCurriculum(data.course_id, enrollmentId);
-  } catch {
+  let curriculum: Awaited<ReturnType<typeof getCourseCurriculum>> | null = await hintedCurriculumPromise;
+  if (curriculum && curriculum.course.id !== data.course_id) {
     curriculum = null;
+  }
+  if (!curriculum) {
+    curriculum = await getCourseCurriculumWithTimeout(data.course_id, enrollmentId);
   }
 
   const totalLessons = curriculum
@@ -215,7 +224,7 @@ export default async function LessonPlayerPage({
                     {section.lessons.map((lesson) => {
                       const isCurrent = lesson.id === params.lessonId;
                       const isLocked = lesson.lesson_state === "locked" || lesson.is_locked;
-                      const lessonHref = `/lessons/${lesson.id}?enrollment_id=${enrollmentId}`;
+                      const lessonHref = `/lessons/${lesson.id}?${lessonHrefSuffix}`;
                       const rowClasses = cn(
                         "flex items-center justify-between rounded-lg px-2 py-1.5 text-xs",
                         isCurrent
@@ -281,4 +290,34 @@ function resolveSafeExternalUrl(raw: string | null): string | null {
   } catch {
     return null;
   }
+}
+
+async function getCourseCurriculumWithTimeout(
+  courseId: string,
+  enrollmentId: string
+): Promise<Awaited<ReturnType<typeof getCourseCurriculum>> | null> {
+  try {
+    return await withTimeout(
+      getCourseCurriculum(courseId, enrollmentId),
+      CURRICULUM_FETCH_TIMEOUT_MS
+    );
+  } catch {
+    return null;
+  }
+}
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timeoutHandle = setTimeout(() => reject(new Error("Request timed out")), timeoutMs);
+    promise.then(
+      (value) => {
+        clearTimeout(timeoutHandle);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timeoutHandle);
+        reject(error);
+      }
+    );
+  });
 }
