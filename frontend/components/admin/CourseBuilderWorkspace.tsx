@@ -6,7 +6,13 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { AdminCrudMeta, AdminCrudPager, AdminDeleteConfirmPanel, AdminRowsPerPage } from "@/components/admin/AdminCrudLayout";
 import { CourseInstructorsModal } from "@/components/admin/CourseInstructorsModal";
 import { RichTextComposer } from "@/components/editor/RichTextComposer";
-import { readTextLessonBody, readVideoLessonDescription } from "@/lib/lesson-rich-text";
+import {
+  DEFAULT_VIDEO_DOWNLOAD_LABEL,
+  readTextLessonBody,
+  readVideoDownloadLabel,
+  readVideoDownloadUrl,
+  readVideoLessonDescription
+} from "@/lib/lesson-rich-text";
 import type {
   AdminLessonVideoRead,
   InternalAdminCourseRead,
@@ -128,6 +134,12 @@ export function CourseBuilderWorkspace({
   );
   const [lessonVideoDescriptionInput, setLessonVideoDescriptionInput] = useState(
     readVideoLessonDescription(defaultLessonTemplate("video"))
+  );
+  const [lessonVideoDownloadUrlInput, setLessonVideoDownloadUrlInput] = useState(
+    readVideoDownloadUrl(defaultLessonTemplate("video"))
+  );
+  const [lessonVideoDownloadLabelInput, setLessonVideoDownloadLabelInput] = useState(
+    readVideoDownloadLabel(defaultLessonTemplate("video"))
   );
 
   const [quizCreate, setQuizCreate] = useState<QuizCreateForm>({
@@ -416,10 +428,14 @@ export function CourseBuilderWorkspace({
         is_required: true,
         content_json: JSON.stringify(
           lessonCreate.lesson_type === "video"
-            ? {
-                ...defaultLessonTemplate("video"),
-                description_html: readVideoLessonDescription(defaultLessonTemplate("video"))
-              }
+            ? applyVideoDownloadFields(
+                {
+                  ...defaultLessonTemplate("video"),
+                  description_html: readVideoLessonDescription(defaultLessonTemplate("video"))
+                },
+                readVideoDownloadUrl(defaultLessonTemplate("video")),
+                readVideoDownloadLabel(defaultLessonTemplate("video"))
+              )
             : defaultLessonTemplate("text"),
           null,
           2
@@ -428,6 +444,8 @@ export function CourseBuilderWorkspace({
       setIsLessonAdvancedEditorOpen(false);
       setLessonTextBodyInput(readTextLessonBody(defaultLessonTemplate("text")));
       setLessonVideoDescriptionInput(readVideoLessonDescription(defaultLessonTemplate("video")));
+      setLessonVideoDownloadUrlInput(readVideoDownloadUrl(defaultLessonTemplate("video")));
+      setLessonVideoDownloadLabelInput(readVideoDownloadLabel(defaultLessonTemplate("video")));
       setLessonCreateMessage("Lesson created.");
 
       await loadLessons({
@@ -504,6 +522,27 @@ export function CourseBuilderWorkspace({
     }
   }
 
+  function updateLessonCreateVideoContent(
+    patch: Record<string, unknown>,
+    nextDownloadUrl: string = lessonVideoDownloadUrlInput,
+    nextDownloadLabel: string = lessonVideoDownloadLabelInput
+  ) {
+    const parsed = parseJsonObject(lessonCreate.content_json) ?? {};
+    const hasVideoSource =
+      typeof parsed.embed_url === "string" ||
+      typeof parsed.stream_id === "string";
+    const base = hasVideoSource ? parsed : { ...defaultLessonTemplate("video"), ...parsed };
+    const merged = {
+      ...base,
+      ...patch
+    };
+    const normalized = applyVideoDownloadFields(merged, nextDownloadUrl, nextDownloadLabel);
+    setLessonCreate((prev) => ({
+      ...prev,
+      content_json: JSON.stringify(normalized, null, 2)
+    }));
+  }
+
   function handleLessonTypeChange(nextType: InternalAdminLessonType) {
     if (nextType === "text") {
       const body = lessonTextBodyInput.trim() ? lessonTextBodyInput : readTextLessonBody(defaultLessonTemplate("text"));
@@ -519,7 +558,14 @@ export function CourseBuilderWorkspace({
       ...prev,
       lesson_type: nextType,
       content_json: JSON.stringify(
-        { ...defaultLessonTemplate("video"), description_html: lessonVideoDescriptionInput },
+        applyVideoDownloadFields(
+          {
+            ...defaultLessonTemplate("video"),
+            description_html: lessonVideoDescriptionInput
+          },
+          lessonVideoDownloadUrlInput,
+          lessonVideoDownloadLabelInput
+        ),
         null,
         2
       )
@@ -853,7 +899,7 @@ export function CourseBuilderWorkspace({
           ))}
         </div>
 
-        <div className="mt-3 grid gap-3 md:grid-cols-[240px_minmax(0,1fr)]">
+        <div className="mt-3 grid gap-3 lg:grid-cols-[240px_minmax(0,1fr)]">
           <label className="space-y-1">
             <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Active section context</span>
             <select
@@ -894,7 +940,7 @@ export function CourseBuilderWorkspace({
         <section className="space-y-3 rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur">
           <h3 className="text-lg font-semibold text-ink-900">Sections</h3>
 
-          <form className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]" onSubmit={handleCreateSection}>
+          <form className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto]" onSubmit={handleCreateSection}>
             <input
               type="text"
               value={sectionCreate.title}
@@ -1078,7 +1124,7 @@ export function CourseBuilderWorkspace({
             </label>
 
             {lessonCreate.lesson_type === "text" && (
-              <label className="md:col-span-2 space-y-1">
+              <label className="lg:col-span-2 space-y-1">
                 <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Lesson body</span>
                 <RichTextComposer
                   value={lessonTextBodyInput}
@@ -1096,25 +1142,55 @@ export function CourseBuilderWorkspace({
             )}
 
             {lessonCreate.lesson_type === "video" && (
-              <div className="md:col-span-2 space-y-2 rounded-xl border border-brand-200 bg-brand-50/60 p-3">
+              <div className="lg:col-span-2 space-y-2 rounded-xl border border-brand-200 bg-brand-50/60 p-3">
                 <p className="text-xs uppercase tracking-[0.1em] text-ink-500">Video description</p>
                 <RichTextComposer
                   value={lessonVideoDescriptionInput}
                   onChange={(nextValue) => {
                     setLessonVideoDescriptionInput(nextValue);
-                    const parsed = parseJsonObject(lessonCreate.content_json) ?? {};
-                    const hasVideoSource =
-                      typeof parsed.embed_url === "string" ||
-                      typeof parsed.stream_id === "string";
-                    const base = hasVideoSource ? parsed : { ...defaultLessonTemplate("video"), ...parsed };
-                    setLessonCreate((prev) => ({
-                      ...prev,
-                      content_json: JSON.stringify({ ...base, description_html: nextValue }, null, 2)
-                    }));
+                    updateLessonCreateVideoContent({ description_html: nextValue });
                   }}
                   helperText="Description shown under the video player for students."
                   disabled={!hasSections}
                 />
+                <label className="space-y-1">
+                  <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Download URL</span>
+                  <input
+                    type="url"
+                    value={lessonVideoDownloadUrlInput}
+                    onChange={(event) => {
+                      const nextValue = event.target.value;
+                      setLessonVideoDownloadUrlInput(nextValue);
+                      updateLessonCreateVideoContent(
+                        { description_html: lessonVideoDescriptionInput },
+                        nextValue,
+                        lessonVideoDownloadLabelInput
+                      );
+                    }}
+                    placeholder="https://... (PDF or MP3 link)"
+                    className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+                    disabled={!hasSections}
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Download button label</span>
+                  <input
+                    type="text"
+                    value={lessonVideoDownloadLabelInput}
+                    onChange={(event) => {
+                      const nextValue = event.target.value;
+                      setLessonVideoDownloadLabelInput(nextValue);
+                      updateLessonCreateVideoContent(
+                        { description_html: lessonVideoDescriptionInput },
+                        lessonVideoDownloadUrlInput,
+                        nextValue
+                      );
+                    }}
+                    placeholder={DEFAULT_VIDEO_DOWNLOAD_LABEL}
+                    className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+                    disabled={!hasSections}
+                  />
+                </label>
 
                 <p className="text-xs uppercase tracking-[0.1em] text-brand-700">Video workflow</p>
                 <p className="text-sm text-ink-700">
@@ -1132,7 +1208,7 @@ export function CourseBuilderWorkspace({
               </div>
             )}
 
-            <label className="md:col-span-2 space-y-1">
+            <label className="lg:col-span-2 space-y-1">
               <button
                 type="button"
                 onClick={() => setIsLessonAdvancedEditorOpen((prev) => !prev)}
@@ -1157,6 +1233,8 @@ export function CourseBuilderWorkspace({
                       const parsed = parseJsonObject(nextValue);
                       if (parsed) {
                         setLessonVideoDescriptionInput(readVideoLessonDescription(parsed));
+                        setLessonVideoDownloadUrlInput(readVideoDownloadUrl(parsed));
+                        setLessonVideoDownloadLabelInput(readVideoDownloadLabel(parsed));
                       }
                     }
                   }}
@@ -1166,7 +1244,7 @@ export function CourseBuilderWorkspace({
               )}
             </label>
 
-            <div className="md:col-span-2">
+            <div className="lg:col-span-2">
               <button
                 type="submit"
                 disabled={!hasSections || lessonCreatePending}
@@ -1177,7 +1255,7 @@ export function CourseBuilderWorkspace({
             </div>
           </form>
 
-          <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_220px_auto]">
+          <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_220px_auto]">
             <form
               className="flex gap-2"
               onSubmit={(event) => {
@@ -1369,7 +1447,7 @@ export function CourseBuilderWorkspace({
               disabled={!hasSections}
             />
 
-            <div className="md:col-span-2 space-y-3 rounded-xl border border-surface-200 bg-white p-3">
+            <div className="lg:col-span-2 space-y-3 rounded-xl border border-surface-200 bg-white p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-xs uppercase tracking-[0.1em] text-ink-500">Questions builder</p>
@@ -1402,7 +1480,7 @@ export function CourseBuilderWorkspace({
                       </button>
                     </div>
 
-                    <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_220px]">
+                    <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_220px]">
                       <input
                         type="text"
                         value={question.prompt}
@@ -1430,7 +1508,7 @@ export function CourseBuilderWorkspace({
                         const selectionType = question.allowMultiple ? "checkbox" : "radio";
 
                         return (
-                          <div key={`${question.id}-${optionIndex}`} className="grid gap-2 md:grid-cols-[auto_minmax(0,1fr)_auto]">
+                          <div key={`${question.id}-${optionIndex}`} className="grid gap-2 lg:grid-cols-[auto_minmax(0,1fr)_auto]">
                             <label className="inline-flex items-center gap-2 rounded-lg border border-surface-200 bg-white px-3 py-2 text-xs text-ink-700">
                               <input
                                 type={selectionType}
@@ -1478,7 +1556,7 @@ export function CourseBuilderWorkspace({
               </div>
             </div>
 
-            <label className="md:col-span-2 space-y-1">
+            <label className="lg:col-span-2 space-y-1">
               <button
                 type="button"
                 onClick={() => setIsQuizAdvancedEditorOpen((prev) => !prev)}
@@ -1514,7 +1592,7 @@ export function CourseBuilderWorkspace({
               )}
             </label>
 
-            <div className="md:col-span-2">
+            <div className="lg:col-span-2">
               <button
                 type="submit"
                 disabled={!hasSections || quizCreatePending}
@@ -1525,7 +1603,7 @@ export function CourseBuilderWorkspace({
             </div>
           </form>
 
-          <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_220px_auto]">
+          <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_220px_auto]">
             <form
               className="flex gap-2"
               onSubmit={(event) => {
@@ -1744,7 +1822,7 @@ function SectionRow({ section, isFocused, onFocus, onUpdated, onDeleted }: Secti
 
   return (
     <form
-      className="grid gap-3 rounded-xl border border-surface-200 bg-surface-50 p-3 md:grid-cols-[minmax(0,1fr)_120px_auto]"
+      className="grid gap-3 rounded-xl border border-surface-200 bg-surface-50 p-3 lg:grid-cols-[minmax(0,1fr)_120px_auto]"
       onSubmit={handleSave}
     >
       <div className="space-y-1">
@@ -1800,7 +1878,7 @@ function SectionRow({ section, isFocused, onFocus, onUpdated, onDeleted }: Secti
         </button>
       </div>
 
-      <div className="md:col-span-3">
+      <div className="lg:col-span-3">
         <AdminDeleteConfirmPanel
           isOpen={isDeleteConfirmOpen}
           title="Confirm section deletion"
@@ -1812,7 +1890,7 @@ function SectionRow({ section, isFocused, onFocus, onUpdated, onDeleted }: Secti
       </div>
 
       {(error || success) && (
-        <div className="md:col-span-3">
+        <div className="lg:col-span-3">
           {error && <p className="text-xs text-rose-700">{error}</p>}
           {success && <p className="text-xs text-brand-700">{success}</p>}
         </div>
@@ -1836,6 +1914,8 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
   const [contentJson, setContentJson] = useState(JSON.stringify(lesson.content, null, 2));
   const [textBodyInput, setTextBodyInput] = useState(readTextLessonBody(lesson.content));
   const [videoDescriptionInput, setVideoDescriptionInput] = useState(readVideoLessonDescription(lesson.content));
+  const [videoDownloadUrlInput, setVideoDownloadUrlInput] = useState(readVideoDownloadUrl(lesson.content));
+  const [videoDownloadLabelInput, setVideoDownloadLabelInput] = useState(readVideoDownloadLabel(lesson.content));
   const [isAdvancedEditorOpen, setIsAdvancedEditorOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isPending, setIsPending] = useState(false);
@@ -1854,6 +1934,27 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
   const [videoPendingAction, setVideoPendingAction] = useState<"upload" | "status" | "attach" | null>(null);
   const [videoError, setVideoError] = useState<string | null>(null);
   const [videoSuccess, setVideoSuccess] = useState<string | null>(null);
+
+  function updateVideoContentJson(
+    patch: Record<string, unknown>,
+    nextDownloadUrl: string = videoDownloadUrlInput,
+    nextDownloadLabel: string = videoDownloadLabelInput
+  ) {
+    const parsed = parseJsonObject(contentJson) ?? {};
+    const hasVideoSource =
+      typeof parsed.embed_url === "string" ||
+      typeof parsed.stream_id === "string";
+    const base = hasVideoSource ? parsed : { ...defaultLessonTemplate("video"), ...parsed };
+    const normalized = applyVideoDownloadFields(
+      {
+        ...base,
+        ...patch
+      },
+      nextDownloadUrl,
+      nextDownloadLabel
+    );
+    setContentJson(JSON.stringify(normalized, null, 2));
+  }
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -1909,6 +2010,8 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
       }
       if (isVideoLesson) {
         setVideoDescriptionInput(readVideoLessonDescription(body.content));
+        setVideoDownloadUrlInput(readVideoDownloadUrl(body.content));
+        setVideoDownloadLabelInput(readVideoDownloadLabel(body.content));
       }
       setSuccess("Saved.");
       await onRefresh();
@@ -2034,6 +2137,8 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
 
       setContentJson(JSON.stringify(body.content, null, 2));
       setVideoDescriptionInput(readVideoLessonDescription(body.content));
+      setVideoDownloadUrlInput(readVideoDownloadUrl(body.content));
+      setVideoDownloadLabelInput(readVideoDownloadLabel(body.content));
       setVideoSuccess("Video metadata attached to lesson.");
       setSuccess("Saved.");
       await onRefresh();
@@ -2046,10 +2151,10 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
 
   return (
     <form
-      className="grid gap-3 rounded-xl border border-surface-200 bg-surface-50 p-3 md:grid-cols-[minmax(0,1fr)_110px_140px_auto]"
+      className="grid gap-3 rounded-xl border border-surface-200 bg-surface-50 p-3 lg:grid-cols-[minmax(0,1fr)_110px_140px_auto]"
       onSubmit={handleSave}
     >
-      <div className="space-y-1 md:col-span-4">
+      <div className="space-y-1 lg:col-span-4">
         <input
           type="text"
           value={title}
@@ -2100,7 +2205,7 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
         </button>
       </div>
 
-      <div className="md:col-span-4">
+      <div className="lg:col-span-4">
         <AdminDeleteConfirmPanel
           isOpen={isDeleteConfirmOpen}
           title="Confirm lesson deletion"
@@ -2112,7 +2217,7 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
       </div>
 
       {isTextLesson && (
-        <div className="space-y-2 md:col-span-4">
+        <div className="space-y-2 lg:col-span-4">
           <p className="text-xs uppercase tracking-[0.1em] text-ink-500">Lesson body</p>
           <RichTextComposer
             value={textBodyInput}
@@ -2149,22 +2254,57 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
       )}
 
       {isVideoLesson && (
-        <div className="space-y-2 md:col-span-4">
+        <div className="space-y-2 lg:col-span-4">
           <p className="text-xs uppercase tracking-[0.1em] text-ink-500">Video description</p>
           <RichTextComposer
             value={videoDescriptionInput}
             onChange={(nextValue) => {
               setVideoDescriptionInput(nextValue);
-              const parsed = parseJsonObject(contentJson) ?? {};
-              const hasVideoSource =
-                typeof parsed.embed_url === "string" ||
-                typeof parsed.stream_id === "string";
-              const base = hasVideoSource ? parsed : { ...defaultLessonTemplate("video"), ...parsed };
-              setContentJson(JSON.stringify({ ...base, description_html: nextValue }, null, 2));
+              updateVideoContentJson({ description_html: nextValue });
             }}
             helperText="Description shown under the video player for students."
             disabled={isPending || isDeletePending}
           />
+          <div className="grid gap-2 lg:grid-cols-2">
+            <label className="space-y-1">
+              <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Download URL</span>
+              <input
+                type="url"
+                value={videoDownloadUrlInput}
+                onChange={(event) => {
+                  const nextValue = event.target.value;
+                  setVideoDownloadUrlInput(nextValue);
+                  updateVideoContentJson(
+                    { description_html: videoDescriptionInput },
+                    nextValue,
+                    videoDownloadLabelInput
+                  );
+                }}
+                placeholder="https://... (PDF or MP3 link)"
+                className="w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 text-sm text-ink-900 outline-none"
+                disabled={isPending || isDeletePending}
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Download button label</span>
+              <input
+                type="text"
+                value={videoDownloadLabelInput}
+                onChange={(event) => {
+                  const nextValue = event.target.value;
+                  setVideoDownloadLabelInput(nextValue);
+                  updateVideoContentJson(
+                    { description_html: videoDescriptionInput },
+                    videoDownloadUrlInput,
+                    nextValue
+                  );
+                }}
+                placeholder={DEFAULT_VIDEO_DOWNLOAD_LABEL}
+                className="w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 text-sm text-ink-900 outline-none"
+                disabled={isPending || isDeletePending}
+              />
+            </label>
+          </div>
           <button
             type="button"
             onClick={() => setIsAdvancedEditorOpen((prev) => !prev)}
@@ -2181,6 +2321,8 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
                 const parsed = parseJsonObject(next);
                 if (parsed) {
                   setVideoDescriptionInput(readVideoLessonDescription(parsed));
+                  setVideoDownloadUrlInput(readVideoDownloadUrl(parsed));
+                  setVideoDownloadLabelInput(readVideoDownloadLabel(parsed));
                 }
               }}
               className="min-h-20 w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 font-mono text-xs text-ink-900 outline-none"
@@ -2193,12 +2335,12 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
         <textarea
           value={contentJson}
           onChange={(event) => setContentJson(event.target.value)}
-          className="min-h-20 w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 font-mono text-xs text-ink-900 outline-none md:col-span-4"
+          className="min-h-20 w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 font-mono text-xs text-ink-900 outline-none lg:col-span-4"
         />
       )}
 
       {isVideoLesson && (
-        <div className="space-y-3 rounded-lg border border-surface-200 bg-white p-3 md:col-span-4">
+        <div className="space-y-3 rounded-lg border border-surface-200 bg-white p-3 lg:col-span-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs uppercase tracking-[0.1em] text-ink-500">Cloudflare stream</p>
@@ -2216,7 +2358,7 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
             </button>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
             <label className="space-y-1">
               <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Stream ID</span>
               <input
@@ -2237,7 +2379,7 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
             </button>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_180px_160px]">
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_180px_160px]">
             <label className="space-y-1">
               <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Thumbnail URL</span>
               <input
@@ -2300,7 +2442,7 @@ function LessonRow({ lesson, onRefresh, onDeleted }: LessonRowProps) {
       )}
 
       {(error || success) && (
-        <div className="md:col-span-4">
+        <div className="lg:col-span-4">
           {error && <p className="text-xs text-rose-700">{error}</p>}
           {success && <p className="text-xs text-brand-700">{success}</p>}
         </div>
@@ -2406,10 +2548,10 @@ function QuizRow({ quiz, onRefresh, onDeleted }: QuizRowProps) {
 
   return (
     <form
-      className="grid gap-3 rounded-xl border border-surface-200 bg-surface-50 p-3 md:grid-cols-[minmax(0,1fr)_110px_140px_auto]"
+      className="grid gap-3 rounded-xl border border-surface-200 bg-surface-50 p-3 lg:grid-cols-[minmax(0,1fr)_110px_140px_auto]"
       onSubmit={handleSave}
     >
-      <div className="space-y-1 md:col-span-4">
+      <div className="space-y-1 lg:col-span-4">
         <input
           type="text"
           value={title}
@@ -2460,7 +2602,7 @@ function QuizRow({ quiz, onRefresh, onDeleted }: QuizRowProps) {
         </button>
       </div>
 
-      <div className="md:col-span-4">
+      <div className="lg:col-span-4">
         <AdminDeleteConfirmPanel
           isOpen={isDeleteConfirmOpen}
           title="Confirm quiz deletion"
@@ -2474,11 +2616,11 @@ function QuizRow({ quiz, onRefresh, onDeleted }: QuizRowProps) {
       <textarea
         value={contentJson}
         onChange={(event) => setContentJson(event.target.value)}
-        className="min-h-20 w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 font-mono text-xs text-ink-900 outline-none md:col-span-4"
+        className="min-h-20 w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 font-mono text-xs text-ink-900 outline-none lg:col-span-4"
       />
 
       {(error || success) && (
-        <div className="md:col-span-4">
+        <div className="lg:col-span-4">
           {error && <p className="text-xs text-rose-700">{error}</p>}
           {success && <p className="text-xs text-brand-700">{success}</p>}
         </div>
@@ -2599,6 +2741,30 @@ function parseJsonObject(raw: string): Record<string, unknown> | null {
 
 function canonicalJson(value: Record<string, unknown>): string {
   return JSON.stringify(value);
+}
+
+function applyVideoDownloadFields(
+  content: Record<string, unknown>,
+  rawDownloadUrl: string,
+  rawDownloadLabel: string
+): Record<string, unknown> {
+  const next = { ...content };
+  const downloadUrl = rawDownloadUrl.trim();
+  const downloadLabel = rawDownloadLabel.trim();
+
+  if (!downloadUrl) {
+    delete next.download_url;
+    delete next.download_label;
+    return next;
+  }
+
+  next.download_url = downloadUrl;
+  if (downloadLabel) {
+    next.download_label = downloadLabel;
+  } else {
+    delete next.download_label;
+  }
+  return next;
 }
 
 function defaultLessonTemplate(type: InternalAdminLessonType): Record<string, unknown> {

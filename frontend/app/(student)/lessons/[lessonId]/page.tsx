@@ -59,6 +59,8 @@ export default async function LessonPlayerPage({
   const screen = data.ui_state.screen;
   const lockedMessage = data.gating.message ?? "This lesson is locked.";
   const isImmersiveView = screen === "video_player" || screen === "text_reader";
+  const videoDownloadUrl = resolveSafeExternalUrl(data.video?.download_url ?? null);
+  const videoDownloadLabel = data.video?.download_label?.trim() || "Download resource";
 
   const courseHref = `/courses/${data.course_id}?enrollment_id=${enrollmentId}`;
   const nextLessonLocked = data.next_hint?.is_locked ?? false;
@@ -88,14 +90,14 @@ export default async function LessonPlayerPage({
         }
       />
 
-      <div className={cn("grid gap-4", isImmersiveView ? "xl:grid-cols-1" : "xl:grid-cols-[minmax(0,1fr)_330px]")}>
+      <div className={cn("grid gap-4", isImmersiveView ? "2xl:grid-cols-1" : "2xl:grid-cols-[minmax(0,1fr)_330px]")}>
         <div className="space-y-4">
           {screen === "video_player" && (
             <Card className="rounded-[24px] border-[#c5ddd0] bg-white p-4 xl:p-6">
               <div id="lesson-media" />
               {data.video ? (
                 <div className="space-y-3">
-                  <div className="aspect-video min-h-[360px] w-full overflow-hidden rounded-xl border border-[#cae0d3] bg-black xl:min-h-[560px]">
+                  <div className="aspect-video min-h-[360px] w-full overflow-hidden rounded-xl border border-[#cae0d3] bg-black 2xl:min-h-[560px]">
                     <iframe
                       src={`https://iframe.videodelivery.net/${data.video.stream_id}`}
                       title={data.title}
@@ -107,6 +109,18 @@ export default async function LessonPlayerPage({
                   <p className="text-xs text-[#61796d]">
                     If playback fails, verify Cloudflare stream status is ready and lesson metadata is attached.
                   </p>
+                  {videoDownloadUrl && (
+                    <div>
+                      <a
+                        href={videoDownloadUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={buttonVariants({ variant: "aya-soft", size: "sm" })}
+                      >
+                        {videoDownloadLabel}
+                      </a>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <p className="text-sm text-[#61796d]">Video unavailable.</p>
@@ -115,7 +129,7 @@ export default async function LessonPlayerPage({
           )}
 
           {screen === "text_reader" && (
-            <Card className="rounded-[24px] border-[#c5ddd0] bg-white p-6 xl:p-8">
+            <Card className="rounded-[24px] border-[#c5ddd0] bg-white p-6 2xl:p-8">
               {data.text ? (
                 <RichTextContent body={data.text.body} />
               ) : (
@@ -174,7 +188,7 @@ export default async function LessonPlayerPage({
           )}
         </div>
 
-        <aside className={cn("space-y-4", !isImmersiveView && "xl:sticky xl:top-28 xl:self-start")}>
+        <aside className={cn("space-y-4", !isImmersiveView && "2xl:sticky 2xl:top-28 2xl:self-start")}>
           <Card className="rounded-[24px] border-[#c5ddd0] bg-white p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -251,4 +265,20 @@ export default async function LessonPlayerPage({
       </div>
     </div>
   );
+}
+
+function resolveSafeExternalUrl(raw: string | null): string | null {
+  if (!raw) {
+    return null;
+  }
+
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
 }

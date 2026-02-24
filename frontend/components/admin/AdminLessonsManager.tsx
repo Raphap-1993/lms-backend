@@ -23,7 +23,12 @@ import {
   buildSectionPickerSubtitle,
   resolveSelectedEntityLabel
 } from "@/lib/admin-display";
-import { readTextLessonBody } from "@/lib/lesson-rich-text";
+import {
+  DEFAULT_VIDEO_DOWNLOAD_LABEL,
+  readTextLessonBody,
+  readVideoDownloadLabel,
+  readVideoDownloadUrl
+} from "@/lib/lesson-rich-text";
 import type {
   InternalAdminCoursesRead,
   InternalAdminLessonCreateRequest,
@@ -90,6 +95,12 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
   const [isCourseFilterPickerOpen, setIsCourseFilterPickerOpen] = useState(false);
   const [isAdvancedEditorOpen, setIsAdvancedEditorOpen] = useState(false);
   const [textBodyInput, setTextBodyInput] = useState(readTextLessonBody(templateForLessonType("text")));
+  const [createVideoDownloadUrlInput, setCreateVideoDownloadUrlInput] = useState(
+    readVideoDownloadUrl(templateForLessonType("video"))
+  );
+  const [createVideoDownloadLabelInput, setCreateVideoDownloadLabelInput] = useState(
+    readVideoDownloadLabel(templateForLessonType("video"))
+  );
   const [createPending, setCreatePending] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [createSuccess, setCreateSuccess] = useState<string | null>(null);
@@ -209,10 +220,22 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
         lesson_type: payload.lesson_type,
         order_index: "",
         is_required: true,
-        content_json: JSON.stringify(templateForLessonType(payload.lesson_type), null, 2)
+        content_json: JSON.stringify(
+          payload.lesson_type === "video"
+            ? applyVideoDownloadFields(
+                templateForLessonType("video"),
+                readVideoDownloadUrl(templateForLessonType("video")),
+                readVideoDownloadLabel(templateForLessonType("video"))
+              )
+            : templateForLessonType(payload.lesson_type),
+          null,
+          2
+        )
       });
       setIsAdvancedEditorOpen(false);
       setTextBodyInput(readTextLessonBody(templateForLessonType("text")));
+      setCreateVideoDownloadUrlInput(readVideoDownloadUrl(templateForLessonType("video")));
+      setCreateVideoDownloadLabelInput(readVideoDownloadLabel(templateForLessonType("video")));
       setIsCreateOpen(false);
 
       await loadLessons({
@@ -363,6 +386,30 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
     };
   }
 
+  function updateCreateVideoContent(
+    patch: Record<string, unknown>,
+    nextDownloadUrl: string = createVideoDownloadUrlInput,
+    nextDownloadLabel: string = createVideoDownloadLabelInput
+  ) {
+    const parsed = parseJsonObject(createState.content_json) ?? {};
+    const hasVideoSource =
+      typeof parsed.embed_url === "string" ||
+      typeof parsed.stream_id === "string";
+    const base = hasVideoSource ? parsed : { ...templateForLessonType("video"), ...parsed };
+    const normalized = applyVideoDownloadFields(
+      {
+        ...base,
+        ...patch
+      },
+      nextDownloadUrl,
+      nextDownloadLabel
+    );
+    setCreateState((prev) => ({
+      ...prev,
+      content_json: JSON.stringify(normalized, null, 2)
+    }));
+  }
+
   function handleLessonTypeChange(nextType: InternalAdminLessonType) {
     if (nextType === "text") {
       const nextContent = { body: textBodyInput.trim() ? textBodyInput : readTextLessonBody(templateForLessonType("text")) };
@@ -375,11 +422,18 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
     }
 
     if (nextType === "video") {
-      const nextContent = templateForLessonType("video");
       setCreateState((prev) => ({
         ...prev,
         lesson_type: nextType,
-        content_json: JSON.stringify(nextContent, null, 2)
+        content_json: JSON.stringify(
+          applyVideoDownloadFields(
+            templateForLessonType("video"),
+            createVideoDownloadUrlInput,
+            createVideoDownloadLabelInput
+          ),
+          null,
+          2
+        )
       }));
       return;
     }
@@ -492,6 +546,34 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
 
             {createState.lesson_type === "video" && (
               <div className="space-y-2 rounded-xl border border-brand-200 bg-brand-50/60 p-3 md:col-span-2">
+                <label className="space-y-1">
+                  <span className="text-xs uppercase tracking-[0.12em] text-ink-500">Download URL</span>
+                  <input
+                    type="url"
+                    value={createVideoDownloadUrlInput}
+                    onChange={(event) => {
+                      const nextValue = event.target.value;
+                      setCreateVideoDownloadUrlInput(nextValue);
+                      updateCreateVideoContent({}, nextValue, createVideoDownloadLabelInput);
+                    }}
+                    placeholder="https://... (PDF or MP3 link)"
+                    className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-xs uppercase tracking-[0.12em] text-ink-500">Download button label</span>
+                  <input
+                    type="text"
+                    value={createVideoDownloadLabelInput}
+                    onChange={(event) => {
+                      const nextValue = event.target.value;
+                      setCreateVideoDownloadLabelInput(nextValue);
+                      updateCreateVideoContent({}, createVideoDownloadUrlInput, nextValue);
+                    }}
+                    placeholder={DEFAULT_VIDEO_DOWNLOAD_LABEL}
+                    className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none"
+                  />
+                </label>
                 <p className="text-xs uppercase tracking-[0.12em] text-brand-700">Video workflow</p>
                 <p className="text-sm text-ink-700">
                   This creates a <strong>draft video lesson</strong>. After creation, attach real stream metadata from
@@ -538,6 +620,13 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
                       const parsed = parseJsonObject(nextValue);
                       if (parsed) {
                         setTextBodyInput(readTextLessonBody(parsed));
+                      }
+                    }
+                    if (createState.lesson_type === "video") {
+                      const parsed = parseJsonObject(nextValue);
+                      if (parsed) {
+                        setCreateVideoDownloadUrlInput(readVideoDownloadUrl(parsed));
+                        setCreateVideoDownloadLabelInput(readVideoDownloadLabel(parsed));
                       }
                     }
                   }}
@@ -610,7 +699,7 @@ export function AdminLessonsManager({ initialData }: AdminLessonsManagerProps) {
         <AdminCrudListTopBar
           filters={
             <form
-              className="grid w-full gap-2 md:grid-cols-2 xl:max-w-5xl xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_160px_auto]"
+              className="grid w-full gap-2 lg:grid-cols-2 xl:max-w-5xl 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_160px_auto]"
               onSubmit={handleSearchSubmit}
             >
               <input
@@ -763,12 +852,15 @@ type AdminLessonRowProps = {
 };
 
 function AdminLessonRow({ lesson, onLessonUpdated, onLessonDeleted }: AdminLessonRowProps) {
+  const isVideoLesson = lesson.lesson_type === "video";
   const isTextLesson = lesson.lesson_type === "text";
   const [title, setTitle] = useState(lesson.title);
   const [orderIndex, setOrderIndex] = useState(String(lesson.order_index));
   const [isRequired, setIsRequired] = useState(lesson.is_required);
   const [contentJson, setContentJson] = useState(JSON.stringify(lesson.content, null, 2));
   const [textBodyInput, setTextBodyInput] = useState(readTextLessonBody(lesson.content));
+  const [videoDownloadUrlInput, setVideoDownloadUrlInput] = useState(readVideoDownloadUrl(lesson.content));
+  const [videoDownloadLabelInput, setVideoDownloadLabelInput] = useState(readVideoDownloadLabel(lesson.content));
   const [isAdvancedEditorOpen, setIsAdvancedEditorOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
@@ -776,6 +868,19 @@ function AdminLessonRow({ lesson, onLessonUpdated, onLessonDeleted }: AdminLesso
   const [isDeletePending, setIsDeletePending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  function updateVideoContentJson(
+    nextDownloadUrl: string = videoDownloadUrlInput,
+    nextDownloadLabel: string = videoDownloadLabelInput
+  ) {
+    const parsed = parseJsonObject(contentJson) ?? {};
+    const hasVideoSource =
+      typeof parsed.embed_url === "string" ||
+      typeof parsed.stream_id === "string";
+    const base = hasVideoSource ? parsed : { ...templateForLessonType("video"), ...parsed };
+    const normalized = applyVideoDownloadFields(base, nextDownloadUrl, nextDownloadLabel);
+    setContentJson(JSON.stringify(normalized, null, 2));
+  }
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -843,6 +948,10 @@ function AdminLessonRow({ lesson, onLessonUpdated, onLessonDeleted }: AdminLesso
       setContentJson(JSON.stringify(body.content, null, 2));
       if (isTextLesson) {
         setTextBodyInput(readTextLessonBody(body.content));
+      }
+      if (isVideoLesson) {
+        setVideoDownloadUrlInput(readVideoDownloadUrl(body.content));
+        setVideoDownloadLabelInput(readVideoDownloadLabel(body.content));
       }
       setSuccess("Saved.");
     } catch {
@@ -920,8 +1029,8 @@ function AdminLessonRow({ lesson, onLessonUpdated, onLessonDeleted }: AdminLesso
       />
 
       {isExpanded && (
-        <div className="mt-3 grid gap-3 rounded-xl border border-surface-200 bg-white/80 p-3 md:grid-cols-[minmax(0,1fr)_120px_140px_120px]">
-          <label className="space-y-1 md:col-span-4">
+        <div className="mt-3 grid gap-3 rounded-xl border border-surface-200 bg-white/80 p-3 lg:grid-cols-[minmax(0,1fr)_120px_140px_120px]">
+          <label className="space-y-1 lg:col-span-4">
             <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Title</span>
             <input
               type="text"
@@ -973,7 +1082,7 @@ function AdminLessonRow({ lesson, onLessonUpdated, onLessonDeleted }: AdminLesso
           </button>
 
           {isTextLesson ? (
-            <div className="space-y-2 md:col-span-4">
+            <div className="space-y-2 lg:col-span-4">
               <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Lesson body</span>
               <RichTextComposer
                 value={textBodyInput}
@@ -1006,8 +1115,63 @@ function AdminLessonRow({ lesson, onLessonUpdated, onLessonDeleted }: AdminLesso
                 />
               )}
             </div>
+          ) : isVideoLesson ? (
+            <div className="space-y-2 lg:col-span-4">
+              <div className="grid gap-2 lg:grid-cols-2">
+                <label className="space-y-1">
+                  <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Download URL</span>
+                  <input
+                    type="url"
+                    value={videoDownloadUrlInput}
+                    onChange={(event) => {
+                      const nextValue = event.target.value;
+                      setVideoDownloadUrlInput(nextValue);
+                      updateVideoContentJson(nextValue, videoDownloadLabelInput);
+                    }}
+                    placeholder="https://... (PDF or MP3 link)"
+                    className="w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 text-sm text-ink-900 outline-none"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Download button label</span>
+                  <input
+                    type="text"
+                    value={videoDownloadLabelInput}
+                    onChange={(event) => {
+                      const nextValue = event.target.value;
+                      setVideoDownloadLabelInput(nextValue);
+                      updateVideoContentJson(videoDownloadUrlInput, nextValue);
+                    }}
+                    placeholder={DEFAULT_VIDEO_DOWNLOAD_LABEL}
+                    className="w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 text-sm text-ink-900 outline-none"
+                  />
+                </label>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAdvancedEditorOpen((prev) => !prev)}
+                className="rounded-lg border border-surface-200 bg-white px-2.5 py-1.5 text-xs font-medium text-ink-700 transition hover:bg-surface-100"
+              >
+                {isAdvancedEditorOpen ? "Hide advanced JSON" : "Advanced JSON"}
+              </button>
+              {isAdvancedEditorOpen && (
+                <textarea
+                  value={contentJson}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    setContentJson(next);
+                    const parsed = parseJsonObject(next);
+                    if (parsed) {
+                      setVideoDownloadUrlInput(readVideoDownloadUrl(parsed));
+                      setVideoDownloadLabelInput(readVideoDownloadLabel(parsed));
+                    }
+                  }}
+                  className="min-h-24 w-full rounded-lg border border-surface-200 bg-white px-2.5 py-2 font-mono text-xs text-ink-900 outline-none sm:min-h-32"
+                />
+              )}
+            </div>
           ) : (
-            <label className="space-y-1 md:col-span-4">
+            <label className="space-y-1 lg:col-span-4">
               <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Content JSON</span>
               <textarea
                 value={contentJson}
@@ -1067,6 +1231,30 @@ function parseJsonObject(raw: string): Record<string, unknown> | null {
 
 function canonicalJson(value: Record<string, unknown>): string {
   return JSON.stringify(value);
+}
+
+function applyVideoDownloadFields(
+  content: Record<string, unknown>,
+  rawDownloadUrl: string,
+  rawDownloadLabel: string
+): Record<string, unknown> {
+  const next = { ...content };
+  const downloadUrl = rawDownloadUrl.trim();
+  const downloadLabel = rawDownloadLabel.trim();
+
+  if (!downloadUrl) {
+    delete next.download_url;
+    delete next.download_label;
+    return next;
+  }
+
+  next.download_url = downloadUrl;
+  if (downloadLabel) {
+    next.download_label = downloadLabel;
+  } else {
+    delete next.download_label;
+  }
+  return next;
 }
 
 function templateForLessonType(lessonType: InternalAdminLessonType): Record<string, unknown> {

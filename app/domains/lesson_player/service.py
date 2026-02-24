@@ -168,12 +168,21 @@ def _build_error_payload(code: str, message: str, retryable: bool) -> dict[str, 
     }
 
 
+def _normalize_optional_str(value: object) -> str | None:
+    if not isinstance(value, str):
+        return None
+    normalized = value.strip()
+    return normalized or None
+
+
 def _build_video_playback(content: dict) -> tuple[dict[str, object], int]:
     provider = content.get("provider")
     stream_id = content.get("stream_id")
     thumbnail_url = content.get("thumbnail_url")
     duration_seconds = content.get("duration_seconds")
     allow_resume = content.get("allow_resume")
+    download_url = _normalize_optional_str(content.get("download_url"))
+    download_label = _normalize_optional_str(content.get("download_label"))
 
     if provider != "cloudflare_stream":
         raise InvalidVideoContentError
@@ -187,6 +196,8 @@ def _build_video_playback(content: dict) -> tuple[dict[str, object], int]:
         raise InvalidVideoContentError
 
     resume_enabled = bool(allow_resume) if allow_resume is not None else False
+    if download_url is None:
+        download_label = None
 
     return (
         {
@@ -197,6 +208,8 @@ def _build_video_playback(content: dict) -> tuple[dict[str, object], int]:
                 "dash_url": DASH_URL_TEMPLATE.format(stream_id=stream_id),
             },
             "poster_url": thumbnail_url,
+            "download_url": download_url,
+            "download_label": download_label,
             "autoplay_allowed": False,
             "resume": {
                 "enabled": resume_enabled,
