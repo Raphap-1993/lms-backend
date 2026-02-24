@@ -1,4 +1,5 @@
 import uuid
+from types import SimpleNamespace
 
 import pytest
 
@@ -123,6 +124,23 @@ def _quiz_lesson(section_id: uuid.UUID, order_index: int, title: str) -> Lesson:
     )
 
 
+def _player_row(
+    lesson: Lesson,
+    completed_flag: bool | None,
+    target_lesson_id: uuid.UUID,
+) -> SimpleNamespace:
+    return SimpleNamespace(
+        lesson_id=lesson.id,
+        section_id=lesson.section_id,
+        lesson_title=lesson.title,
+        lesson_type=lesson.lesson_type,
+        is_required=lesson.is_required,
+        lesson_updated_at=lesson.updated_at,
+        is_completed=completed_flag,
+        target_content=lesson.content if lesson.id == target_lesson_id else None,
+    )
+
+
 def test_locked_lesson_returns_blocked_state() -> None:
     course_id = uuid.uuid4()
     enrollment = _enrollment(course_id)
@@ -131,8 +149,8 @@ def test_locked_lesson_returns_blocked_state() -> None:
     second = _text_lesson(section.id, 2, "Text 2")
 
     rows = [
-        (section.order_index, first, False),
-        (section.order_index, second, None),
+        _player_row(first, False, second.id),
+        _player_row(second, None, second.id),
     ]
     db = FakeSession(scalar_queue=[[enrollment]], rows=rows)
 
@@ -152,7 +170,7 @@ def test_unlocked_video_ready() -> None:
     section = _section(course_id, 1)
     lesson = _video_lesson(section.id, 1, "Video 1")
 
-    rows = [(section.order_index, lesson, None)]
+    rows = [_player_row(lesson, None, lesson.id)]
     db = FakeSession(scalar_queue=[[enrollment]], rows=rows)
 
     result = service.get_lesson_player(db, enrollment.id, lesson.id)
@@ -177,7 +195,7 @@ def test_video_payload_ignores_optional_description_for_playback_contract() -> N
         description_html="<p>Breve descripcion del video.</p>",
     )
 
-    rows = [(section.order_index, lesson, None)]
+    rows = [_player_row(lesson, None, lesson.id)]
     db = FakeSession(scalar_queue=[[enrollment]], rows=rows)
 
     result = service.get_lesson_player(db, enrollment.id, lesson.id)
@@ -197,7 +215,7 @@ def test_video_payload_includes_optional_download_fields() -> None:
         download_label="Download manual",
     )
 
-    rows = [(section.order_index, lesson, None)]
+    rows = [_player_row(lesson, None, lesson.id)]
     db = FakeSession(scalar_queue=[[enrollment]], rows=rows)
 
     result = service.get_lesson_player(db, enrollment.id, lesson.id)
@@ -214,7 +232,7 @@ def test_video_payload_ignores_invalid_optional_download_fields() -> None:
     lesson.content["download_url"] = 42  # type: ignore[assignment]
     lesson.content["download_label"] = {"label": "bad"}  # type: ignore[assignment]
 
-    rows = [(section.order_index, lesson, None)]
+    rows = [_player_row(lesson, None, lesson.id)]
     db = FakeSession(scalar_queue=[[enrollment]], rows=rows)
 
     result = service.get_lesson_player(db, enrollment.id, lesson.id)
@@ -230,7 +248,7 @@ def test_completed_lesson_completed_state() -> None:
     section = _section(course_id, 1)
     lesson = _video_lesson(section.id, 1, "Video 1")
 
-    rows = [(section.order_index, lesson, True)]
+    rows = [_player_row(lesson, True, lesson.id)]
     db = FakeSession(scalar_queue=[[enrollment]], rows=rows)
 
     result = service.get_lesson_player(db, enrollment.id, lesson.id)
@@ -248,7 +266,7 @@ def test_quiz_failed_ready_not_completed() -> None:
     section = _section(course_id, 1)
     lesson = _quiz_lesson(section.id, 1, "Quiz 1")
 
-    rows = [(section.order_index, lesson, False)]
+    rows = [_player_row(lesson, False, lesson.id)]
     db = FakeSession(scalar_queue=[[enrollment]], rows=rows)
 
     result = service.get_lesson_player(db, enrollment.id, lesson.id)
@@ -265,7 +283,7 @@ def test_invalid_video_returns_error_state() -> None:
     section = _section(course_id, 1)
     lesson = _video_lesson(section.id, 1, "Video 1", valid=False)
 
-    rows = [(section.order_index, lesson, None)]
+    rows = [_player_row(lesson, None, lesson.id)]
     db = FakeSession(scalar_queue=[[enrollment]], rows=rows)
 
     result = service.get_lesson_player(db, enrollment.id, lesson.id)
@@ -283,7 +301,7 @@ def test_enrollment_inactive_returns_blocked_state() -> None:
     section = _section(course_id, 1)
     lesson = _video_lesson(section.id, 1, "Video 1")
 
-    rows = [(section.order_index, lesson, None)]
+    rows = [_player_row(lesson, None, lesson.id)]
     db = FakeSession(scalar_queue=[[enrollment]], rows=rows)
 
     result = service.get_lesson_player(db, enrollment.id, lesson.id)
@@ -301,7 +319,7 @@ def test_lesson_not_in_course_raises() -> None:
     other = _video_lesson(section.id, 1, "Video 1")
     requested = uuid.uuid4()
 
-    rows = [(section.order_index, other, None)]
+    rows = [_player_row(other, None, requested)]
     db = FakeSession(scalar_queue=[[enrollment]], rows=rows)
 
     with pytest.raises(service.LessonNotInCourseError):

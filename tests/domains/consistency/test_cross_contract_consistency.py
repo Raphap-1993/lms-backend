@@ -1,6 +1,5 @@
 import uuid
-
-import pytest
+from types import SimpleNamespace
 
 from app.domains.courses.models import Course
 from app.domains.course_curriculum import service as curriculum_service
@@ -9,7 +8,6 @@ from app.domains.enrollments.models import Enrollment
 from app.domains.lessons.models import Lesson
 from app.domains.navigation import service as navigation_service
 from app.domains.navigation_read import service as navigation_read_service
-from app.domains.progress import service as progress_service
 from app.domains.sections.models import Section
 
 
@@ -19,6 +17,9 @@ class FakeResult:
 
     def all(self):
         return list(self._rows)
+
+    def first(self):
+        return self._rows[0] if self._rows else None
 
 
 class DashboardSession:
@@ -30,11 +31,12 @@ class DashboardSession:
 
 
 class CurriculumSession:
-    def __init__(self, execute_rows=None):
-        self._execute_rows = list(execute_rows or [])
+    def __init__(self, execute_queue=None):
+        self._execute_queue = list(execute_queue or [])
 
     def execute(self, stmt):
-        return FakeResult(self._execute_rows)
+        rows = self._execute_queue.pop(0) if self._execute_queue else []
+        return FakeResult(rows)
 
 
 class FakeScalarResult:
@@ -104,7 +106,7 @@ def _lesson(section_id: uuid.UUID, order_index: int, title: str) -> Lesson:
     )
 
 
-def test_next_lesson_consistency_across_contracts(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_next_lesson_consistency_across_contracts() -> None:
     course_id = uuid.uuid4()
     enrollment_id = uuid.uuid4()
     user_id = uuid.uuid4()
@@ -133,18 +135,12 @@ def test_next_lesson_consistency_across_contracts(monkeypatch: pytest.MonkeyPatc
         (course, section, second, None),
     ]
 
-    monkeypatch.setattr(
-        progress_service,
-        "calculate_course_progress",
-        lambda db, enrollment_id: {
-            "course_id": course_id,
-            "progress_percent": 50,
-            "total_required_lessons": 2,
-            "completed_required_lessons": 1,
-        },
+    curriculum_db = CurriculumSession(
+        execute_queue=[
+            [SimpleNamespace(course_id=course_id, is_active=True)],
+            curriculum_rows,
+        ]
     )
-
-    curriculum_db = CurriculumSession(execute_rows=curriculum_rows)
     curriculum = curriculum_service.get_course_curriculum(
         curriculum_db,
         course_id,
