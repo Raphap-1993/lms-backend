@@ -4,10 +4,12 @@ Usage:
     python -m app.scripts.seed_icaro_official_quizzes --course-title Icaro
     python -m app.scripts.seed_icaro_official_quizzes --course-id <uuid>
     python -m app.scripts.seed_icaro_official_quizzes --dry-run
+    python -m app.scripts.seed_icaro_official_quizzes --course-id <uuid> --section-order-offset 1
 
 Behavior:
 - Reads quiz modules from app/scripts/data/icaro_official_quizzes.json
 - Maps each module to a course section by `section_order_index`
+- Auto-shifts by +1 when the course has an INTRO section at order 1
 - Upserts one quiz lesson per module by title + section
 - Leaves existing video lessons untouched
 """
@@ -227,6 +229,30 @@ def _load_sections_by_order(db: Session, course_id: uuid.UUID) -> dict[int, Sect
     return {section.order_index: section for section in sections}
 
 
+def _resolve_section_order_offset(
+    *,
+    modules_count: int,
+    sections_by_order: dict[int, Section],
+    explicit_offset: int | None,
+) -> int:
+    if explicit_offset is not None:
+        if explicit_offset < 0:
+            raise SeedError("section_order_offset must be >= 0")
+        return explicit_offset
+
+    first_section = sections_by_order.get(1)
+    if first_section is None:
+        return 0
+
+    if len(sections_by_order) != modules_count + 1:
+        return 0
+
+    normalized_title = first_section.title.strip().lower()
+    if normalized_title.startswith("intro"):
+        return 1
+    return 0
+
+
 def _find_existing_quiz(db: Session, section_id: uuid.UUID, quiz_title: str) -> Lesson | None:
     stmt = (
         select(Lesson)
@@ -238,11 +264,42 @@ def _find_existing_quiz(db: Session, section_id: uuid.UUID, quiz_title: str) -> 
     return db.scalars(stmt).first()
 
 
+def _find_existing_quiz_in_course(db: Session, course_id: uuid.UUID, quiz_title: str) -> Lesson | None:
+    stmt = (
+        select(Lesson)
+        .join(Section, Section.id == Lesson.section_id)
+        .where(Section.course_id == course_id)
+        .where(Lesson.lesson_type == "quiz")
+        .where(func.lower(Lesson.title) == quiz_title.strip().lower())
+        .order_by(Lesson.created_at.asc())
+    )
+    matches = list(db.scalars(stmt).all())
+    if len(matches) > 1:
+        raise SeedError(
+            f"Found multiple quizzes with title='{quiz_title.strip()}' in course={course_id}. "
+            "Deduplicate manually before importing."
+        )
+    return matches[0] if matches else None
+
+
 def _next_section_order_index(db: Session, section_id: uuid.UUID) -> int:
     current_max = db.execute(
         select(func.coalesce(func.max(Lesson.order_index), 0)).where(Lesson.section_id == section_id)
     ).scalar_one()
     return int(current_max) + 1
+
+
+def _preferred_quiz_order_index(db: Session, section_id: uuid.UUID) -> int:
+    preferred_order_index = 2
+    occupied = db.execute(
+        select(func.count())
+        .select_from(Lesson)
+        .where(Lesson.section_id == section_id)
+        .where(Lesson.order_index == preferred_order_index)
+    ).scalar_one()
+    if int(occupied or 0) == 0:
+        return preferred_order_index
+    return _next_section_order_index(db, section_id)
 
 
 def run(
@@ -251,6 +308,7 @@ def run(
     course_title: str,
     fixture_path: Path,
     dry_run: bool,
+    section_order_offset: int | None = None,
 ) -> None:
     from app.db.session import SessionLocal
 
@@ -264,13 +322,35 @@ def run(
     with SessionLocal() as db:
         course = _resolve_course(db, course_id=course_id, course_title=course_title)
         sections_by_order = _load_sections_by_order(db, course.id)
+        effective_section_order_offset = _resolve_section_order_offset(
+            modules_count=len(modules),
+            sections_by_order=sections_by_order,
+            explicit_offset=section_order_offset,
+        )
+        if effective_section_order_offset > 0:
+            print(
+                "[info] "
+                f"applying section_order_offset={effective_section_order_offset} "
+                "for module -> section mapping"
+            )
 
+        validated_modules: list[dict[str, Any]] = []
         for module in modules:
             if not isinstance(module, dict):
                 raise SeedError("Each module in fixture must be an object")
+            validated_modules.append(module)
+
+        ordered_modules = sorted(
+            validated_modules,
+            key=lambda payload: _required_int(payload, "module_number"),
+            reverse=True,
+        )
+
+        for module in ordered_modules:
 
             module_number = _required_int(module, "module_number")
-            section_order_index = _required_int(module, "section_order_index")
+            fixture_section_order_index = _required_int(module, "section_order_index")
+            section_order_index = fixture_section_order_index + effective_section_order_offset
             module_title = _required_str(module, "module_title")
             quiz_title = (
                 module.get("quiz_title")
@@ -282,12 +362,15 @@ def run(
             section = sections_by_order.get(section_order_index)
             if section is None:
                 raise SeedError(
-                    f"Module {module_number} expected section with order_index={section_order_index}, "
+                    f"Module {module_number} expected section with order_index={section_order_index} "
+                    f"(fixture={fixture_section_order_index}, offset={effective_section_order_offset}), "
                     "but it does not exist in the course"
                 )
 
             content = build_quiz_content(module)
             existing = _find_existing_quiz(db, section.id, quiz_title)
+            if existing is None:
+                existing = _find_existing_quiz_in_course(db, course.id, quiz_title)
 
             if existing is None:
                 lesson = Lesson(
@@ -295,7 +378,7 @@ def run(
                     title=quiz_title.strip(),
                     lesson_type="quiz",
                     content=content,
-                    order_index=_next_section_order_index(db, section.id),
+                    order_index=_preferred_quiz_order_index(db, section.id),
                     is_required=is_required,
                 )
                 db.add(lesson)
@@ -308,6 +391,10 @@ def run(
 
             changed = False
             normalized_title = quiz_title.strip()
+            if existing.section_id != section.id:
+                existing.section_id = section.id
+                existing.order_index = _preferred_quiz_order_index(db, section.id)
+                changed = True
             if existing.title != normalized_title:
                 existing.title = normalized_title
                 changed = True
@@ -369,6 +456,15 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Validate and print actions without persisting DB changes.",
     )
+    parser.add_argument(
+        "--section-order-offset",
+        type=int,
+        default=None,
+        help=(
+            "Optional offset added to fixture section_order_index values. "
+            "When omitted, script auto-detects +1 if section #1 looks like an introduction."
+        ),
+    )
     return parser.parse_args()
 
 
@@ -379,6 +475,7 @@ def main() -> None:
         course_title=args.course_title,
         fixture_path=args.fixture_path,
         dry_run=args.dry_run,
+        section_order_offset=args.section_order_offset,
     )
 
 
