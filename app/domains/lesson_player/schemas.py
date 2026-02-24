@@ -105,6 +105,8 @@ class VideoPlaybackRead(BaseModel):
     stream_id: str
     playback: VideoPlaybackUrlsRead
     poster_url: str
+    download_url: str | None = None
+    download_label: str | None = None
     autoplay_allowed: bool
     resume: VideoResumeRead
     completion_trigger: VideoCompletionTriggerRead

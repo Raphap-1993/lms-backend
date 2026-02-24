@@ -156,6 +156,8 @@ export type LessonPlayerRead = {
     stream_id: string;
     playback: { hls_url: string; dash_url: string | null };
     poster_url: string;
+    download_url: string | null;
+    download_label: string | null;
     autoplay_allowed: boolean;
     resume: { enabled: boolean; start_position_seconds: number };
     completion_trigger: { type: "percent" | "end"; threshold_percent: number | null };
@@ -323,7 +325,7 @@ export type InternalAdminUsersRead = {
 
 export type InternalAdminUserCreateRequest = {
   email: string;
-  password: string;
+  password?: string;
   role: "student" | "instructor" | "admin";
   is_active: boolean;
 };

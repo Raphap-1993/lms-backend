@@ -61,6 +61,8 @@ def _video_lesson(
     title: str,
     valid: bool = True,
     description_html: str | None = None,
+    download_url: str | None = None,
+    download_label: str | None = None,
 ) -> Lesson:
     content = {
         "provider": "cloudflare_stream",
@@ -71,6 +73,10 @@ def _video_lesson(
     }
     if description_html is not None:
         content["description_html"] = description_html
+    if download_url is not None:
+        content["download_url"] = download_url
+    if download_label is not None:
+        content["download_label"] = download_label
     return Lesson(
         id=uuid.uuid4(),
         section_id=section_id,
@@ -177,6 +183,45 @@ def test_video_payload_ignores_optional_description_for_playback_contract() -> N
     result = service.get_lesson_player(db, enrollment.id, lesson.id)
 
     assert "description_html" not in result["video"]
+
+
+def test_video_payload_includes_optional_download_fields() -> None:
+    course_id = uuid.uuid4()
+    enrollment = _enrollment(course_id)
+    section = _section(course_id, 1)
+    lesson = _video_lesson(
+        section.id,
+        1,
+        "Video with resource",
+        download_url="https://drive.google.com/file/d/abc/view",
+        download_label="Download manual",
+    )
+
+    rows = [(section.order_index, lesson, None)]
+    db = FakeSession(scalar_queue=[[enrollment]], rows=rows)
+
+    result = service.get_lesson_player(db, enrollment.id, lesson.id)
+
+    assert result["video"]["download_url"] == "https://drive.google.com/file/d/abc/view"
+    assert result["video"]["download_label"] == "Download manual"
+
+
+def test_video_payload_ignores_invalid_optional_download_fields() -> None:
+    course_id = uuid.uuid4()
+    enrollment = _enrollment(course_id)
+    section = _section(course_id, 1)
+    lesson = _video_lesson(section.id, 1, "Video with invalid optional fields")
+    lesson.content["download_url"] = 42  # type: ignore[assignment]
+    lesson.content["download_label"] = {"label": "bad"}  # type: ignore[assignment]
+
+    rows = [(section.order_index, lesson, None)]
+    db = FakeSession(scalar_queue=[[enrollment]], rows=rows)
+
+    result = service.get_lesson_player(db, enrollment.id, lesson.id)
+
+    assert result["player_state"] == "ready"
+    assert result["video"]["download_url"] is None
+    assert result["video"]["download_label"] is None
 
 
 def test_completed_lesson_completed_state() -> None:
