@@ -63,6 +63,7 @@ import type {
 } from "@/lib/types";
 
 const API_BASE = resolveApiBaseUrl();
+const BACKEND_FETCH_TIMEOUT_MS = resolveBackendFetchTimeoutMs();
 
 export class BackendApiError extends Error {
   readonly status: number;
@@ -101,13 +102,26 @@ async function backendFetch<T>(path: string, options: BackendFetchOptions = {}):
     requestHeaders.set("Authorization", `Bearer ${token}`);
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...requestInit,
-    method: method ?? (body ? "POST" : "GET"),
-    headers: requestHeaders,
-    cache: "no-store",
-    body: typeof body === "undefined" ? undefined : JSON.stringify(body)
-  });
+  const controller = new AbortController();
+  const timeoutHandle = setTimeout(() => controller.abort(), BACKEND_FETCH_TIMEOUT_MS);
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...requestInit,
+      method: method ?? (body ? "POST" : "GET"),
+      headers: requestHeaders,
+      cache: "no-store",
+      signal: controller.signal,
+      body: typeof body === "undefined" ? undefined : JSON.stringify(body)
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new BackendApiError(504, "Backend request timed out");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutHandle);
+  }
 
   if (!response.ok) {
     throw new BackendApiError(response.status, await buildErrorMessage(response));
@@ -166,6 +180,15 @@ function resolveApiBaseUrl(): string {
   throw new Error(
     "Missing backend base URL. Set one of: API_BASE_URL, NEXT_PUBLIC_API_URL, NEXT_PUBLIC_API_BASE_URL."
   );
+}
+
+function resolveBackendFetchTimeoutMs(): number {
+  const raw = process.env.BACKEND_FETCH_TIMEOUT_MS?.trim();
+  const parsed = raw ? Number(raw) : NaN;
+  if (Number.isFinite(parsed) && parsed >= 1000) {
+    return Math.floor(parsed);
+  }
+  return 12000;
 }
 
 export function loginWithPassword(payload: LoginRequest): Promise<AuthTokenPairRead> {
