@@ -95,19 +95,39 @@ def _resolve_next_lesson(
     }
 
 
+def _get_enrollment_course(
+    db: Session,
+    enrollment_id: uuid.UUID,
+) -> tuple[uuid.UUID, bool] | None:
+    stmt = (
+        select(
+            Enrollment.course_id.label("course_id"),
+            Enrollment.is_active.label("is_active"),
+        )
+        .where(Enrollment.id == enrollment_id)
+        .limit(1)
+    )
+    row = db.execute(stmt).first()
+    if row is None:
+        return None
+    return row.course_id, bool(row.is_active)
+
+
 def get_course_curriculum(
     db: Session,
     course_id: uuid.UUID,
     enrollment_id: uuid.UUID,
 ) -> dict[str, object]:
     """Build course curriculum for a student enrollment."""
-    progress_summary = progress_service.calculate_course_progress(db, enrollment_id)
-    if progress_summary["course_id"] != course_id:
-        raise EnrollmentCourseMismatchError
+    enrollment_meta = _get_enrollment_course(db, enrollment_id)
+    if enrollment_meta is None:
+        raise progress_service.EnrollmentNotFoundError
 
-    progress_percent = progress_summary["progress_percent"]
-    total_required = progress_summary["total_required_lessons"]
-    completed_required = progress_summary["completed_required_lessons"]
+    enrollment_course_id, enrollment_is_active = enrollment_meta
+    if not enrollment_is_active:
+        raise progress_service.EnrollmentNotActiveError
+    if enrollment_course_id != course_id:
+        raise EnrollmentCourseMismatchError
 
     stmt = (
         select(
@@ -117,7 +137,6 @@ def get_course_curriculum(
             Progress.is_completed.label("is_completed"),
         )
         .select_from(Course)
-        .join(Enrollment, Enrollment.course_id == Course.id)
         .outerjoin(Section, Section.course_id == Course.id)
         .outerjoin(Lesson, Lesson.section_id == Section.id)
         .outerjoin(
@@ -128,7 +147,6 @@ def get_course_curriculum(
             ),
         )
         .where(Course.id == course_id)
-        .where(Enrollment.id == enrollment_id)
         .order_by(Section.order_index, Lesson.order_index)
     )
 
@@ -143,6 +161,20 @@ def get_course_curriculum(
         if section is None or lesson is None:
             continue
         lesson_rows.append((lesson, completed_flag, section))
+
+    total_required = 0
+    completed_required = 0
+    for lesson, completed_flag, _section in lesson_rows:
+        if not lesson.is_required:
+            continue
+        total_required += 1
+        if bool(completed_flag):
+            completed_required += 1
+
+    if total_required == 0:
+        progress_percent = 0
+    else:
+        progress_percent = int((completed_required / total_required) * 100)
 
     gated = lessons_service._compute_gating_sequence(
         [(lesson, completed_flag) for lesson, completed_flag, _ in lesson_rows]

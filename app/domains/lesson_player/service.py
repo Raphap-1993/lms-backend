@@ -1,5 +1,7 @@
 """Lesson player read model services."""
 
+from dataclasses import dataclass
+from datetime import datetime
 import uuid
 
 import sqlalchemy as sa
@@ -38,6 +40,16 @@ class InvalidTextContentError(Exception):
 
 class InvalidQuizContentError(Exception):
     """Raised when quiz lesson content is invalid."""
+
+
+@dataclass(frozen=True)
+class _LessonGateItem:
+    id: uuid.UUID
+    section_id: uuid.UUID
+    title: str
+    lesson_type: str
+    is_required: bool
+    updated_at: datetime | None
 
 
 def _get_enrollment(db: Session, enrollment_id: uuid.UUID) -> Enrollment | None:
@@ -305,11 +317,21 @@ def get_lesson_player(
 
     enrollment_inactive = not enrollment.is_active
 
+    target_content_expr = sa.case(
+        (Lesson.id == lesson_id, Lesson.content),
+        else_=sa.null(),
+    ).label("target_content")
+
     stmt = (
         select(
-            Section.order_index.label("section_order_index"),
-            Lesson,
+            Lesson.id.label("lesson_id"),
+            Lesson.section_id.label("section_id"),
+            Lesson.title.label("lesson_title"),
+            Lesson.lesson_type.label("lesson_type"),
+            Lesson.is_required.label("is_required"),
+            Lesson.updated_at.label("lesson_updated_at"),
             Progress.is_completed.label("is_completed"),
+            target_content_expr,
         )
         .select_from(Section)
         .join(Lesson, Lesson.section_id == Section.id)
@@ -328,9 +350,25 @@ def get_lesson_player(
     if not rows:
         raise LessonNotInCourseError
 
-    lesson_rows: list[tuple[Lesson, bool | None]] = [
-        (lesson, completed_flag) for _section_order, lesson, completed_flag in rows
-    ]
+    lesson_rows: list[tuple[_LessonGateItem, bool | None]] = []
+    target_content: dict | None = None
+    for row in rows:
+        lesson_rows.append(
+            (
+                _LessonGateItem(
+                    id=row.lesson_id,
+                    section_id=row.section_id,
+                    title=row.lesson_title,
+                    lesson_type=row.lesson_type,
+                    is_required=bool(row.is_required),
+                    updated_at=row.lesson_updated_at,
+                ),
+                row.is_completed,
+            )
+        )
+        if row.lesson_id == lesson_id and isinstance(row.target_content, dict):
+            target_content = row.target_content
+
     gated = lessons_service._compute_gating_sequence(lesson_rows)
 
     current_lesson_id: uuid.UUID | None = None
@@ -376,10 +414,11 @@ def get_lesson_player(
         "can_mark_complete": False,
         "can_submit_quiz": False,
     }
+    lesson_content = target_content if isinstance(target_content, dict) else None
 
     if not is_locked_effective:
         if lesson.lesson_type == "video":
-            if not isinstance(lesson.content, dict):
+            if lesson_content is None:
                 error_payload = _build_error_payload(
                     "VIDEO_UNAVAILABLE",
                     "Video content is unavailable",
@@ -387,7 +426,7 @@ def get_lesson_player(
                 )
             else:
                 try:
-                    video_payload, duration_seconds = _build_video_playback(lesson.content)
+                    video_payload, duration_seconds = _build_video_playback(lesson_content)
                     base_actions["can_play"] = True
                     base_actions["can_seek"] = True
                     base_actions["can_mark_complete"] = not is_completed
@@ -399,7 +438,7 @@ def get_lesson_player(
                         False,
                     )
         elif lesson.lesson_type == "text":
-            if not isinstance(lesson.content, dict):
+            if lesson_content is None:
                 error_payload = _build_error_payload(
                     "CONTENT_NOT_FOUND",
                     "Text content is unavailable",
@@ -407,7 +446,7 @@ def get_lesson_player(
                 )
             else:
                 try:
-                    text_payload = _build_text_payload(lesson.content)
+                    text_payload = _build_text_payload(lesson_content)
                     base_actions["can_mark_complete"] = not is_completed
                 except InvalidTextContentError:
                     error_payload = _build_error_payload(
@@ -416,7 +455,7 @@ def get_lesson_player(
                         False,
                     )
         elif lesson.lesson_type == "quiz":
-            if not isinstance(lesson.content, dict):
+            if lesson_content is None:
                 error_payload = _build_error_payload(
                     "QUIZ_INVALID",
                     "Quiz content is unavailable",
@@ -424,7 +463,7 @@ def get_lesson_player(
                 )
             else:
                 try:
-                    quiz_payload = _build_quiz_payload(lesson.content)
+                    quiz_payload = _build_quiz_payload(lesson_content)
                     base_actions["can_submit_quiz"] = not is_completed
                 except InvalidQuizContentError:
                     error_payload = _build_error_payload(

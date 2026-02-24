@@ -1,4 +1,5 @@
 import uuid
+from types import SimpleNamespace
 
 import pytest
 
@@ -16,13 +17,21 @@ class FakeResult:
     def all(self):
         return list(self._rows)
 
+    def first(self):
+        return self._rows[0] if self._rows else None
+
 
 class FakeSession:
-    def __init__(self, execute_rows=None):
-        self._execute_rows = list(execute_rows or [])
+    def __init__(self, execute_queue=None):
+        self._execute_queue = list(execute_queue or [])
 
     def execute(self, stmt):
-        return FakeResult(self._execute_rows)
+        rows = self._execute_queue.pop(0) if self._execute_queue else []
+        return FakeResult(rows)
+
+
+def _enrollment_row(course_id: uuid.UUID, is_active: bool = True) -> SimpleNamespace:
+    return SimpleNamespace(course_id=course_id, is_active=is_active)
 
 
 def _course(course_id: uuid.UUID) -> Course:
@@ -76,7 +85,7 @@ def _lesson(
     )
 
 
-def test_course_partially_completed(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_course_partially_completed() -> None:
     course_id = uuid.uuid4()
     enrollment_id = uuid.uuid4()
     course = _course(course_id)
@@ -89,18 +98,12 @@ def test_course_partially_completed(monkeypatch: pytest.MonkeyPatch) -> None:
         (course, section, second, None),
     ]
 
-    monkeypatch.setattr(
-        progress_service,
-        "calculate_course_progress",
-        lambda db, enrollment_id: {
-            "course_id": course_id,
-            "progress_percent": 50,
-            "total_required_lessons": 2,
-            "completed_required_lessons": 1,
-        },
+    db = FakeSession(
+        execute_queue=[
+            [_enrollment_row(course_id=course_id, is_active=True)],
+            rows,
+        ]
     )
-
-    db = FakeSession(execute_rows=rows)
     result = service.get_course_curriculum(db, course_id, enrollment_id)
 
     assert result["course"]["state"] == "in_progress"
@@ -112,7 +115,7 @@ def test_course_partially_completed(monkeypatch: pytest.MonkeyPatch) -> None:
     assert result["contract_version"] == "v1"
 
 
-def test_course_completed(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_course_completed() -> None:
     course_id = uuid.uuid4()
     enrollment_id = uuid.uuid4()
     course = _course(course_id)
@@ -125,26 +128,21 @@ def test_course_completed(monkeypatch: pytest.MonkeyPatch) -> None:
         (course, section, second, True),
     ]
 
-    monkeypatch.setattr(
-        progress_service,
-        "calculate_course_progress",
-        lambda db, enrollment_id: {
-            "course_id": course_id,
-            "progress_percent": 100,
-            "total_required_lessons": 2,
-            "completed_required_lessons": 2,
-        },
+    db = FakeSession(
+        execute_queue=[
+            [_enrollment_row(course_id=course_id, is_active=True)],
+            rows,
+        ]
     )
-
-    db = FakeSession(execute_rows=rows)
     result = service.get_course_curriculum(db, course_id, enrollment_id)
 
     assert result["course"]["state"] == "completed"
+    assert result["course"]["progress_percent"] == 100
     assert result["sections"][0]["lessons"][0]["primary_action"] == "none"
     assert result["next_lesson"]["lesson_id"] == second.id
 
 
-def test_lessons_blocked(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_lessons_blocked() -> None:
     course_id = uuid.uuid4()
     enrollment_id = uuid.uuid4()
     course = _course(course_id)
@@ -157,41 +155,58 @@ def test_lessons_blocked(monkeypatch: pytest.MonkeyPatch) -> None:
         (course, section, second, None),
     ]
 
-    monkeypatch.setattr(
-        progress_service,
-        "calculate_course_progress",
-        lambda db, enrollment_id: {
-            "course_id": course_id,
-            "progress_percent": 0,
-            "total_required_lessons": 2,
-            "completed_required_lessons": 0,
-        },
+    db = FakeSession(
+        execute_queue=[
+            [_enrollment_row(course_id=course_id, is_active=True)],
+            rows,
+        ]
     )
-
-    db = FakeSession(execute_rows=rows)
     result = service.get_course_curriculum(db, course_id, enrollment_id)
 
+    assert result["course"]["progress_percent"] == 0
     assert result["sections"][0]["lessons"][1]["is_locked"] is True
     assert result["sections"][0]["lessons"][1]["lesson_state"] == "locked"
     assert result["sections"][0]["lessons"][1]["primary_action"] == "none"
 
 
-def test_enrollment_inactive_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_enrollment_inactive_raises() -> None:
     course_id = uuid.uuid4()
     enrollment_id = uuid.uuid4()
 
-    def _raise(*args, **kwargs):
-        raise progress_service.EnrollmentNotActiveError
-
-    monkeypatch.setattr(progress_service, "calculate_course_progress", _raise)
-
-    db = FakeSession(execute_rows=[])
+    db = FakeSession(
+        execute_queue=[
+            [_enrollment_row(course_id=course_id, is_active=False)],
+        ]
+    )
 
     with pytest.raises(progress_service.EnrollmentNotActiveError):
         service.get_course_curriculum(db, course_id, enrollment_id)
 
 
-def test_section_and_lesson_order(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_enrollment_not_found_raises() -> None:
+    course_id = uuid.uuid4()
+    enrollment_id = uuid.uuid4()
+    db = FakeSession(execute_queue=[[]])
+
+    with pytest.raises(progress_service.EnrollmentNotFoundError):
+        service.get_course_curriculum(db, course_id, enrollment_id)
+
+
+def test_enrollment_course_mismatch_raises() -> None:
+    course_id = uuid.uuid4()
+    enrollment_id = uuid.uuid4()
+    other_course_id = uuid.uuid4()
+    db = FakeSession(
+        execute_queue=[
+            [_enrollment_row(course_id=other_course_id, is_active=True)],
+        ]
+    )
+
+    with pytest.raises(service.EnrollmentCourseMismatchError):
+        service.get_course_curriculum(db, course_id, enrollment_id)
+
+
+def test_section_and_lesson_order() -> None:
     course_id = uuid.uuid4()
     enrollment_id = uuid.uuid4()
     course = _course(course_id)
@@ -207,18 +222,12 @@ def test_section_and_lesson_order(monkeypatch: pytest.MonkeyPatch) -> None:
         (course, section_two, lesson_three, None),
     ]
 
-    monkeypatch.setattr(
-        progress_service,
-        "calculate_course_progress",
-        lambda db, enrollment_id: {
-            "course_id": course_id,
-            "progress_percent": 50,
-            "total_required_lessons": 3,
-            "completed_required_lessons": 2,
-        },
+    db = FakeSession(
+        execute_queue=[
+            [_enrollment_row(course_id=course_id, is_active=True)],
+            rows,
+        ]
     )
-
-    db = FakeSession(execute_rows=rows)
     result = service.get_course_curriculum(db, course_id, enrollment_id)
 
     assert result["sections"][0]["id"] == section_one.id
