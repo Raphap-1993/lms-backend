@@ -49,7 +49,9 @@ export default async function AdminLessonsPage({
       />
 
       <Card>
-        <AdminLessonsManager initialData={payload} />
+        <div className="min-w-0 overflow-x-auto">
+          <AdminLessonsManager initialData={payload} />
+        </div>
       </Card>
     </div>
   );

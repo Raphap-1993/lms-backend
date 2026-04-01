@@ -33,7 +33,7 @@ export async function StudentShell({ currentUserId, children }: StudentShellProp
   return (
     <div className="min-h-screen pb-6">
       <div className="mx-auto flex w-full max-w-[1460px] gap-4 px-3 pt-3 lg:px-6">
-        <aside className="hidden w-[286px] shrink-0 lg:block">
+        <aside className="hidden w-[286px] shrink-0 xl:block">
           <div className="sticky top-4 space-y-4">
             <div className="rounded-[26px] bg-gradient-to-b from-[var(--aya-sidebar-from)] to-[var(--aya-sidebar-to)] p-5 text-white shadow-[0_22px_44px_rgba(19,74,52,0.28)]">
               <Image src="/brand/aya-logo-white.png" alt="AYA logo" width={116} height={36} priority />
@@ -101,9 +101,13 @@ export async function StudentShell({ currentUserId, children }: StudentShellProp
                 <Link href="/courses" className={buttonVariants({ variant: "aya", size: "sm" })}>
                   Continue
                 </Link>
+                <Link href="/dashboard/profile" className={cn(buttonVariants({ variant: "aya-soft", size: "sm" }), "xl:hidden")}>
+                  Profile
+                </Link>
+                <LogoutButton className="hidden sm:inline-flex xl:hidden" />
               </div>
             </div>
-            <div className="mt-3 lg:hidden">
+            <div className="mt-3 xl:hidden">
               <StudentNavigation mobile />
             </div>
           </header>

@@ -148,6 +148,22 @@ def test_create_user_rolls_back_on_integrity_error() -> None:
     assert db.rollback_called is True
 
 
+def test_create_user_generates_password_when_missing(monkeypatch) -> None:
+    db = FakeSession()
+    monkeypatch.setattr(service, "generate_secure_password", lambda: "ServerGen1234")
+
+    created = service.create_user(
+        db,
+        AdminUserCreate(
+            email="new@example.com",
+            role=Role.STUDENT,
+        ),
+    )
+
+    assert verify_password("ServerGen1234", created.hashed_password) is True
+    assert db.commit_called is True
+
+
 def test_update_user_updates_admin_fields() -> None:
     current = _user(role=Role.STUDENT.value)
     db = FakeSession(scalar_items=[current])

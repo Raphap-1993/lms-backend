@@ -189,9 +189,9 @@ export function AdminSettingsManager({ initialData }: AdminSettingsManagerProps)
           role="dialog"
           aria-modal="true"
           aria-labelledby="integrations-manual-title"
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-ink-900/35 p-4"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-ink-900/35 p-3 sm:p-4"
         >
-          <div className="w-full max-w-2xl rounded-2xl border border-white/70 bg-white p-5 shadow-soft">
+          <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/70 bg-white p-4 shadow-soft sm:p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs uppercase tracking-[0.12em] text-brand-700">Quick guide</p>

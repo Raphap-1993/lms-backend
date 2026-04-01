@@ -223,23 +223,40 @@ def update_enrollment(
             if context:
                 user_email, course_title = context
                 login_url = notifications_service.build_login_url(frontend_base_url)
-                course_url = notifications_service.build_course_url(
-                    frontend_base_url,
-                    course_id=enrollment.course_id,
-                    enrollment_id=enrollment.id,
-                )
-                content = build_enrollment_status_email(
-                    recipient_email=user_email,
-                    course_title=course_title,
-                    is_active=enrollment.is_active,
-                    course_url=course_url,
-                    login_url=login_url,
-                )
+                if enrollment.is_active:
+                    token = password_reset_service.issue_token(
+                        db,
+                        user_id=enrollment.user_id,
+                        purpose="password_reset",
+                        created_by=None,
+                    )
+                    set_password_url = notifications_service.build_set_password_url(frontend_base_url, token)
+                    content = build_enrollment_email(
+                        recipient_email=user_email,
+                        course_title=course_title,
+                        set_password_url=set_password_url,
+                        login_url=login_url,
+                    )
+                    event_type = "enrollment_confirmation"
+                else:
+                    course_url = notifications_service.build_course_url(
+                        frontend_base_url,
+                        course_id=enrollment.course_id,
+                        enrollment_id=enrollment.id,
+                    )
+                    content = build_enrollment_status_email(
+                        recipient_email=user_email,
+                        course_title=course_title,
+                        is_active=False,
+                        course_url=course_url,
+                        login_url=login_url,
+                    )
+                    event_type = "enrollment_status_changed"
                 notifications_service.enqueue_email(
                     background_tasks=background_tasks,
                     to_email=user_email,
                     content=content,
-                    event_type="enrollment_status_changed",
+                    event_type=event_type,
                     entity_id=str(enrollment.id),
                 )
         except Exception as exc:

@@ -324,7 +324,7 @@ export function AdminSectionsManager({ initialData }: AdminSectionsManagerProps)
         <AdminCrudListTopBar
           filters={
             <form
-              className="grid w-full gap-2 md:grid-cols-2 lg:max-w-4xl lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+              className="grid w-full gap-2 lg:grid-cols-2 xl:max-w-4xl 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
               onSubmit={handleSearchSubmit}
             >
               <input
@@ -593,7 +593,7 @@ function AdminSectionRow({ section, onSectionUpdated, onSectionDeleted }: AdminS
       />
 
       {isExpanded && (
-        <div className="mt-3 grid gap-3 rounded-xl border border-surface-200 bg-white/80 p-3 md:grid-cols-[minmax(0,1fr)_160px_120px]">
+        <div className="mt-3 grid gap-3 rounded-xl border border-surface-200 bg-white/80 p-3 lg:grid-cols-[minmax(0,1fr)_160px_120px]">
           <label className="space-y-1">
             <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Title</span>
             <input

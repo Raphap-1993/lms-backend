@@ -56,9 +56,10 @@ export default async function AdminEnrollmentsPage({
       />
 
       <Card>
-        <AdminEnrollmentsManager initialData={payload} />
+        <div className="min-w-0 overflow-x-auto">
+          <AdminEnrollmentsManager initialData={payload} />
+        </div>
       </Card>
     </div>
   );
 }
-

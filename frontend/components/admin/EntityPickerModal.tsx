@@ -88,8 +88,8 @@ export function EntityPickerModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/35 px-4 py-6">
-      <div className="w-full max-w-2xl rounded-2xl border border-white/70 bg-white p-4 shadow-soft">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/35 px-3 py-4 sm:px-4 sm:py-6">
+      <div className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/70 bg-white p-4 shadow-soft">
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-lg font-semibold text-ink-900">{title}</h3>
           <button
@@ -101,7 +101,7 @@ export function EntityPickerModal({
           </button>
         </div>
 
-        <form className="mt-3 flex items-center gap-2" onSubmit={handleSearch}>
+        <form className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center" onSubmit={handleSearch}>
           <input
             type="search"
             value={queryInput}
@@ -142,7 +142,7 @@ export function EntityPickerModal({
           ))}
         </div>
 
-        <div className="mt-3 flex items-center justify-end gap-2">
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             onClick={() => void loadItems({ page: page - 1, query: appliedQuery })}
@@ -167,4 +167,3 @@ export function EntityPickerModal({
     </div>
   );
 }
-

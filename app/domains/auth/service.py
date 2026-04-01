@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import AuthError, Role, encode_jwt
 from app.core.config import settings
-from app.core.security import verify_password, hash_password
+from app.core.security import hash_password, validate_password_policy, verify_password
 from app.domains.auth.models import RefreshToken
 from app.domains.users.models import User
 
@@ -195,6 +195,7 @@ def logout(db: Session, refresh_token: str) -> dict[str, object]:
 
 def register(db: Session, email: str, password: str) -> User:
     """Register a new user (student role)."""
+    validate_password_policy(password)
     user = User(email=email, hashed_password=hash_password(password), role=Role.STUDENT.value)
     db.add(user)
     try:

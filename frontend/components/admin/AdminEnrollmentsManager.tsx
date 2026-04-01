@@ -408,7 +408,7 @@ export function AdminEnrollmentsManager({ initialData }: AdminEnrollmentsManager
         <AdminCrudListTopBar
           filters={
             <form
-              className="grid w-full gap-2 md:grid-cols-2 lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1.1fr)_160px_auto]"
+              className="grid w-full gap-2 lg:grid-cols-2 xl:max-w-5xl 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1.1fr)_160px_auto]"
               onSubmit={handleSearchSubmit}
             >
               <input
@@ -731,7 +731,7 @@ function AdminEnrollmentRow({ enrollment, onEnrollmentUpdated, onEnrollmentDelet
       />
 
       {isExpanded && (
-        <div className="mt-3 grid gap-3 rounded-xl border border-surface-200 bg-white/80 p-3 md:grid-cols-[minmax(0,1fr)_200px_120px]">
+        <div className="mt-3 grid gap-3 rounded-xl border border-surface-200 bg-white/80 p-3 lg:grid-cols-[minmax(0,1fr)_200px_120px]">
           <div className="space-y-1">
             <p className="text-xs uppercase tracking-[0.1em] text-ink-500">Context</p>
             <p className="truncate text-sm text-ink-900">{userLabel}</p>

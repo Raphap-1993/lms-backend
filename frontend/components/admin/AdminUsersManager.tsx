@@ -37,18 +37,6 @@ type AdminUsersManagerProps = {
 
 type CreateFormState = InternalAdminUserCreateRequest;
 
-function generateTemporaryPassword(): string {
-  try {
-    const bytes = new Uint8Array(32);
-    crypto.getRandomValues(bytes);
-    return Array.from(bytes)
-      .map((value) => value.toString(16).padStart(2, "0"))
-      .join("");
-  } catch {
-    return `${Date.now()}-${Math.random().toString(16).slice(2)}-${Math.random().toString(16).slice(2)}`;
-  }
-}
-
 export function AdminUsersManager({ initialData }: AdminUsersManagerProps) {
   const [users, setUsers] = useState(initialData.users);
   const [page, setPage] = useState(initialData.page);
@@ -65,7 +53,6 @@ export function AdminUsersManager({ initialData }: AdminUsersManagerProps) {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [createState, setCreateState] = useState<CreateFormState>({
     email: "",
-    password: "",
     role: AUTH_ROLES.STUDENT,
     is_active: true
   });
@@ -117,15 +104,10 @@ export function AdminUsersManager({ initialData }: AdminUsersManagerProps) {
     setListSuccess(null);
 
     try {
-      const payload: CreateFormState = {
-        ...createState,
-        password: generateTemporaryPassword()
-      };
-
       const response = await fetch("/api/admin/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(createState)
       });
 
       const body = (await response.json()) as InternalAdminUserRead & { detail?: string };
@@ -137,7 +119,6 @@ export function AdminUsersManager({ initialData }: AdminUsersManagerProps) {
       setCreateSuccess("User created. Access email will be sent automatically.");
       setCreateState({
         email: "",
-        password: "",
         role: AUTH_ROLES.STUDENT,
         is_active: true
       });
@@ -239,7 +220,7 @@ export function AdminUsersManager({ initialData }: AdminUsersManagerProps) {
               />
             </label>
 
-            <div className="md:col-span-2 rounded-xl border border-surface-200 bg-surface-50 px-3 py-2 text-sm text-ink-600">
+            <div className="lg:col-span-2 rounded-xl border border-surface-200 bg-surface-50 px-3 py-2 text-sm text-ink-600">
               A secure one-time access link will be emailed so the user can set their password.
             </div>
 
@@ -270,7 +251,7 @@ export function AdminUsersManager({ initialData }: AdminUsersManagerProps) {
               Active account
             </label>
 
-            <div className="md:col-span-2 flex items-center gap-3">
+            <div className="lg:col-span-2 flex items-center gap-3">
               <button
                 type="submit"
                 disabled={createPending}
@@ -543,8 +524,8 @@ function AdminUserRow({ user, onUserUpdated, onUserDeleted }: AdminUserRowProps)
       />
 
       {isExpanded && (
-        <div className="mt-3 grid gap-3 rounded-xl border border-surface-200 bg-white/80 p-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_160px_150px_minmax(0,1fr)_120px]">
-          <div className="space-y-1 md:col-span-2 xl:col-span-1">
+        <div className="mt-3 grid gap-3 rounded-xl border border-surface-200 bg-white/80 p-3 lg:grid-cols-2 2xl:grid-cols-[minmax(0,1.4fr)_160px_150px_minmax(0,1fr)_120px]">
+          <div className="space-y-1 lg:col-span-2 2xl:col-span-1">
             <p className="text-xs uppercase tracking-[0.1em] text-ink-500">Email</p>
             <input
               type="email"
@@ -594,7 +575,7 @@ function AdminUserRow({ user, onUserUpdated, onUserDeleted }: AdminUserRowProps)
             />
           </label>
 
-          <div className="space-y-1 md:col-span-2 xl:col-span-1">
+          <div className="space-y-1 lg:col-span-2 2xl:col-span-1">
             <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Actions</span>
             <button
               type="submit"

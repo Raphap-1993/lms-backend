@@ -48,7 +48,9 @@ export default async function AdminQuizzesPage({
       />
 
       <Card>
-        <AdminQuizzesManager initialData={payload} />
+        <div className="min-w-0 overflow-x-auto">
+          <AdminQuizzesManager initialData={payload} />
+        </div>
       </Card>
     </div>
   );

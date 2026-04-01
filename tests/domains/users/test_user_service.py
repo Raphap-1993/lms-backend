@@ -3,7 +3,7 @@ import uuid
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from app.core.security import verify_password
+from app.core.security import PasswordPolicyError, verify_password
 from app.domains.users import service
 from app.domains.users.models import User
 from app.domains.users.schemas import UserUpdate
@@ -95,3 +95,23 @@ def test_update_user_rolls_back_on_integrity_error() -> None:
         service.update_user(db, user.id, UserUpdate(email="duplicate@example.com"))
 
     assert db.rollback_called is True
+
+
+def test_update_user_rejects_weak_password() -> None:
+    user = User(
+        id=uuid.uuid4(),
+        email="old@example.com",
+        hashed_password="old-hash",
+        role="student",
+        is_active=True,
+    )
+    db = FakeSession(scalar_items=[user])
+
+    with pytest.raises(PasswordPolicyError):
+        service.update_user(
+            db,
+            user.id,
+            UserUpdate(password="weakpass"),
+        )
+
+    assert db.commit_called is False

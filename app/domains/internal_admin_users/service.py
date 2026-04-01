@@ -9,7 +9,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.security import hash_password
+from app.core.security import generate_secure_password, hash_password, validate_password_policy
 from app.domains.internal_admin_users.schemas import AdminUserCreate, AdminUserUpdate
 from app.domains.users.models import User
 
@@ -74,9 +74,11 @@ def list_users_paginated(
 
 def create_user(db: Session, user_in: AdminUserCreate) -> User:
     """Create a user with explicit admin-controlled role and activation."""
+    password = user_in.password or generate_secure_password()
+    validate_password_policy(password)
     user = User(
         email=str(user_in.email),
-        hashed_password=hash_password(user_in.password),
+        hashed_password=hash_password(password),
         role=user_in.role.value,
         is_active=user_in.is_active,
     )
@@ -99,6 +101,7 @@ def update_user(db: Session, user_id: uuid.UUID, user_in: AdminUserUpdate) -> Us
     if user_in.email is not None:
         user.email = str(user_in.email)
     if user_in.password:
+        validate_password_policy(user_in.password)
         user.hashed_password = hash_password(user_in.password)
     if user_in.role is not None:
         user.role = user_in.role.value

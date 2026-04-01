@@ -56,23 +56,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 async function parseCreatePayload(request: NextRequest): Promise<InternalAdminUserCreateRequest | null> {
   const payload = (await request.json()) as {
     email?: unknown;
-    password?: unknown;
     role?: unknown;
     is_active?: unknown;
   };
 
   const email = typeof payload.email === "string" ? payload.email.trim() : "";
-  const password = typeof payload.password === "string" ? payload.password.trim() : "";
   const role = typeof payload.role === "string" ? payload.role.trim() : "";
   const isActive = typeof payload.is_active === "boolean" ? payload.is_active : true;
 
-  if (!email || !password || !ALLOWED_ROLES.has(role)) {
+  if (!email || !ALLOWED_ROLES.has(role)) {
     return null;
   }
 
   return {
     email,
-    password,
     role: role as InternalAdminUserCreateRequest["role"],
     is_active: isActive
   };
