@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from app.core.security import PasswordPolicyError
 from app.domains.password_reset_tokens.models import PasswordResetToken
 from app.domains.password_reset_tokens import service
 from app.domains.users.models import User
@@ -115,7 +116,7 @@ def test_consume_token_sets_password_and_consumes(monkeypatch) -> None:
         db,
         token=token,
         purpose="password_reset",
-        new_password="new_password_123",
+        new_password="New_password_123",
     )
 
     assert returned_user_id == user_id
@@ -183,3 +184,56 @@ def test_consume_token_rejects_consumed(monkeypatch) -> None:
 
     assert db.commit_called is False
 
+
+def test_issue_token_rejects_rate_limited_requests(monkeypatch) -> None:
+    monkeypatch.setenv("APP_SECRET_ENCRYPTION_KEY", "test-key")
+
+    user_id = uuid.uuid4()
+    recent = _utcnow()
+    db = FakeSession(scalar_queue=[[user_id], [recent]])
+
+    with pytest.raises(service.PasswordResetTokenRateLimitedError):
+        service.issue_token(
+            db,
+            user_id=user_id,
+            purpose="password_reset",
+            min_interval_seconds=service.PASSWORD_RESET_REQUEST_MIN_INTERVAL_SECONDS,
+        )
+
+
+def test_consume_token_rejects_weak_password(monkeypatch) -> None:
+    monkeypatch.setenv("APP_SECRET_ENCRYPTION_KEY", "test-key")
+
+    token = "fixed-token"
+    user_id = uuid.uuid4()
+    token_hash = service._hash_token(token, purpose="password_reset")
+    row = PasswordResetToken(
+        id=uuid.uuid4(),
+        user_id=user_id,
+        token_hash=token_hash,
+        purpose="password_reset",
+        expires_at=_utcnow() + timedelta(hours=1),
+        consumed_at=None,
+        created_by=None,
+        created_at=_utcnow(),
+    )
+    user = User(
+        id=user_id,
+        email="student@example.com",
+        hashed_password="old_hash",
+        role="student",
+        is_active=True,
+        created_at=_utcnow(),
+        updated_at=_utcnow(),
+    )
+    db = FakeSession(scalar_queue=[[row], [user]])
+
+    with pytest.raises(PasswordPolicyError):
+        service.consume_token_and_set_password(
+            db,
+            token=token,
+            purpose="password_reset",
+            new_password="weakpass",
+        )
+
+    assert db.commit_called is False

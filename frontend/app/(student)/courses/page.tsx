@@ -21,7 +21,8 @@ function buildHref(
   enrollmentId: string
 ): string | null {
   if (destination === "lesson_player" && lessonId) {
-    return `/lessons/${lessonId}?enrollment_id=${enrollmentId}`;
+    const query = `enrollment_id=${encodeURIComponent(enrollmentId)}&course_id=${encodeURIComponent(courseId)}`;
+    return `/lessons/${lessonId}?${query}`;
   }
 
   if (destination === "course_curriculum") {
@@ -169,7 +170,7 @@ export default async function StudentCoursesPage({
         }
       />
 
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
+      <section className="grid gap-4 2xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
         <Card className="rounded-[24px] border-[#c5ddd0] bg-white p-5">
           <div className="flex items-start justify-between gap-3">
             <div>

@@ -231,6 +231,7 @@ def test_update_enrollment_enqueues_status_email_when_activation_changes(monkeyp
 
     monkeypatch.setattr(router.service, "get_enrollment", lambda _db, _id: current)
     monkeypatch.setattr(router.service, "update_enrollment", lambda _db, _id, _payload: updated)
+    monkeypatch.setattr(router.password_reset_service, "issue_token", lambda _db, **_kwargs: "token")
 
     tasks = BackgroundTasks()
     response = router.update_enrollment(
@@ -242,6 +243,37 @@ def test_update_enrollment_enqueues_status_email_when_activation_changes(monkeyp
     )
 
     assert response.is_active is True
+    assert len(tasks.tasks) == 1
+
+
+def test_update_enrollment_deactivation_does_not_issue_password_token(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "frontend_base_url", "http://localhost:3000")
+    user_id = uuid.uuid4()
+    course_id = uuid.uuid4()
+    enrollment_id = uuid.uuid4()
+    current = _enrollment(user_id, course_id, is_active=True)
+    current.id = enrollment_id
+    updated = _enrollment(user_id, course_id, is_active=False)
+    updated.id = enrollment_id
+
+    monkeypatch.setattr(router.service, "get_enrollment", lambda _db, _id: current)
+    monkeypatch.setattr(router.service, "update_enrollment", lambda _db, _id, _payload: updated)
+
+    def fail_issue_token(*_args, **_kwargs):
+        raise AssertionError("password token should not be issued when enrollment is deactivated")
+
+    monkeypatch.setattr(router.password_reset_service, "issue_token", fail_issue_token)
+
+    tasks = BackgroundTasks()
+    response = router.update_enrollment(
+        enrollment_id=enrollment_id,
+        payload=AdminEnrollmentUpdate(is_active=False),
+        background_tasks=tasks,
+        db=FakeSession(("student@example.com", "Icaros 101")),
+        _auth=object(),
+    )
+
+    assert response.is_active is False
     assert len(tasks.tasks) == 1
 
 

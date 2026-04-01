@@ -1,7 +1,10 @@
 import uuid
 
 from fastapi import BackgroundTasks
+from fastapi import HTTPException
+import pytest
 
+from app.core.security import PasswordPolicyError
 from app.core.config import settings
 from app.domains.password_reset_tokens import router
 from app.domains.password_reset_tokens.schemas import PasswordResetConfirmRequest, PasswordResetRequestRequest
@@ -67,6 +70,26 @@ def test_request_password_reset_enqueues_email_when_user_active(monkeypatch) -> 
     assert len(background.tasks) == 1
 
 
+def test_request_password_reset_returns_sent_true_when_rate_limited(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "frontend_base_url", "http://localhost:3000")
+
+    def fail_rate_limited(_db, **_kwargs):
+        raise router.service.PasswordResetTokenRateLimitedError
+
+    monkeypatch.setattr(router.service, "issue_token", fail_rate_limited)
+
+    user_id = uuid.uuid4()
+    background = BackgroundTasks()
+    response = router.request_password_reset(
+        payload=PasswordResetRequestRequest(email="student@example.com"),
+        background_tasks=background,
+        db=FakeSession((user_id, "student@example.com", True)),
+    )
+
+    assert response.sent is True
+    assert background.tasks == []
+
+
 def test_confirm_password_reset_enqueues_confirmation_email(monkeypatch) -> None:
     monkeypatch.setattr(settings, "frontend_base_url", "http://localhost:3000")
     user_id = uuid.uuid4()
@@ -97,3 +120,23 @@ def test_confirm_password_reset_skips_confirmation_email_when_frontend_missing(m
 
     assert response.updated is True
     assert background.tasks == []
+
+
+def test_confirm_password_reset_returns_422_on_weak_password(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "frontend_base_url", "http://localhost:3000")
+
+    def fail_policy(_db, **_kwargs):
+        raise PasswordPolicyError("Password policy failed")
+
+    monkeypatch.setattr(router.service, "consume_token_and_set_password", fail_policy)
+
+    background = BackgroundTasks()
+    with pytest.raises(HTTPException) as exc:
+        router.confirm_password_reset(
+            payload=PasswordResetConfirmRequest(token="token", password="weak"),
+            background_tasks=background,
+            db=FakeSession(("student@example.com",)),
+        )
+
+    assert exc.value.status_code == 422
+    assert exc.value.detail == "Password policy failed"

@@ -15,13 +15,14 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select
 
 from app.core.config import settings
-from app.core.security import hash_password
+from app.core.security import hash_password, validate_password_policy
 from app.domains.password_reset_tokens.models import PasswordResetToken
 from app.domains.users.models import User
 
 
 DEFAULT_TOKEN_TTL_HOURS = 72
 TOKEN_BYTES = 48
+PASSWORD_RESET_REQUEST_MIN_INTERVAL_SECONDS = 60
 
 
 class PasswordResetTokenInvalidError(Exception):
@@ -42,6 +43,10 @@ class PasswordResetUserNotFoundError(Exception):
 
 class PasswordResetTokenPersistenceError(Exception):
     """Raised when token issuance/consumption fails at DB level."""
+
+
+class PasswordResetTokenRateLimitedError(Exception):
+    """Raised when token issuance is requested too frequently."""
 
 
 def _utcnow() -> datetime:
@@ -81,6 +86,7 @@ def issue_token(
     purpose: str,
     created_by: uuid.UUID | None = None,
     ttl_hours: int | None = None,
+    min_interval_seconds: int | None = None,
 ) -> str:
     """Issue a one-time token for a user and purpose, returning the plaintext token."""
     user_exists = db.scalars(select(User.id).where(User.id == user_id)).first()
@@ -88,6 +94,25 @@ def issue_token(
         raise PasswordResetUserNotFoundError
 
     now = _utcnow()
+    min_interval = int(min_interval_seconds or 0)
+    if min_interval > 0:
+        latest_created_at = (
+            db.scalars(
+                select(PasswordResetToken.created_at)
+                .where(PasswordResetToken.user_id == user_id)
+                .where(PasswordResetToken.purpose == purpose)
+                .order_by(PasswordResetToken.created_at.desc())
+                .limit(1)
+            )
+            .first()
+        )
+        if latest_created_at is not None:
+            latest = latest_created_at
+            if latest.tzinfo is None:
+                latest = latest.replace(tzinfo=timezone.utc)
+            if latest > now - timedelta(seconds=min_interval):
+                raise PasswordResetTokenRateLimitedError
+
     expires_at = now + timedelta(hours=int(ttl_hours or DEFAULT_TOKEN_TTL_HOURS))
 
     db.execute(
@@ -148,6 +173,7 @@ def consume_token_and_set_password(
     if user is None:
         raise PasswordResetUserNotFoundError
 
+    validate_password_policy(new_password)
     user.hashed_password = hash_password(new_password)
     row.consumed_at = now
 
@@ -159,4 +185,3 @@ def consume_token_and_set_password(
         db.rollback()
         raise PasswordResetTokenPersistenceError from exc
     return user.id
-

@@ -38,7 +38,7 @@ class AdminUserCreate(BaseModel):
     """Payload for admin-created users."""
 
     email: EmailStr
-    password: str
+    password: str | None = None
     role: Role = Role.STUDENT
     is_active: bool = True
 

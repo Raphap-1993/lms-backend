@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.auth import AuthContext, Role, require_auth
+from app.core.security import PasswordPolicyError
 from app.db.session import get_db
 from app.domains.users import service
 from app.domains.users.schemas import UserCreate, UserRead, UserUpdate
@@ -23,6 +24,11 @@ def create_user(user_in: UserCreate, db: Session = Depends(get_db)) -> UserRead:
     """Create a new user account."""
     try:
         user = service.create_user(db, user_in)
+    except PasswordPolicyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        )
     except service.UserAlreadyExistsError:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -81,6 +87,8 @@ def update_user(
 
     try:
         user = service.update_user(db, user_id, user_in)
+    except PasswordPolicyError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
     except service.UserAlreadyExistsError:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
 

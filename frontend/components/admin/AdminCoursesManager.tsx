@@ -205,7 +205,7 @@ export function AdminCoursesManager({ initialData }: AdminCoursesManagerProps) {
         <section className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur">
           <h3 className="text-lg font-semibold text-ink-900">Create course</h3>
           <form className="mt-3 grid gap-3 md:grid-cols-2" onSubmit={handleCreateCourse}>
-            <label className="space-y-1 md:col-span-2">
+            <label className="space-y-1 lg:col-span-2">
               <span className="text-xs uppercase tracking-[0.12em] text-ink-500">Title</span>
               <input
                 type="text"
@@ -216,7 +216,7 @@ export function AdminCoursesManager({ initialData }: AdminCoursesManagerProps) {
               />
             </label>
 
-            <label className="space-y-1 md:col-span-2">
+            <label className="space-y-1 lg:col-span-2">
               <span className="text-xs uppercase tracking-[0.12em] text-ink-500">Description</span>
               <textarea
                 value={createState.description ?? ""}
@@ -235,7 +235,7 @@ export function AdminCoursesManager({ initialData }: AdminCoursesManagerProps) {
               Publish immediately
             </label>
 
-            <div className="md:col-span-2 flex items-center gap-3">
+            <div className="lg:col-span-2 flex items-center gap-3">
               <button
                 type="submit"
                 disabled={createPending}
@@ -479,8 +479,8 @@ function AdminCourseRow({ course, onCourseUpdated, onCourseDeleted }: AdminCours
       />
 
       {isExpanded && (
-        <div className="mt-3 grid gap-3 rounded-xl border border-surface-200 bg-white/80 p-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_180px]">
-          <label className="space-y-1 md:col-span-2 xl:col-span-1">
+        <div className="mt-3 grid gap-3 rounded-xl border border-surface-200 bg-white/80 p-3 lg:grid-cols-2 2xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_180px]">
+          <label className="space-y-1 lg:col-span-2 2xl:col-span-1">
             <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Title</span>
             <input
               type="text"
@@ -491,7 +491,7 @@ function AdminCourseRow({ course, onCourseUpdated, onCourseDeleted }: AdminCours
             />
           </label>
 
-          <label className="space-y-1 md:col-span-2 xl:col-span-1">
+          <label className="space-y-1 lg:col-span-2 2xl:col-span-1">
             <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Description</span>
             <textarea
               value={description}

@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.security import hash_password
+from app.core.security import hash_password, validate_password_policy
 from app.domains.users.models import User
 from app.domains.users.schemas import UserCreate, UserUpdate
 
@@ -17,6 +17,7 @@ class UserAlreadyExistsError(Exception):
 
 def create_user(db: Session, user_in: UserCreate) -> User:
     """Create and persist a new user."""
+    validate_password_policy(user_in.password)
     user = User(
         email=user_in.email,
         hashed_password=hash_password(user_in.password),
@@ -52,6 +53,7 @@ def update_user(db: Session, user_id: uuid.UUID, user_in: UserUpdate) -> User | 
     if user_in.email is not None:
         user.email = str(user_in.email)
     if user_in.password:
+        validate_password_policy(user_in.password)
         user.hashed_password = hash_password(user_in.password)
     if user_in.is_active is not None:
         user.is_active = user_in.is_active

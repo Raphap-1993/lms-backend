@@ -90,7 +90,8 @@ export default async function DashboardPage() {
       ctaLabel = destinationLabels[decision.destination] ?? "Continue learning";
 
       if (decision.destination === "lesson_player" && decision.lesson_id) {
-        ctaHref = `/lessons/${decision.lesson_id}?enrollment_id=${activeCourse.enrollment_id}`;
+        const query = `enrollment_id=${encodeURIComponent(activeCourse.enrollment_id)}&course_id=${encodeURIComponent(activeCourse.course_id)}`;
+        ctaHref = `/lessons/${decision.lesson_id}?${query}`;
       } else if (decision.destination === "course_curriculum") {
         ctaHref = courseHref(activeCourse);
       } else if (decision.destination === "dashboard") {
@@ -110,7 +111,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-4 pb-4">
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
+      <section className="grid gap-4 2xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
         <Card className="overflow-hidden rounded-[26px] border-none bg-gradient-to-br from-[#2a8d63] via-[#206a4d] to-[#174d39] p-0 text-white shadow-[0_22px_44px_rgba(18,74,52,0.25)]">
           <div className="space-y-4 p-5">
             <Badge variant="outline" className="border-white/30 bg-white/10 text-white">
@@ -188,7 +189,7 @@ export default async function DashboardPage() {
         </Card>
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_330px]">
+      <section className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_330px]">
         <Card className="rounded-[24px] border-[#c5ddd0] bg-white p-0">
           <div className="flex items-center justify-between px-5 pt-5">
             <div>

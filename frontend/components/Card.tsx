@@ -9,5 +9,9 @@ type CardProps = {
 };
 
 export function Card({ children, className }: CardProps) {
-  return <UiCard className={cn("rounded-2xl border-border/70 bg-card/95 p-6 shadow-sm", className)}>{children}</UiCard>;
+  return (
+    <UiCard className={cn("min-w-0 rounded-2xl border-border/70 bg-card/95 p-5 shadow-sm sm:p-6", className)}>
+      {children}
+    </UiCard>
+  );
 }

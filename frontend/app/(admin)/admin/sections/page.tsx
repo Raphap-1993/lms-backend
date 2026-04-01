@@ -47,7 +47,9 @@ export default async function AdminSectionsPage({
       />
 
       <Card>
-        <AdminSectionsManager initialData={payload} />
+        <div className="min-w-0 overflow-x-auto">
+          <AdminSectionsManager initialData={payload} />
+        </div>
       </Card>
     </div>
   );

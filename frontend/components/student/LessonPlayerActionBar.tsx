@@ -53,16 +53,22 @@ export function LessonPlayerActionBar({
     [courseId, enrollmentId]
   );
   const nextLessonHref = useMemo(
-    () => (nextLessonId && !nextLessonLocked ? `/lessons/${nextLessonId}?enrollment_id=${enrollmentId}` : null),
-    [enrollmentId, nextLessonId, nextLessonLocked]
+    () =>
+      nextLessonId && !nextLessonLocked
+        ? `/lessons/${nextLessonId}?enrollment_id=${encodeURIComponent(enrollmentId)}&course_id=${encodeURIComponent(courseId)}`
+        : null,
+    [courseId, enrollmentId, nextLessonId, nextLessonLocked]
   );
   const nextLessonSubmitHref = useMemo(
-    () => (nextLessonId ? `/lessons/${nextLessonId}?enrollment_id=${enrollmentId}` : null),
-    [enrollmentId, nextLessonId]
+    () =>
+      nextLessonId
+        ? `/lessons/${nextLessonId}?enrollment_id=${encodeURIComponent(enrollmentId)}&course_id=${encodeURIComponent(courseId)}`
+        : null,
+    [courseId, enrollmentId, nextLessonId]
   );
   const currentLessonHref = useMemo(
-    () => `/lessons/${lessonId}?enrollment_id=${enrollmentId}`,
-    [enrollmentId, lessonId]
+    () => `/lessons/${lessonId}?enrollment_id=${encodeURIComponent(enrollmentId)}&course_id=${encodeURIComponent(courseId)}`,
+    [courseId, enrollmentId, lessonId]
   );
 
   function resolveNavigationHref(action: string): string | null {

@@ -74,14 +74,14 @@ export function AdminCrudHeaderCard({
   return (
     <section className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-soft backdrop-blur">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h3 className="text-lg font-semibold text-ink-900">{title}</h3>
           <p className="text-sm text-ink-500">{description}</p>
         </div>
         <button
           type="button"
           onClick={onToggleCreate}
-          className="inline-flex items-center rounded-xl bg-aya-gradient px-4 py-2 text-sm font-semibold text-white shadow-float"
+          className="inline-flex w-full items-center justify-center rounded-xl bg-aya-gradient px-4 py-2 text-sm font-semibold text-white shadow-float sm:w-auto"
         >
           {isCreateOpen ? "Close create panel" : createLabel}
         </button>
@@ -101,7 +101,7 @@ export function AdminCrudListTopBar({ filters, rowsPerPage }: AdminCrudListTopBa
 
 export function AdminRowsPerPage({ value, options, onChange }: AdminRowsPerPageProps) {
   return (
-    <label className="flex items-center gap-2 text-sm text-ink-500">
+    <label className="flex flex-wrap items-center gap-2 text-sm text-ink-500">
       <span>Rows per page</span>
       <select
         value={value}
@@ -131,7 +131,10 @@ export function AdminCrudMeta({ summary, page, totalPages }: AdminCrudMetaProps)
 
 export function AdminCrudPager({ page, totalPages, isPending, onPrevious, onNext }: AdminCrudPagerProps) {
   return (
-    <div className="mt-4 flex items-center justify-end gap-2">
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+      <p className="text-xs text-ink-500 sm:hidden">
+        Page {page} of {totalPages}
+      </p>
       <button
         type="button"
         onClick={onPrevious}

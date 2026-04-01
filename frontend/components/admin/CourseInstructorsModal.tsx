@@ -142,8 +142,8 @@ export function CourseInstructorsModal({ isOpen, courseId, courseTitle, onClose 
   }
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-ink-900/35 px-4 py-6">
-      <div className="w-full max-w-2xl rounded-2xl border border-white/70 bg-white p-4 shadow-soft">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-ink-900/35 px-3 py-4 sm:px-4 sm:py-6">
+      <div className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/70 bg-white p-4 shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs uppercase tracking-[0.12em] text-ink-500">Course staff</p>
@@ -216,4 +216,3 @@ export function CourseInstructorsModal({ isOpen, courseId, courseTitle, onClose 
     </div>
   );
 }
-

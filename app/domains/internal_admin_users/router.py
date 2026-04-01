@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import AuthContext, Role, require_roles
 from app.core.observability import log_structured
+from app.core.security import PasswordPolicyError
 from app.db.session import get_db
 from app.domains.internal_admin_users import service
 from app.domains.internal_admin_users.schemas import (
@@ -55,6 +56,8 @@ def create_user(
     """Create a user with admin-selected role and activation."""
     try:
         user = service.create_user(db, payload)
+    except PasswordPolicyError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
     except service.AdminUserAlreadyExistsError:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
 
@@ -115,6 +118,8 @@ def update_user(
 
     try:
         user = service.update_user(db, user_id, payload)
+    except PasswordPolicyError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
     except service.AdminUserAlreadyExistsError:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
 

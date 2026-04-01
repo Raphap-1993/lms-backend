@@ -616,7 +616,7 @@ export function AdminQuizzesManager({ initialData }: AdminQuizzesManagerProps) {
         <AdminCrudListTopBar
           filters={
             <form
-              className="grid w-full gap-2 md:grid-cols-2 xl:max-w-5xl xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+              className="grid w-full gap-2 lg:grid-cols-2 xl:max-w-5xl 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
               onSubmit={handleSearchSubmit}
             >
               <input
@@ -908,8 +908,8 @@ function AdminQuizRow({ quiz, onQuizUpdated, onQuizDeleted }: AdminQuizRowProps)
       />
 
       {isExpanded && (
-        <div className="mt-3 grid gap-3 rounded-xl border border-surface-200 bg-white/80 p-3 md:grid-cols-[minmax(0,1fr)_120px_140px_120px]">
-          <label className="space-y-1 md:col-span-4">
+        <div className="mt-3 grid gap-3 rounded-xl border border-surface-200 bg-white/80 p-3 lg:grid-cols-[minmax(0,1fr)_120px_140px_120px]">
+          <label className="space-y-1 lg:col-span-4">
             <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Title</span>
             <input
               type="text"
@@ -960,7 +960,7 @@ function AdminQuizRow({ quiz, onQuizUpdated, onQuizDeleted }: AdminQuizRowProps)
             {isPending ? "Saving..." : "Save"}
           </button>
 
-          <label className="space-y-1 md:col-span-4">
+          <label className="space-y-1 lg:col-span-4">
             <span className="text-xs uppercase tracking-[0.1em] text-ink-500">Quiz content JSON</span>
             <textarea
               value={contentJson}

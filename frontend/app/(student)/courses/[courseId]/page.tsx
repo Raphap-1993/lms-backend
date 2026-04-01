@@ -52,9 +52,10 @@ export default async function CourseCurriculumPage({
   }
 
   const nextLesson = curriculum.next_lesson;
+  const lessonHrefSuffix = `enrollment_id=${encodeURIComponent(enrollmentId)}&course_id=${encodeURIComponent(params.courseId)}`;
   const nextHref =
     nextLesson && !nextLesson.is_locked
-      ? `/lessons/${nextLesson.lesson_id}?enrollment_id=${enrollmentId}`
+      ? `/lessons/${nextLesson.lesson_id}?${lessonHrefSuffix}`
       : null;
   const isCompleted = curriculum.course.state === "completed";
   const ctaLabel = isCompleted ? "Course completed" : "Continue learning";
@@ -76,7 +77,7 @@ export default async function CourseCurriculumPage({
       />
       {ctaNote && <p className="-mt-2 text-xs text-[#60786c]">{ctaNote}</p>}
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
           {curriculum.sections.length === 0 && (
             <Card className="rounded-[24px] border-[#c5ddd0] bg-white p-5">
@@ -108,7 +109,7 @@ export default async function CourseCurriculumPage({
                 <TableBody>
                   {section.lessons.map((lesson) => {
                     const isLocked = lesson.lesson_state === "locked" || lesson.is_locked;
-                    const lessonHref = `/lessons/${lesson.id}?enrollment_id=${enrollmentId}`;
+                    const lessonHref = `/lessons/${lesson.id}?${lessonHrefSuffix}`;
                     const actionLabel = isLocked ? "Locked" : "Open lesson";
                     return (
                       <TableRow key={lesson.id}>

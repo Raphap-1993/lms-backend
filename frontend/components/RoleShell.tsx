@@ -58,11 +58,11 @@ export async function RoleShell({
 
   return (
     <div
-      className={`mx-auto w-full px-4 pb-4 sm:px-6 lg:px-8 ${
+      className={`mx-auto w-full px-3 pb-4 sm:px-6 lg:px-8 ${
         isStudentAya ? "max-w-[1220px] pt-5" : "max-w-7xl"
       }`}
     >
-      <div className="sticky top-3 z-40">
+      <div className="sticky top-2 z-40 sm:top-3">
         <div
           className={`p-2 ${
             isStudentAya
@@ -179,7 +179,7 @@ export async function RoleShell({
           </header>
 
           <div
-            className={`mt-2 flex w-full items-center gap-2 overflow-x-auto px-3 py-2 sm:px-4 lg:hidden lg:px-5 ${
+            className={`mt-2 flex w-full items-center gap-2 overflow-x-auto px-3 py-2 sm:px-4 xl:hidden xl:px-5 ${
               isStudentAya
                 ? "rounded-2xl border border-[#d7e8de] bg-[#f8fcf9]"
                 : "rounded-xl border border-surface-200/80 bg-white/80"
@@ -214,9 +214,9 @@ export async function RoleShell({
         </div>
       </div>
 
-      <div className={`mt-5 grid gap-4 ${isStudentAya ? "lg:grid-cols-[250px_minmax(0,1fr)]" : "lg:grid-cols-[240px_minmax(0,1fr)]"}`}>
+      <div className={`mt-5 grid gap-4 ${isStudentAya ? "xl:grid-cols-[250px_minmax(0,1fr)]" : "xl:grid-cols-[240px_minmax(0,1fr)]"}`}>
         <aside
-          className={`hidden p-4 lg:sticky lg:top-28 lg:block lg:self-start ${
+          className={`hidden p-4 xl:sticky xl:top-28 xl:block xl:self-start ${
             isStudentAya
               ? "rounded-[24px] border border-[#d5e5db] bg-[#f8fcf9] shadow-[0_18px_36px_rgba(28,71,53,0.1)]"
               : "rounded-2xl border border-white/70 bg-white/85 shadow-soft backdrop-blur"

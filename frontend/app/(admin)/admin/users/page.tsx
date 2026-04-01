@@ -38,7 +38,9 @@ export default async function AdminUsersPage() {
       />
 
       <Card>
-        <AdminUsersManager initialData={payload} />
+        <div className="min-w-0 overflow-x-auto">
+          <AdminUsersManager initialData={payload} />
+        </div>
       </Card>
     </div>
   );

@@ -20,7 +20,9 @@ export default async function AdminSettingsPage() {
           description="Manage secure Cloudflare video operations for admin builder and LMS playback."
         />
         <Card>
-          <AdminSettingsManager initialData={payload} />
+          <div className="min-w-0 overflow-x-auto">
+            <AdminSettingsManager initialData={payload} />
+          </div>
         </Card>
       </div>
     );

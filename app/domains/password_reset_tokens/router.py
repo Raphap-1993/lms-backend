@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.core.observability import log_structured
+from app.core.security import PasswordPolicyError
 from app.domains.notifications.email_templates import build_password_changed_email, build_password_reset_email
 from app.domains.notifications import service as notifications_service
 from app.domains.password_reset_tokens import service
@@ -55,7 +56,16 @@ def request_password_reset(
         return PasswordResetRequestRead(sent=True)
 
     try:
-        token = service.issue_token(db, user_id=user_id, purpose="password_reset", created_by=None)
+        token = service.issue_token(
+            db,
+            user_id=user_id,
+            purpose="password_reset",
+            created_by=None,
+            min_interval_seconds=service.PASSWORD_RESET_REQUEST_MIN_INTERVAL_SECONDS,
+        )
+    except service.PasswordResetTokenRateLimitedError:
+        log_structured("info", "password_reset_request_rate_limited", user_id=str(user_id))
+        return PasswordResetRequestRead(sent=True)
     except Exception as exc:
         log_structured("warning", "password_reset_token_issue_failed", user_id=str(user_id), reason=str(exc))
         return PasswordResetRequestRead(sent=True)
@@ -112,6 +122,8 @@ def confirm_password_reset(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired token")
     except service.PasswordResetTokenPersistenceError:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Password could not be updated")
+    except PasswordPolicyError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
     except RuntimeError:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Password reset misconfigured")
 

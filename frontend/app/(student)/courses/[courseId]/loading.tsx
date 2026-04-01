@@ -6,7 +6,7 @@ export default function Loading() {
     <div className="space-y-4 pb-4">
       <Skeleton className="h-16 w-full rounded-2xl" />
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
           {Array.from({ length: 2 }).map((_, sectionIndex) => (
             <Card key={sectionIndex} className="rounded-[24px] border-[#c5ddd0] bg-white p-5">

@@ -58,15 +58,17 @@ export default async function AdminCourseBuilderPage({
       <div className="space-y-6">
         <WorkspaceHeader eyebrow="Admin course" title="Edit content" description="Sections, lessons, and quizzes." />
         <Card>
-          <CourseBuilderWorkspace
-            courseId={courseId}
-            courseTitle={courseTitle}
-            initialCourse={course}
-            initialTab={initialTab}
-            initialSections={sections}
-            initialLessons={lessons}
-            initialQuizzes={quizzes}
-          />
+          <div className="min-w-0 overflow-x-auto">
+            <CourseBuilderWorkspace
+              courseId={courseId}
+              courseTitle={courseTitle}
+              initialCourse={course}
+              initialTab={initialTab}
+              initialSections={sections}
+              initialLessons={lessons}
+              initialQuizzes={quizzes}
+            />
+          </div>
         </Card>
       </div>
     );
