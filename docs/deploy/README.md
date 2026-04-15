@@ -13,7 +13,6 @@ This folder contains the operational runbooks for deploying the LMS backend + fr
 - `docs/deploy/migrations.md`
 - `docs/deploy/railway-backend.md`
 - `docs/deploy/traceability.md`
-- `docs/deploy/agent-team.md`
 
 ## Release Gates (RC)
 
