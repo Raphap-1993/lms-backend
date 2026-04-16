@@ -67,3 +67,8 @@ This repo is a monorepo for a production LMS with:
   - P5.1/P5.2/P5.3 (admin enrollments + UX hardening): completed
   - P6.1/P6.2 (builder publish workflow + RC validation): completed
   - P8/P9/P10 (accelerated orchestration + quality gates + evidence report): completed
+
+## Architecture Pack
+
+- Consolidated architecture documentation lives in `docs/architecture/README.md`.
+- This package includes system overview, module map, data/contracts, critical flows, roadmap, and architecture decisions.
