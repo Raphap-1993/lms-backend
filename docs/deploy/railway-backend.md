@@ -13,7 +13,7 @@ This guide deploys the **backend** (`FastAPI`) to Railway.
 Set the service **Start Command** to:
 
 ```bash
-uvicorn app.main:app --host 0.0.0.0 --port $PORT
+python -m app.server
 ```
 
 ## 3) Health check
@@ -36,6 +36,11 @@ Set these variables in Railway (do **not** rely on `.env` files in prod):
 - `API_NAME=<string>`
 - `API_VERSION=<string>`
 - `DATABASE_URL=<postgresql+psycopg://...>`
+- `WEB_CONCURRENCY=2`
+- `DATABASE_POOL_SIZE=10`
+- `DATABASE_MAX_OVERFLOW=20`
+- `DATABASE_POOL_TIMEOUT_SECONDS=30`
+- `DATABASE_POOL_RECYCLE_SECONDS=1800`
 - `CORS_ORIGINS=["https://<your-frontend-domain>"]` (**must be JSON list**)
 - `AUTH_MODE=required`
 - `JWT_SECRET=<strong secret>`
@@ -51,6 +56,15 @@ Optional (if using video features):
 
 - `CLOUDFLARE_ACCOUNT_ID=<id>`
 - `CLOUDFLARE_STREAM_API_TOKEN=<token>`
+
+## 4.1) Concurrency sizing notes
+
+Use pre-prod to tune the relation between workers and DB connections, not production traffic:
+
+- start with `WEB_CONCURRENCY=2`
+- keep `WEB_CONCURRENCY * (DATABASE_POOL_SIZE + DATABASE_MAX_OVERFLOW)` under the connection budget of the target Postgres plan
+- if response time degrades while CPU is low, inspect DB saturation before adding more workers
+- if CPU is saturated but DB remains healthy, add workers incrementally and rerun smoke/load checks
 
 ### Supabase connection string notes
 
@@ -88,4 +102,3 @@ python -m app.scripts.smoke_check \
   --backend-url https://<railway-backend-domain> \
   --frontend-url https://<prod-frontend-domain>
 ```
-

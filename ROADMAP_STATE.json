@@ -1,0 +1,39 @@
+{
+  "project": "lms-backend",
+  "capturedAt": "2026-05-30",
+  "architecture": {
+    "style": "modular-monolith",
+    "backend": "FastAPI",
+    "frontends": ["frontend", "frontend-internal"],
+    "database": "PostgreSQL/Supabase",
+    "deploymentModel": "separate backend plus two frontend artifacts"
+  },
+  "governance": {
+    "mode": "template-governed",
+    "workspaceState": "migrating",
+    "authority": "repo-template",
+    "templateVersion": "v12.104.0",
+    "reason": "framework adoption artifacts were incomplete and are being backfilled in-repo"
+  },
+  "currentFocus": [
+    "make worker and DB pool sizing explicit for concurrent student traffic",
+    "keep release and migration traceability inside the repo",
+    "prepare durable outbox/jobs and audit persistence as next platform phase"
+  ],
+  "nextArchitecturePriorities": [
+    "notification_outbox_jobs",
+    "audit_compliance",
+    "content_versioning",
+    "assessment_attempts",
+    "analytics_read_models"
+  ],
+  "sourceDocs": [
+    "AI_CONTEXT.md",
+    "PROJECT_MAP.md",
+    "TRACEABILITY_MATRIX.md",
+    "docs/architecture/01-system-overview.md",
+    "docs/architecture/02-module-map.md",
+    "docs/architecture/05-roadmap.md",
+    "docs/deploy/deployment-topology.md"
+  ]
+}
