@@ -9,6 +9,7 @@ This folder contains the operational runbooks for deploying the LMS backend + fr
 
 - `docs/deploy/production-runbook.md`
 - `docs/deploy/preprod-runbook.md`
+- `docs/deploy/hestia-backend.md`
 - `docs/deploy/release-process.md`
 - `docs/deploy/migrations.md`
 - `docs/deploy/railway-backend.md`
